@@ -1,35 +1,38 @@
 Phase: 0 (preparation)
 
 Done, with evidence links:
-- Plan copied to docs/PLAN.md. Project moved to C:\dev\loud-lines (decision 0001).
-- Installed: Git 2.56.1, GitHub CLI 2.108.0, Flutter 3.50.3 (C:\dev\flutter), Supabase CLI 3.7.0 (checksum verified), gitleaks.
-- Name check (search, not legal advice): no app named "Loud Lines" found on Google Play or the App Store,
-  no "Loud Lines" trademark found in web results. loudlines.com is registered by someone else;
-  loudlines.app and getloudlines.com look free (RDAP 404). com.benshirom.loudlines is not on Google Play.
-- apps/client created (android, ios, windows). format, analyze, test pass locally.
-- Windows debug build runs: docs/evidence/phase-0/windows-empty-app.png.
-- Android debug APK builds (app-debug.apk). Not yet run on a device or emulator.
-- Android SDK at C:\dev\android-sdk (platform-tools, emulator, platform 36, build-tools 36.1, NDK 28.2, system image 36).
-  Java/Gradle tools fail inside the agent sandbox ("Unable to establish loopback connection"),
-  so Gradle builds run through scripts in C:\dev\tools from the terminal panel.
-- Supabase project "loud-lines" created: ref lryqzlblhmaixhgjjmyd, eu-central-1, free.
-  DB password generated locally, stored in C:\dev\secrets (outside the repo). supabase/ initialized.
-- Installed also: VS Build Tools 2026, Android Studio (JBR used as JAVA_HOME), Docker Desktop, WSL,
-  Node 26 LTS, Firebase CLI 16. Hypervisor Platform enabled. A restart is needed.
-- Agent files in .claude/agents (fields checked against docs).
-- CI workflow written: .github/workflows/ci.yml. Not run yet.
+- Plan in docs/PLAN.md. Project at C:\dev\loud-lines (decision 0001).
+- Tools: Git, GitHub CLI, Flutter 3.50.3, Supabase CLI 3.7.0, gitleaks, VS Build Tools 2026,
+  Android Studio (JBR = JAVA_HOME), Android SDK in C:\dev\android-sdk, Docker Desktop, WSL, Node 26, Firebase CLI 16.
+- Name check (search, not legal advice): no app or trademark "Loud Lines" found. loudlines.com is taken,
+  loudlines.app looks free. com.benshirom.loudlines is not on Google Play.
+- Repo: https://github.com/benshirom/loud-lines (public, all rights reserved, no license).
+- Secret scanning + push protection on; fake token rejected with GH013. Local pre-commit gitleaks hook blocks a fake key.
+- main protected (decision 0002).
+- CI run 50172376379: secret scan, format/analyze/test, build android, build windows all green.
+  iOS cancelled by GitHub macOS capacity; re-run started.
+- Windows debug app runs: docs/evidence/phase-0/windows-empty-app.png.
+- Android debug APK builds locally and in CI. Not yet run on a device.
+- Supabase project "loud-lines": ref lryqzlblhmaixhgjjmyd, eu-central-1, free. DB password in C:\dev\secrets.
+- Firebase project "loud-lines-app" created (free). No apps registered yet (Phase 1).
+- Agents: scout (haiku), runner (haiku), reviewer (opus) confirmed on their models. Builder blocked, see below.
 
 In progress:
-- GitHub CLI login and Firebase CLI login (Ben, in the terminal panel).
+- iOS CI re-run.
 
 Blocked, and by what:
-- Repo creation and CI runs: waiting for GitHub CLI login.
-- Firebase project: waiting for Firebase CLI login.
-- Emulator, WSL, Docker: waiting for a restart of the computer.
+- Builder worktree isolation: "could not read the repository git config". Suspect: global git config
+  under the Hebrew user folder. Moved to GIT_CONFIG_GLOBAL=C:\dev\gitconfig; retry after restart.
+- Emulator, WSL, Docker, agent PATH: need a restart of the computer.
+- Running on Android: emulator after restart, or Ben's phone by USB.
 
 Next 3 steps:
-1. Create repo, push, enable secret scanning and push protection, protect main.
-2. Create Supabase project and Firebase project.
-3. Run empty app on Windows and on the Android emulator; test each agent on its model.
+1. After restart: builder smoke test, run app on emulator (or phone), confirm iOS CI green.
+2. Close Phase 0: reviewer pass, EVAL_REPORT, Hebrew report.
+3. Start Phase 1 spikes.
 
-Open Critical / Major / Minor: none.
+Open Critical / Major / Minor: none open.
+
+Notes:
+- Java/Gradle tools fail inside the agent sandbox ("Unable to establish loopback connection").
+  Gradle builds run through scripts in C:\dev\tools from the terminal panel.
