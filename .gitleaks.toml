@@ -1,0 +1,30 @@
+# Gitleaks config for Loud Lines.
+# Default rules plus rules for this project's own secrets (Supabase), which the
+# defaults miss or only catch when the value happens to look random.
+# Used by .githooks/pre-commit, CI and evals/sec1_secret_rules.sh.
+
+[extend]
+useDefault = true
+
+# Database URLs with a password inside, such as Supabase pooler connection strings.
+[[rules]]
+id = "db-connection-url-with-password"
+description = "Database connection URL that contains a password"
+regex = '''(?i)\b(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis)://[^\s:/@]+:([^\s@/]{3,})@[^\s/]+'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://", "mysql://", "mongodb", "redis://"]
+
+# Supabase secret API keys (new format). Publishable keys are public and not matched.
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key"
+regex = '''\bsb_secret_[A-Za-z0-9_\-]{16,}'''
+keywords = ["sb_secret_"]
+
+# Any assignment of a database password, whatever the value looks like.
+[[rules]]
+id = "db-password-assignment"
+description = "Assignment of a database password"
+regex = '''(?i)\b(?:supabase_)?db_?pass(?:word)?\b\s*[:=]\s*["']?([^\s"']{6,})'''
+secretGroup = 1
+keywords = ["db_pass", "dbpass", "db_password", "dbpassword"]

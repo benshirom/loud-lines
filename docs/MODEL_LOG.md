@@ -7,6 +7,6 @@ Delegated work. See `docs/PLAN.md` section 7A, quality guard 6 and 7.
 | 2026-12-18 | smoke test: find a class | scout / claude-haiku-5-5 | yes | no |
 | 2026-12-18 | smoke test: run flutter --version | runner / claude-haiku-5-5 | yes (correctly reported failure: stale PATH in agent env) | no |
 | 2026-12-18 | smoke test: comment check | reviewer / claude-opus-5-5 | yes (found 3 Minor, fixed) | no |
-| 2026-12-18 | smoke test: worktree | builder / not started | no: worktree isolation could not read git config (Hebrew user path suspected). Retry after restart with GIT_CONFIG_GLOBAL=C:\dev\gitconfig | pending |
+| 2026-12-18 | smoke test: worktree | builder / not started | no: worktree isolation could not read git config (Hebrew user path suspected). Retry after restart with GIT_CONFIG_GLOBAL=C:\dev\gitconfig | no rework: environment fix, retry passed (next row) |
 | 2026-12-18 | smoke test: worktree (retry after restart) | builder / claude-sonnet-5-5 | yes: ran in .claude/worktrees/agent-*, git status clean | no |
 | 2026-12-18 | expert | expert / fable | not run: may bill usage credits (Gate B). File fields verified only | - |

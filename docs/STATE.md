@@ -23,8 +23,13 @@ Done, with evidence links:
 - Android emulator (AVD ll_api36 in C:\dev\avd): app runs, docs/evidence/phase-0/android-empty-app.png.
 - Exit gate and SEC-1: docs/EVAL_REPORT.md.
 
+- Phase 0 reviewer: 0 Critical, 1 Major, 6 Minor. All fixed in PR #2:
+  Supabase secret rules + SEC-1 eval (Major), stray apps/client/supabase removed, names, true comments,
+  READMEs, CI hardening (SHA pinning enforced, GitHub-owned actions only, persist-credentials false,
+  Flutter commit check), fresh Windows screenshot.
+
 In progress:
-- Phase 0 close: reviewer pass.
+- PR #2 CI, then merge.
 
 Blocked, and by what:
 - GitHub spending limit 0: needs Ben in GitHub billing settings (Chrome blocks github.com for the agent).

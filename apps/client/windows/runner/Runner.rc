@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.benshirom" "\0"
-            VALUE "FileDescription", "loudlines" "\0"
+            VALUE "FileDescription", "Loud Lines" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "loudlines" "\0"
+            VALUE "InternalName", "Loud Lines" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.benshirom. All rights reserved." "\0"
             VALUE "OriginalFilename", "loudlines.exe" "\0"
-            VALUE "ProductName", "loudlines" "\0"
+            VALUE "ProductName", "Loud Lines" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

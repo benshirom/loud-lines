@@ -8,7 +8,7 @@ key.properties
 google-services.json
 GoogleService-Info.plist
 supabase/.env
-supabase/.temp/
+**/supabase/.temp/
 *.pem
 *.p12
 *.p8
