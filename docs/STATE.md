@@ -28,16 +28,24 @@ Done, with evidence links:
   READMEs, CI hardening (SHA pinning enforced, GitHub-owned actions only, persist-credentials false,
   Flutter commit check), fresh Windows screenshot.
 
+- PR #2 merged with all 5 CI checks green; SEC-1 eval passed in CI (7 of 7). Phase 0 closed.
+
 In progress:
-- PR #2 CI, then merge.
+- Nothing. Phase 1 (feasibility spike, ends at Gate A) is next.
 
 Blocked, and by what:
-- GitHub spending limit 0: needs Ben in GitHub billing settings (Chrome blocks github.com for the agent).
+- GitHub spending limit 0 not confirmed: needs Ben in GitHub billing settings (Chrome blocks github.com for the agent).
+- S1 and S3 need Ben's Galaxy S25 Ultra by USB with USB debugging on.
 
 Next 3 steps:
-1. Reviewer closes Phase 0; fix findings.
-2. Phase 1: S1 drawing spike, S2 sync spike (Supabase), S4 Windows pane.
-3. Ben's phone by USB for S1/S3.
+1. Phase 1 start: S2 sync spike (Supabase realtime, Windows + emulator) and S4 Windows pane spike, no phone needed.
+2. S1 drawing and S3 widget on Ben's phone.
+3. S5 iOS widget extension in CI, S6 guest upgrade with email code.
+
+How to run things on this machine:
+- Gradle/Java fail inside the agent sandbox: run C:\dev\tools\build-android.ps1 and emulator-smoke.ps1 from the terminal panel.
+- Emulator AVD: ll_api36 (C:\dev\avd). Supabase project ref: lryqzlblhmaixhgjjmyd. Firebase project: loud-lines-app.
+- /usage could not be read by the agent in Phase 0.
 
 Open Critical / Major / Minor: none open.
 
