@@ -46,5 +46,6 @@ xcuserdata/
 .DS_Store
 Thumbs.db
 
-# Claude local settings
+# Claude local settings and agent worktrees
 .claude/settings.local.json
+.claude/worktrees/
