@@ -29,12 +29,13 @@ Done, with evidence links:
   Flutter commit check), fresh Windows screenshot.
 
 - PR #2 merged with all 5 CI checks green; SEC-1 eval passed in CI (7 of 7). Phase 0 closed.
+- GitHub spending limit confirmed by Ben's screenshots (2026-12-18): all account budgets 0 USD with
+  "stop usage when budget limit is reached", no payment method. December usage: gross 1.76 USD, billed 0.00 USD.
 
 In progress:
 - Nothing. Phase 1 (feasibility spike, ends at Gate A) is next.
 
 Blocked, and by what:
-- GitHub spending limit 0 not confirmed: needs Ben in GitHub billing settings (Chrome blocks github.com for the agent).
 - S1 and S3 need Ben's Galaxy S25 Ultra by USB with USB debugging on.
 
 Next 3 steps:
