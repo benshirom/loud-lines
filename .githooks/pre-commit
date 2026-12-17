@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+# Blocks a commit that contains a secret.
+# Enabled by: git config core.hooksPath .githooks
+# Needs gitleaks on PATH (local install: winget install Gitleaks.Gitleaks).
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not found. Install it before committing." >&2
+  exit 1
+fi
+
+gitleaks git --staged --redact --no-banner --exit-code 1
+status=$?
+if [ $status -ne 0 ]; then
+  echo "pre-commit: possible secret found. Commit blocked." >&2
+fi
+exit $status
