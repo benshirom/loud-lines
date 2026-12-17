@@ -15,21 +15,29 @@ Done, with evidence links:
 - Android debug APK builds locally and in CI. Not yet run on a device.
 - Supabase project "loud-lines": ref lryqzlblhmaixhgjjmyd, eu-central-1, free. DB password in C:\dev\secrets.
 - Firebase project "loud-lines-app" created (free). No apps registered yet (Phase 1).
-- Agents: scout (haiku), runner (haiku), reviewer (opus) confirmed on their models. Builder blocked, see below.
+- Agents: scout (haiku), runner (haiku), reviewer (opus), builder (sonnet, own worktree) confirmed.
+  Builder worktree works after moving global git config to GIT_CONFIG_GLOBAL=C:\dev\gitconfig
+  (the Hebrew user folder broke it). Expert not run (may bill credits, Gate B).
+- iOS CI green on run 50175464024.
+- After restart: WSL 2 default, Docker 29.10.2 runs hello-world.
+- Android emulator (AVD ll_api36 in C:\dev\avd): app runs, docs/evidence/phase-0/android-empty-app.png.
+- Exit gate and SEC-1: docs/EVAL_REPORT.md.
+
+- Phase 0 reviewer: 0 Critical, 1 Major, 6 Minor. All fixed in PR #2:
+  Supabase secret rules + SEC-1 eval (Major), stray apps/client/supabase removed, names, true comments,
+  READMEs, CI hardening (SHA pinning enforced, GitHub-owned actions only, persist-credentials false,
+  Flutter commit check), fresh Windows screenshot.
 
 In progress:
-- iOS CI re-run.
+- PR #2 CI, then merge.
 
 Blocked, and by what:
-- Builder worktree isolation: "could not read the repository git config". Suspect: global git config
-  under the Hebrew user folder. Moved to GIT_CONFIG_GLOBAL=C:\dev\gitconfig; retry after restart.
-- Emulator, WSL, Docker, agent PATH: need a restart of the computer.
-- Running on Android: emulator after restart, or Ben's phone by USB.
+- GitHub spending limit 0: needs Ben in GitHub billing settings (Chrome blocks github.com for the agent).
 
 Next 3 steps:
-1. After restart: builder smoke test, run app on emulator (or phone), confirm iOS CI green.
-2. Close Phase 0: reviewer pass, EVAL_REPORT, Hebrew report.
-3. Start Phase 1 spikes.
+1. Reviewer closes Phase 0; fix findings.
+2. Phase 1: S1 drawing spike, S2 sync spike (Supabase), S4 Windows pane.
+3. Ben's phone by USB for S1/S3.
 
 Open Critical / Major / Minor: none open.
 

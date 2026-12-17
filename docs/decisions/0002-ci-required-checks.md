@@ -24,5 +24,10 @@ it is treated as Major.
 - Secret scanning and push protection on. Push protection test: a correctly formatted fake GitHub token
   was rejected on push with GH013 (2026-12-18).
 - Private vulnerability reporting and Dependabot alerts on.
+- GitHub's generic secret patterns ("non-provider patterns") could not be enabled on this repo
+  (the setting stays disabled). Our own `.gitleaks.toml` rules cover Supabase secrets instead,
+  proven by `evals/sec1_secret_rules.sh` in CI.
+- Only GitHub-owned actions are allowed, and the repo requires actions pinned by full commit SHA.
+  Checkout runs with `persist-credentials: false`. Flutter in CI is checked against the tag's commit.
 - Workflow token is read-only by default. Pull requests from all outside contributors need approval
   before their workflows run. CI uses `pull_request`, never `pull_request_target`, and uses no secrets.

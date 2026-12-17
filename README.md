@@ -14,8 +14,8 @@ you may not copy, modify, distribute or use this code without written permission
 ## Map
 
 - `apps/client` - the Flutter app (Android, iOS, Windows)
-- `apps/admin` - the private admin website
-- `packages/core` - shared models
-- `supabase/` - database migrations, policies and server functions
+- `supabase/` - database config; migrations, policies and server functions come in Phase 3
 - `evals/` - runnable checks from the plan
 - `docs/` - plan, state, decisions and learning notes (see `docs/PROJECT_MAP.md`)
+
+Planned, not created yet: `apps/admin` (admin website, Phase 6), `packages/core` (shared models).

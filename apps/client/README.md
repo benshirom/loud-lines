@@ -1,17 +1,19 @@
-# loudlines
+# Loud Lines client
 
-Loud Lines: a live shared board for drawing together.
+The Flutter app for Android, iOS and Windows. Entry point: `lib/main.dart`.
 
-## Getting Started
+## Run locally (Windows machine of this project)
 
-This project is a starting point for a Flutter application.
+- Windows: `flutter run -d windows`
+- Android: Gradle fails inside the Claude Code sandbox, so builds run from the terminal panel
+  through the scripts in `C:\dev\tools` (see `docs/STATE.md`).
 
-A few resources to get you started if this is your first Flutter project:
+## Checks
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The same checks run in CI: `.github/workflows/ci.yml`.
