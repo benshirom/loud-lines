@@ -99,10 +99,17 @@ jobs:
           ./supabase --version
       - name: Start the local stack
         run: $SUPABASE_CLI start --workdir . -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
-      - name: Show the auth email settings the stack uses
+      - name: Wait until auth serves the code-only email template
+        # Auth fetches the template when it sends an email; right after start it can miss it and
+        # fall back to the default link email (first CI run, ATTEMPTS.md). Wait until it is served.
         run: |
-          docker exec supabase_auth_loud-lines env | grep -E '^GOTRUE_(MAILER_TEMPLATES|MAILER_SUBJECTS|MAILER_OTP|EXTERNAL_ANONYMOUS)' | sort
-          docker exec supabase_auth_loud-lines wget -qO- http://supabase_kong_loud-lines:8088/email/magic_link.html || echo 'template not served'
+          for i in $(seq 1 30); do
+            if docker exec supabase_auth_loud-lines wget -qO- http://supabase_kong_loud-lines:8088/email/magic_link.html | grep -q 'Loud Lines code'; then
+              echo "template served"; exit 0
+            fi
+            sleep 1
+          done
+          echo "template not served after 30 s"; exit 1
       - name: Database tests (pgTAP)
         run: $SUPABASE_CLI test db --workdir .
       - name: ACCESS-1
