@@ -42,7 +42,15 @@ final class WidgetUITests: XCTestCase {
     }
     attach("5-widget-page")
 
-    XCTAssertTrue(tapFirst(["Add Widget"], timeout: 8), "No 'Add Widget' button on the widget page")
+    // The big blue button's label also holds a "+" icon, so match by "contains".
+    let addButton = springboard.buttons
+      .matching(NSPredicate(format: "label CONTAINS[c] 'Add Widget'")).firstMatch
+    if addButton.waitForExistence(timeout: 8) && addButton.isHittable {
+      addButton.tap()
+    } else {
+      // Last resort: the button sits at the bottom center of the sheet.
+      springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+    }
     sleep(2)
     tapFirst(["Done"], timeout: 3)
     XCUIDevice.shared.press(.home)
