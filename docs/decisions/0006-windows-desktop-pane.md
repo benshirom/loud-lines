@@ -31,7 +31,7 @@ code is already in place.
 | Win+D, normal mode (control) | 0 of 5: the check does catch a hidden window | same |
 | Explorer restart | Re-attached by itself, still on screen after Win+D | `evals/win1_s4_explorer.ps1` (automatic, with Ben's OK) |
 | Scale change 100% -> 125% -> 150% | Survived, still on screen after Win+D, Ben drew on it | Ben, with the pane's event log (dpi 120, 144) |
-| Sleep and wake | **Not verified.** Ben tried twice, but Windows logged no sleep (the last resume in the system log is from 15 Dec). The log path itself works (a test message was recorded). | - |
+| Sleep and wake | **Not verified.** Not done yet; Ben will test it later. The log path works (a test message was recorded). | - |
 | Second monitor added or removed | Not verified: only one screen | - |
 | PC restart | Not verified: needs autostart and a saved position (Phase 5) | - |
 

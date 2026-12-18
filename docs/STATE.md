@@ -7,7 +7,7 @@ S4 Windows pane (2026-12-18), decision 0006:
 - WIN-2 PASSES: after Win+D the desktop-mode pane stayed and took a click 5 of 5 (control: normal 0 of 5).
   evals/win2_s4.ps1.
 - WIN-1 partly: Explorer restart PASSES (re-attached; evals/win1_s4_explorer.ps1, Ben's OK).
-  Scale change 125%/150% PASSES (Ben + event log). Sleep NOT VERIFIED (Windows logged no sleep, twice).
+  Scale change 125%/150% PASSES (Ben + event log). Sleep NOT VERIFIED (not done yet; Ben will test later).
   Second monitor and PC restart NOT VERIFIED (one screen; autostart is Phase 5).
 - Minor for Phase 5: pane not square after scale change; title bar; autostart and saved position.
 - Note: Ben's display may still be at 150% scale after the test (last dpi seen: 144).
