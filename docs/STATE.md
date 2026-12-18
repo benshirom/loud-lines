@@ -1,7 +1,39 @@
-Phase: 2 (design direction). Gate A approved by Ben on 2026-12-18; PRs #5-#11 merged.
-Phase 2 step 1 done: three directions on the canvas https://claude.ai/artifact/8ZpqZR1sq8nAm21ZRoi81z
-(A sign painter, B marker at night, C screen print). Waiting for Ben to pick one; nothing is built before that.
+Phase: 2 (design direction) done; exit met. Next: Phase 3 (foundation).
+Ben chose direction A "sign painter" (decision 0009) and approved it on his phone on 2026-12-18.
+Branch phase-2/direction-a, PR #12.
 
+Done, with evidence links:
+- Tokens, type (Karantina + Rubik, OFL, downloaded with Ben's OK), own components and icons, motion rules,
+  app icon (Android adaptive, Windows, iOS), paper launch screens. lib/design, decision 0009.
+- Line personalities (brush, fine liner, marker); the friend's line plays in with ink drop and tag; line lab.
+- Screens with fake data: board (empty, two people), invite, line lab, menu; Hebrew and English.
+- RTL-1 and A11Y-1 pass (83 tests with real fonts, mutation checks). docs/EVAL_REPORT.md Phase 2.
+- Runs on Windows (release, 4 window sizes) and on Ben's Galaxy S25 Ultra (profile build). Ben approved.
+- Ben's phone feedback applied: thinner brush, S Pen width from real pressure, two erasers (part / whole line).
+- Ben keeps the sign texts "פשוט לצייר" and "תביאו מישהו לצייר".
+- WIDGET-1 re-run with the S3 fix on Ben's phone: 20/20, p50 490 ms, widgets=1 logged.
+- Reviewer: 0 Critical, 2 Major, 12 Minor, all fixed. Learning note: docs/learning/phase-2.he.md.
+
+In progress: nothing. PR #12 waits for its required checks (build android, build windows), then merge.
+Ben's phone is no longer needed and may be unplugged (all phone checks for Phase 2 are done).
+Phase 3 continues in a new session (Ben's request, 2026-12-18).
+
+Blocked, and by what: nothing.
+
+Not verified (open):
+- WIN-1: sleep (Ben will test), second monitor, PC restart. S5 widget on a real iPhone (Gate B).
+- iOS store icon has an alpha channel (fix before Phase 7).
+
+Next 3 steps:
+1. When build android and build windows pass on PR #12, squash-merge it (Ben approved the merge).
+2. Phase 3 foundation: database, RLS, migrations, local database; guest entry, email code, Google sign-in
+   (decision 0007 open points: GUEST-2 path, otp_expiry, code-only templates, anonymous sign-ins on hosted).
+3. Phase 4: remove the fake friend, demo menu items and line lab when real boards arrive.
+
+Open Critical / Major / Minor:
+- Critical 0, Major 0. Minor: the Phase 1 list below still applies.
+
+----- Phase 1 record below -----
 Phase 1 record:
 
 Done, with evidence links (each spike on its own branch and PR; decisions 0003-0008; EVAL_REPORT.md Phase 1):

@@ -509,9 +509,9 @@ Small throwaway experiments on real devices. Goal: find out cheaply whether the 
 Every phase ends with: evals run, reviewer passed, Minor items closed, learning note written, `STATE.md` updated, short Hebrew report. Continue without waiting unless a gate applies.
 
 ### Phase 2: design direction
-- [ ] Three directions as described in section 8. Ben chooses.
-- [ ] Tokens, type, own components, motion rules, app icon.
-- [ ] Line personality prototype.
+- [x] Three directions as described in section 8. Ben chose A, "sign painter" (decision 0009).
+- [x] Tokens, type, own components, motion rules, app icon.
+- [x] Line personality prototype (line lab, brush / fine liner / marker).
 
 **Exit:** the chosen direction runs on a phone and on Windows with fake data. RTL-1 and A11Y-1 pass on these screens.
 

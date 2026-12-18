@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Loud Lines colors for native Android screens (launch). Same paper as lib/design/tokens.dart. -->
+<resources>
+    <color name="paper">#F2EBDD</color>
+</resources>

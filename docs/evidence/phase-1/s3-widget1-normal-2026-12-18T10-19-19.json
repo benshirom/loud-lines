@@ -1,0 +1,171 @@
+{
+  "eval": "WIDGET-1",
+  "priority": "NORMAL",
+  "runs": 20,
+  "passed": 20,
+  "passesWidget1": true,
+  "latencyP50Ms": 490,
+  "latencyMaxMs": 657,
+  "results": [
+    {
+      "run": 1,
+      "seq": 179758901501,
+      "appWasClosed": true,
+      "latencyMs": 567,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 2,
+      "seq": 179758902202,
+      "appWasClosed": true,
+      "latencyMs": 483,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 3,
+      "seq": 179758903003,
+      "appWasClosed": true,
+      "latencyMs": 452,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 4,
+      "seq": 179758903704,
+      "appWasClosed": true,
+      "latencyMs": 493,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 5,
+      "seq": 179758904505,
+      "appWasClosed": true,
+      "latencyMs": 398,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 6,
+      "seq": 179758905206,
+      "appWasClosed": true,
+      "latencyMs": 657,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 7,
+      "seq": 179758905907,
+      "appWasClosed": true,
+      "latencyMs": 419,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 8,
+      "seq": 179758906708,
+      "appWasClosed": true,
+      "latencyMs": 470,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 9,
+      "seq": 179758907409,
+      "appWasClosed": true,
+      "latencyMs": 490,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 10,
+      "seq": 179758908110,
+      "appWasClosed": true,
+      "latencyMs": 450,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 11,
+      "seq": 179758908911,
+      "appWasClosed": true,
+      "latencyMs": 613,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 12,
+      "seq": 179758909612,
+      "appWasClosed": true,
+      "latencyMs": 493,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 13,
+      "seq": 179758910313,
+      "appWasClosed": true,
+      "latencyMs": 393,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 14,
+      "seq": 179758911114,
+      "appWasClosed": true,
+      "latencyMs": 494,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 15,
+      "seq": 179758911815,
+      "appWasClosed": true,
+      "latencyMs": 524,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 16,
+      "seq": 179758912516,
+      "appWasClosed": true,
+      "latencyMs": 427,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 17,
+      "seq": 179758913317,
+      "appWasClosed": true,
+      "latencyMs": 481,
+      "pass": true,
+      "pushChars": 386
+    },
+    {
+      "run": 18,
+      "seq": 179758914018,
+      "appWasClosed": true,
+      "latencyMs": 427,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 19,
+      "seq": 179758914819,
+      "appWasClosed": true,
+      "latencyMs": 506,
+      "pass": true,
+      "pushChars": 382
+    },
+    {
+      "run": 20,
+      "seq": 179758915520,
+      "appWasClosed": true,
+      "latencyMs": 532,
+      "pass": true,
+      "pushChars": 386
+    }
+  ]
+}
