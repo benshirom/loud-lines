@@ -5,6 +5,7 @@
 package com.benshirom.loudlines.widget
 
 import android.graphics.BitmapFactory
+import android.util.Base64
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -12,7 +13,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Handles data-only push messages with keys: url, seq, sentAt. */
+/** Handles data-only push messages with keys: url (https or a data: PNG), seq, sentAt. */
 class BoardMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -47,10 +48,17 @@ class BoardMessagingService : FirebaseMessagingService() {
         val temp = File(target.parentFile, "board.tmp")
         return try {
             target.parentFile?.mkdirs()
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
-            connection.inputStream.use { input -> temp.outputStream().use { input.copyTo(it) } }
+            if (url.startsWith(DATA_PREFIX)) {
+                // Spike only: a tiny image sent inside the push itself (push data is limited to 4 KB).
+                temp.writeBytes(Base64.decode(url.removePrefix(DATA_PREFIX), Base64.DEFAULT))
+            } else {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+                connection.inputStream.use { input ->
+                    temp.outputStream().use { input.copyTo(it) }
+                }
+            }
             if (BitmapFactory.decodeFile(temp.path) == null) return false
             temp.renameTo(target)
         } catch (error: Exception) {
@@ -63,5 +71,6 @@ class BoardMessagingService : FirebaseMessagingService() {
 
     companion object {
         private const val TAG = "S3"
+        private const val DATA_PREFIX = "data:image/png;base64,"
     }
 }
