@@ -179,6 +179,43 @@ void main() {
     });
   });
 
+  test(
+    'two partial erases of the same line at once: the later one decides',
+    () {
+      final a = stroke('ada', seq: 1);
+      final left = erase(
+        'ada',
+        <String>[a.id],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'left',
+            of: a.id,
+            points: const <OpPoint>[OpPoint(0.1, 0.1, 0)],
+          ),
+        ],
+        seq: 2,
+      );
+      final right = erase(
+        'bo',
+        <String>[a.id],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'right',
+            of: a.id,
+            points: const <OpPoint>[OpPoint(0.4, 0.5, 32)],
+          ),
+        ],
+        seq: 3,
+      );
+      expect(ids(<BoardOp>[a, left, right]), <String>['right']);
+      expect(ids(<BoardOp>[right, a, left]), <String>['right']);
+      // Undo of the later erase lets the earlier one decide again.
+      expect(ids(<BoardOp>[a, left, right, undo('bo', right.id)]), <String>[
+        'left',
+      ]);
+    },
+  );
+
   test('what is visible does not depend on the order operations arrive in', () {
     final random = Random(7);
     final a = stroke('ada');

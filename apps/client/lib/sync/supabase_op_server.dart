@@ -14,9 +14,17 @@ import 'sync_engine.dart';
 
 /// [OpServer] over the Data API, with RLS deciding what the signed-in user may do.
 class SupabaseOpServer implements OpServer {
-  SupabaseOpServer(this.client, {this.timeout = const Duration(seconds: 10)});
+  SupabaseOpServer(
+    this.client, {
+    this.timeout = const Duration(seconds: 10),
+    bool Function()? isSignedIn,
+  }) : isSignedIn = isSignedIn ?? (() => client.auth.currentSession != null);
 
   final SupabaseClient client;
+
+  /// Whether a user is signed in. Signed out, the API answers as anon and refuses everything,
+  /// which must never empty the outbox.
+  final bool Function() isSignedIn;
 
   /// A call that takes longer counts as offline; the outbox keeps the operation.
   final Duration timeout;
@@ -25,6 +33,7 @@ class SupabaseOpServer implements OpServer {
 
   @override
   Future<InsertResult> insert(String boardId, BoardOp op) async {
+    if (!isSignedIn()) throw const OfflineException('signed out');
     try {
       final row = await _guard(
         () => client
@@ -42,10 +51,14 @@ class SupabaseOpServer implements OpServer {
       if (e.message == 'page_closed') {
         return const InsertResult(InsertOutcome.pageClosed);
       }
-      if (_isAuthProblem(e)) {
+      if (!isSignedIn() || _isAuthProblem(e)) {
         throw OfflineException('sign-in expired: ${e.code}');
       }
-      return const InsertResult(InsertOutcome.refused);
+      if (_isPermanentRefusal(e)) {
+        return const InsertResult(InsertOutcome.refused);
+      }
+      // Anything else (a gateway error, a time-out, a restart) may pass: keep the line and retry.
+      throw OfflineException('server error ${e.code}: ${e.message}');
     }
   }
 
@@ -96,15 +109,12 @@ class SupabaseOpServer implements OpServer {
     ),
   );
 
-  /// A read: network trouble and an expired sign-in count as offline; other errors are real errors.
+  /// A read: every server error counts as offline (tried again later); reading changes nothing.
   Future<T> _read<T>(Future<T> Function() call) async {
     try {
       return await _guard(call);
     } on PostgrestException catch (e) {
-      if (_isAuthProblem(e)) {
-        throw OfflineException('sign-in expired: ${e.code}');
-      }
-      rethrow;
+      throw OfflineException('read failed ${e.code}: ${e.message}');
     }
   }
 
@@ -121,6 +131,27 @@ class SupabaseOpServer implements OpServer {
     } on ClientException catch (e) {
       throw OfflineException('client: ${e.message}');
     }
+  }
+
+  /// Refusals that will never pass on a retry, so the line leaves the outbox (and the app says so):
+  /// not allowed (RLS, view-only board, not a member), a broken row, or a rule of decision 0011.
+  /// Only these: an unknown error must never delete a line (reviewer, Phase 4).
+  static bool _isPermanentRefusal(PostgrestException e) {
+    const codes = <String>{
+      '42501',
+      '23514',
+      '23502',
+      '23503',
+      '22P02',
+      '22023',
+    };
+    const rules = <String>{
+      'undo_not_own',
+      'photo_outside_board',
+      'clear_through_function',
+    };
+    return codes.contains(e.code) ||
+        (e.code == 'P0001' && rules.contains(e.message));
   }
 
   /// An expired or missing token: the app refreshes it and tries again later.

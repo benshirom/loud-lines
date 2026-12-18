@@ -17,9 +17,13 @@ class PageItem {
     required this.rank,
     required this.payload,
     this.points = const <OpPoint>[],
-  });
+    String? sourceId,
+  }) : sourceId = sourceId ?? id;
 
   final String id;
+
+  /// The operation that first added the line; a piece keeps its line's source.
+  final String sourceId;
 
   /// stroke, text or photo. A piece left by an erase is a stroke.
   final OpKind kind;
@@ -39,6 +43,7 @@ class PageItem {
   /// The same item with other points: a piece of this line.
   PageItem piece(String pieceId, List<OpPoint> piecePoints) => PageItem(
     id: pieceId,
+    sourceId: sourceId,
     kind: kind,
     authorId: authorId,
     rank: rank,
@@ -49,6 +54,7 @@ class PageItem {
   /// The snapshot form.
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
+    if (sourceId != id) 'source': sourceId,
     'kind': kind.name,
     'author_id': authorId,
     'rank': rank,
@@ -60,6 +66,7 @@ class PageItem {
   /// Reads the snapshot form.
   static PageItem fromJson(Map<String, Object?> json) => PageItem(
     id: json['id'] as String,
+    sourceId: json['source'] as String?,
     kind: OpKind.values.byName(json['kind'] as String),
     authorId: json['author_id'] as String?,
     rank: (json['rank'] as num).toInt(),
@@ -110,9 +117,11 @@ class PageState {
 
     // Every item that was added by an operation that counts, removed or not.
     final items = <String, PageItem>{for (final item in base) item.id: item};
+    final rankById = <String, int>{};
     var pendingIndex = 0;
     for (final op in ops) {
       final rank = rankOf(op, op.isConfirmed ? 0 : pendingIndex++);
+      rankById[op.id] = rank;
       if (undone.contains(op.id)) continue;
       if (op.kind == OpKind.stroke ||
           op.kind == OpKind.text ||
@@ -130,7 +139,23 @@ class PageState {
 
     // Pieces: added once the item they came from is known. Repeat until nothing changes, so a
     // piece of a piece works whatever order its erases are listed in.
-    final pieces = <ErasePiece>[for (final op in live) ...op.pieces];
+    // When two people erase parts of the same line at once, only the later erase's pieces count;
+    // keeping both would bring the whole line back (reviewer, Phase 4). "Later" is the highest
+    // rank, then the id, so every device picks the same erase.
+    final latestEraseOf = <String, BoardOp>{};
+    for (final op in live) {
+      for (final piece in op.pieces) {
+        final current = latestEraseOf[piece.of];
+        if (current == null || _isLater(op, current, rankById)) {
+          latestEraseOf[piece.of] = op;
+        }
+      }
+    }
+    final pieces = <ErasePiece>[
+      for (final op in live)
+        for (final piece in op.pieces)
+          if (identical(latestEraseOf[piece.of], op)) piece,
+    ];
     var added = true;
     while (added) {
       added = false;
@@ -153,6 +178,12 @@ class PageState {
       return byRank != 0 ? byRank : a.id.compareTo(b.id);
     });
     return result;
+  }
+
+  /// True when [a] comes after [b] in drawing order (rank, then id).
+  static bool _isLater(BoardOp a, BoardOp b, Map<String, int> rankById) {
+    final byRank = rankById[a.id]!.compareTo(rankById[b.id]!);
+    return byRank != 0 ? byRank > 0 : a.id.compareTo(b.id) > 0;
   }
 
   /// My operations that undo can still take back, oldest first, at most [depth] of them.

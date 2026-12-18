@@ -128,11 +128,29 @@ async function caseClearedMeanwhile(run, dir) {
   };
 }
 
+/** Case D: the app was opened online once, then starts with no network and draws; kill; reopen online. */
+async function caseStartOffline(run, dir) {
+  const b = await newBoard(`S3D${run}`);
+  await startDevice(['--mode', 'reopen', '--dir', dir, '--board', b.board], b.refresh); // seen online once
+  const { child, result } = await startDevice(['--mode', 'start-offline', '--dir', dir, '--board', b.board, '--lines', '2', '--seed', `${300 + run}`]);
+  await kill(child);
+  const before = await opsOf(b);
+  const { result: reopened } = await startDevice(['--mode', 'reopen', '--dir', dir, '--board', b.board]);
+  const after = await opsOf(b);
+  return {
+    data: { result, before: before.length, reopened, after: after.length },
+    'start offline: drawing worked with no network': result.pending === 2 && before.length === 2,
+    'start offline: every line stored exactly once after reopen': result.drawn.every((p) => copies(after, p) === 1),
+    'start offline: reopened device shows what the server holds':
+      reopened.pending === 0 && JSON.stringify(reopened.visible) === JSON.stringify(reopened.server_visible),
+  };
+}
+
 const runsArg = process.argv.indexOf('--runs');
 const runs = runsArg > 0 ? Number(process.argv[runsArg + 1]) : 1;
 const all = [];
 for (let run = 1; run <= runs; run++) {
-  for (const testCase of [caseOffline, caseLostAnswers, caseClearedMeanwhile]) {
+  for (const testCase of [caseOffline, caseLostAnswers, caseClearedMeanwhile, caseStartOffline]) {
     const dir = mkdtempSync(join(tmpdir(), 'll-sync3-'));
     try {
       all.push({ run, case: testCase.name, checks: await testCase(run, dir) });
@@ -145,5 +163,5 @@ for (let run = 1; run <= runs; run++) {
 const failed = all.flatMap((r) => Object.entries(r.checks).filter(([, v]) => v === false).map(([k]) => `run ${r.run}: ${k}`));
 const file = writeEvidence('sync3', { eval: 'SYNC-3', pass: failed.length === 0, runs, failed, results: all }, 'phase-4');
 console.log(JSON.stringify(all, null, 1));
-console.log(`SYNC3 ${failed.length === 0 ? 'PASS' : 'FAIL'} (${runs} runs x 3 cases, ${failed.length} failed checks) -> ${file}`);
+console.log(`SYNC3 ${failed.length === 0 ? 'PASS' : 'FAIL'} (${runs} runs x 4 cases, ${failed.length} failed checks) -> ${file}`);
 process.exit(failed.length === 0 ? 0 : 1);

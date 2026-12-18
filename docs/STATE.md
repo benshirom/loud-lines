@@ -9,8 +9,11 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   stored operation; COST-1, COST-2, SYNC-1), then wire the engine into the board screen (BoardModel on top of
   SyncEngine; outbox folder from the app support folder: needs path_provider, a new dependency with a decision note).
 - Done in step 6: apps/client/lib/sync/supabase_op_server.dart and file_outbox.dart; evals/sync3.mjs runs
-  apps/client/tool/sync3_device.dart as a real process, kills it hard and reopens it (3 cases: offline with erase and
-  undo, lost answers, board cleared meanwhile). In CI too (database job installs Flutter for it).
+  apps/client/tool/sync3_device.dart as a real process, kills it hard and reopens it (4 cases: offline with erase and
+  undo, lost answers, board cleared meanwhile, app started offline). In CI too (database job installs Flutter for it).
+- Second reviewer (sync engine): 1 Critical (unknown server errors deleted queued lines), 3 Major (save timing, a line
+  undone offline came back after a clear, no drawing when starting offline), 4 Minor. All fixed with tests
+  (test/sync_engine_test.dart, adapter tests with a local HTTP server); decision 0011 updated.
 - The engine is in apps/client/lib/sync: board_op.dart (operations and JSON), page_state.dart (what is visible;
   depends only on the set of operations), sync_engine.dart (outbox, send in order, catch-up by page_seq, page
   switch after a clear that re-homes my unsent lines after checking the old page). Tests: test/page_state_test.dart,
@@ -36,7 +39,7 @@ Done this session (2026-12-18), with evidence:
   and clears: 100/100 identical, no line lost or doubled. Mutation runs make it fail. All 131 app tests pass.
 - ACCESS-1, PLAN-1, BOARD-1 re-run after the fixes: pass (docs/evidence/phase-4/).
 
-- SYNC-3 (engine level): 5/5 runs of 3 cases pass; a mutation (outbox never written) fails 5 checks. Found on the
+- SYNC-3 (engine level): 2/2 runs of 4 cases pass after the fixes (5/5 of 3 cases before); a mutation (outbox never written) fails 5 checks. Found on the
   way: the Dart client sorts descending by default (fixed).
 
 Not verified (open): CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
@@ -48,6 +51,9 @@ Next 3 steps:
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
+- a permanent server error not on the refusal list blocks the outbox head forever (needs an attempt count and a
+  message before Gate C);
+- SYNC-3 does not kill during the outbox write (temp file + rename is argued, not measured);
 - snapshot growth: clear, one line, 8 MB snapshot, repeated; needs a daily limit before Gate C;
 - a removed member may still receive live broadcasts until the channel re-checks (step 7);
 - the join-try lock is not proven by a mutation run (kept as a defense);

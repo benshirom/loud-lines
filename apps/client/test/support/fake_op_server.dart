@@ -31,14 +31,9 @@ class FakeServer {
     opsByPage[id] = <BoardOp>[];
   }
 
-  /// Stores [op] like the real insert: duplicate id, closed page and undo rule first.
+  /// Stores [op] in the same order of checks as the real triggers: the undo rule
+  /// (check_operation), then the closed page, then the known id (number_operation).
   InsertResult insert(BoardOp op) {
-    if (_byId.containsKey(op.id)) {
-      return const InsertResult(InsertOutcome.duplicate);
-    }
-    if (op.pageId != livePage) {
-      return const InsertResult(InsertOutcome.pageClosed);
-    }
     if (op.kind == OpKind.undo) {
       final target = _byId[op.undoTarget];
       if (target == null ||
@@ -47,6 +42,12 @@ class FakeServer {
           target.authorId != op.authorId) {
         return const InsertResult(InsertOutcome.refused);
       }
+    }
+    if (op.pageId != livePage) {
+      return const InsertResult(InsertOutcome.pageClosed);
+    }
+    if (_byId.containsKey(op.id)) {
+      return const InsertResult(InsertOutcome.duplicate);
     }
     final list = opsByPage[op.pageId]!;
     final stored = op.confirmed(list.length + 1);
@@ -141,19 +142,26 @@ class FakeLink implements OpServer {
 
 /// An outbox kept in memory, as a file would keep it across an app kill.
 class MemoryOutbox implements OutboxStore {
-  final Map<String, List<Map<String, Object?>>> _saved =
-      <String, List<Map<String, Object?>>>{};
+  final Map<String, Map<String, Object?>> _saved =
+      <String, Map<String, Object?>>{};
 
   @override
-  Future<void> save(String boardId, List<BoardOp> pending) async {
-    _saved[boardId] = <Map<String, Object?>>[
-      for (final op in pending) op.toLocalJson(),
-    ];
+  Future<void> save(String boardId, OutboxState state) async {
+    _saved[boardId] = <String, Object?>{
+      'page': state.pageId,
+      'pending': <Map<String, Object?>>[
+        for (final op in state.pending) op.toLocalJson(),
+      ],
+    };
   }
 
   @override
-  Future<List<BoardOp>> load(String boardId) async => <BoardOp>[
-    for (final row in _saved[boardId] ?? const <Map<String, Object?>>[])
-      BoardOp.fromRow(row),
-  ];
+  Future<OutboxState> load(String boardId) async {
+    final saved = _saved[boardId];
+    if (saved == null) return const OutboxState(null, <BoardOp>[]);
+    return OutboxState(saved['page'] as String?, <BoardOp>[
+      for (final row in saved['pending']! as List<Map<String, Object?>>)
+        BoardOp.fromRow(row),
+    ]);
+  }
 }

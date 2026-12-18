@@ -30,7 +30,8 @@ enum InsertOutcome {
   /// The page was cleared: nothing more can be added to it.
   pageClosed,
 
-  /// Refused for another reason (view-only board, not a member, undo of another person's line).
+  /// Refused for good by a rule (view-only board, not a member, undo of another person's line).
+  /// Never used for an unknown error: that counts as offline, so the line stays in the outbox.
   refused,
 }
 
@@ -57,13 +58,24 @@ abstract class OpServer {
   Future<String> clearPage(String boardId, String pageId);
 }
 
+/// What the device keeps between app starts: the last known live page and the unsent operations.
+class OutboxState {
+  const OutboxState(this.pageId, this.pending);
+
+  /// The live page when last seen, so drawing works when the app starts offline (sync rule 3).
+  final String? pageId;
+
+  /// Operations not yet confirmed, oldest first.
+  final List<BoardOp> pending;
+}
+
 /// Where the outbox lives between app starts (a file in the app; memory in tests).
 abstract class OutboxStore {
-  /// Saves the unsent operations; called before they are sent.
-  Future<void> save(String boardId, List<BoardOp> pending);
+  /// Saves the state; called before anything is sent.
+  Future<void> save(String boardId, OutboxState state);
 
-  /// The operations saved last time, oldest first.
-  Future<List<BoardOp>> load(String boardId);
+  /// The state saved last time (no page and nothing pending the first time).
+  Future<OutboxState> load(String boardId);
 }
 
 /// Makes random v4 UUIDs for operation ids, from a secure random source unless one is given.
@@ -121,6 +133,11 @@ class SyncEngine {
   final List<BoardOp> _pending = <BoardOp>[];
   int _lastSeq = 0;
   Future<void> _queue = Future<void>.value();
+  Future<void> _saving = Future<void>.value();
+
+  /// My actions on this page from this device, newest last, for undo (decision 0011: at most 50).
+  final List<String> _history = <String>[];
+  static const int undoDepth = 50;
 
   /// The live page, or null before [open] finished.
   String? get pageId => _pageId;
@@ -143,10 +160,11 @@ class SyncEngine {
   /// Loads the outbox, finds the live page, sends what is waiting and catches up.
   /// Without a network it still shows the outbox, and [resume] finishes the job later.
   Future<void> open() => _serial(() async {
+    final saved = await store.load(boardId);
     _pending
       ..clear()
-      ..addAll(await store.load(boardId));
-    if (_pending.isNotEmpty) _pageId = _pending.first.pageId;
+      ..addAll(saved.pending);
+    _pageId = saved.pageId ?? (_pending.isEmpty ? null : _pending.first.pageId);
     onChange?.call();
     await _syncNow();
   });
@@ -168,11 +186,18 @@ class SyncEngine {
   });
 
   /// Adds my new operation: shown at once, saved in the outbox, then sent (later, when offline).
+  /// The save starts now, not after earlier sends: a slow network must never leave a line only in
+  /// memory, where a killed app would lose it (reviewer, Phase 4).
   Future<void> add(BoardOp op) {
     _pending.add(op);
+    if (op.kind != OpKind.undo) {
+      _history.add(op.id);
+      if (_history.length > undoDepth) _history.removeAt(0);
+    }
     onChange?.call();
+    final saved = _save();
     return _serial(() async {
-      await store.save(boardId, _pending);
+      await saved;
       try {
         await _sendAll();
       } on OfflineException {
@@ -207,16 +232,28 @@ class SyncEngine {
     pieces: pieces,
   );
 
-  /// Takes back my newest action that can still be undone. Returns false when there is none.
+  /// The operation [undo] would take back now, or null (the app greys out the undo button).
+  String? get undoTarget {
+    final present = <String>{for (final op in all) op.id};
+    final undone = PageState.undoneIds(all);
+    for (final id in _history.reversed) {
+      if (present.contains(id) && !undone.contains(id)) return id;
+    }
+    return null;
+  }
+
+  /// Takes back my newest action on this page from this device that is not undone yet
+  /// (at most [undoDepth] back). Returns false when there is none.
   Future<bool> undo() async {
-    final undoable = PageState.undoable(all, me);
-    if (undoable.isEmpty) return false;
+    final target = undoTarget;
+    if (target == null) return false;
+    _history.removeRange(_history.lastIndexOf(target), _history.length);
     await add(
       BoardOp.undo(
         id: ids.next(),
         pageId: _requirePage(),
         authorId: me,
-        target: undoable.last.id,
+        target: target,
       ),
     );
     return true;
@@ -233,6 +270,17 @@ class SyncEngine {
 
   String _requirePage() =>
       _pageId ?? (throw StateError('the board is not open yet'));
+
+  /// Saves the current page and outbox. Saves run one after another, each with the state at the
+  /// moment it runs, so the file always ends with the newest state.
+  Future<void> _save() {
+    final next = _saving.then(
+      (_) =>
+          store.save(boardId, OutboxState(_pageId, List<BoardOp>.of(_pending))),
+    );
+    _saving = next.catchError((Object _) {});
+    return next;
+  }
 
   /// Runs [task] after the tasks before it, so sends and fetches never overlap.
   Future<void> _serial(Future<void> Function() task) {
@@ -273,7 +321,7 @@ class SyncEngine {
           // Next in line: confirm it now, no fetch needed (drawing alone costs one request per line).
           _pending.removeAt(i);
           _confirm(op.confirmed(result.pageSeq!));
-          await store.save(boardId, _pending);
+          await _save();
           onChange?.call();
         case InsertOutcome.stored:
         case InsertOutcome.duplicate:
@@ -283,7 +331,7 @@ class SyncEngine {
           i = 0;
         case InsertOutcome.refused:
           _pending.removeAt(i);
-          await store.save(boardId, _pending);
+          await _save();
           onRefused?.call(op);
           onChange?.call();
       }
@@ -311,7 +359,7 @@ class SyncEngine {
       }
     }
     if (changed) {
-      await store.save(boardId, _pending);
+      await _save();
       onChange?.call();
     }
   }
@@ -322,8 +370,10 @@ class SyncEngine {
     var after = afterSeq;
     while (true) {
       final batch = await server.fetchAfter(page, after, limit: fetchLimit);
+      // Ask until an empty answer: the server may cap rows below fetchLimit, and a missed id here
+      // would send a line again on the new page (reviewer, Phase 4).
+      if (batch.isEmpty) return ids;
       ids.addAll(batch.map((op) => op.id));
-      if (batch.length < fetchLimit) return ids;
       after = batch.last.pageSeq!;
     }
   }
@@ -334,10 +384,11 @@ class SyncEngine {
     if (_confirmedIds.add(op.id)) _confirmed.add(op);
   }
 
-  /// Moves to [newPage]. My unsent lines, texts and photos of an old page are sent again on the
-  /// new page with new ids; my unsent erases and undos of an old page are dropped, because they
-  /// refer to a page that is now history (decision 0011). Nothing I drew is lost.
-  /// First it asks each old page which of them arrived there after all (an answer may have been
+  /// Moves to [newPage]. What my unsent work on an old page shows (my lines, texts and photos as
+  /// my own unsent erases and undos left them) is sent again on the new page with new ids; the
+  /// erases and undos themselves are not, because they refer to a page that is now history
+  /// (decision 0011). So nothing I drew is lost, and a line I undid does not come back.
+  /// First it asks each old page which operations arrived there after all (an answer may have been
   /// lost), so a line is never both in history and on the new page. Throws [OfflineException]
   /// before changing anything when that check cannot be made.
   Future<void> _switchPage(String newPage) async {
@@ -351,34 +402,54 @@ class SyncEngine {
       landed.addAll(await _idsOn(page, page == oldPage ? _lastSeq : 0));
     }
     _pending.removeWhere((op) => landed.contains(op.id));
+
+    final moved = <BoardOp>[];
+    for (final page in oldPages) {
+      final unsent = <BoardOp>[
+        for (final op in _pending)
+          if (op.pageId == page) op,
+      ];
+      final unsentAdds = <String>{
+        for (final op in unsent)
+          if (op.kind != OpKind.erase && op.kind != OpKind.undo) op.id,
+      };
+      final shown = PageState.visible(<BoardOp>[
+        if (page == oldPage) ..._confirmed,
+        ...unsent,
+      ]);
+      for (final item in shown) {
+        if (!unsentAdds.contains(item.sourceId)) continue;
+        moved.add(
+          BoardOp(
+            id: ids.next(),
+            pageId: newPage,
+            authorId: item.authorId,
+            kind: item.kind,
+            payload: item.kind == OpKind.stroke
+                ? <String, Object?>{
+                    ...item.payload,
+                    'points': <List<num>>[
+                      for (final p in item.points) p.toJson(),
+                    ],
+                  }
+                : item.payload,
+          ),
+        );
+      }
+    }
+    moved.addAll(_pending.where((op) => op.pageId == newPage));
+
     _pageId = newPage;
     if (oldPage != newPage) {
       _confirmed.clear();
       _confirmedIds.clear();
       _lastSeq = 0;
-    }
-    final moved = <BoardOp>[];
-    for (final op in _pending) {
-      if (op.pageId == newPage) {
-        moved.add(op);
-      } else if (op.kind == OpKind.stroke ||
-          op.kind == OpKind.text ||
-          op.kind == OpKind.photo) {
-        moved.add(
-          BoardOp(
-            id: ids.next(),
-            pageId: newPage,
-            authorId: op.authorId,
-            kind: op.kind,
-            payload: op.payload,
-          ),
-        );
-      }
+      _history.clear();
     }
     _pending
       ..clear()
       ..addAll(moved);
-    await store.save(boardId, _pending);
+    await _save();
     if (oldPage != null && oldPage != newPage) onPageChange?.call(newPage);
     onChange?.call();
   }

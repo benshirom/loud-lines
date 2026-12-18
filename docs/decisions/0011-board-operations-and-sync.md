@@ -32,22 +32,26 @@ Operation kinds and payloads (`operations.payload`, at most 64 KB):
 - An item is visible when the operation that added it is not undone, and no erase that is not undone lists it.
 - A piece keeps the style, color, author and drawing order of the line it came from (`of`), so erasing part of a
   friend's line never lifts it above newer lines.
+- Two people erasing parts of the same line at once: only the later erase's pieces count (highest page_seq, then id),
+  so the line does not come back whole. Undo of the later erase lets the earlier one decide again.
 - Coordinates are board space (x 0..1, y 0..1.6), as in Phase 2.
 
 ## Undo
 - `undo` targets one operation. It counts only when the target exists on the same page **and has the same
   author**; anything else is ignored by every device (UNDO-1), and the server refuses it (trigger on insert), so
   a modified app cannot undo someone else's line either.
-- There is no redo and no undo of an undo. Undo depth: a device keeps its own last 50 actions on the live page.
+- There is no redo and no undo of an undo. Undo depth: a device keeps its own last 50 actions on the live page,
+  made since the app started (not actions from another device or from before a restart).
 
 ## Clear: a new page, the old one stays in history
 - `clear_page(board_id, page_id)` closes the given live page and opens the next one, in one transaction. If the
   given page is no longer live (someone cleared at the same moment), it does nothing and returns the live page,
   so two clears at once make one new page, not two.
 - Operations for a closed page are refused (the Phase 3 insert policy). A device that drew offline on a page that
-  was cleared meanwhile keeps those lines: their strokes are sent again as new operations on the new live page
-  (new ids, same points), and its erases and undos of that old page are dropped, because they refer to a page that
-  is now history. Nothing drawn is silently lost (SYNC-3), and history is never changed after the fact (CLEAR-1).
+  was cleared meanwhile keeps those lines: what its unsent work shows (its own lines, texts and photos as its own
+  unsent erases and undos left them) is sent again as new operations on the new live page (new ids); the erases and
+  undos themselves are dropped, because they refer to a page that is now history. So a line it undid offline does
+  not come back, and of a line it partly erased only the piece moves. Nothing drawn is silently lost (SYNC-3), and history is never changed after the fact (CLEAR-1).
 - Every closed page can be opened read-only from history (CLEAR-1).
 
 ## Snapshots (sync rule 10)
@@ -104,14 +108,22 @@ database package. The outbox is written before the network call, so a killed app
 (SYNC-3); the device-made id makes a resend harmless.
 
 ## Server adapter and outbox (Phase 4 step 6)
-- `SupabaseOpServer` maps answers: 23505 -> duplicate, `page_closed` -> page closed, other database refusals -> refused
-  (dropped from the outbox and reported), network errors, time-outs and expired sign-in -> offline (kept).
+- `SupabaseOpServer` maps answers: 23505 -> duplicate, `page_closed` -> page closed; only known permanent refusals
+  -> refused (dropped from the outbox and reported): 42501, 23514, 23502, 23503, 22P02, 22023, and P0001 with
+  `undo_not_own`, `photo_outside_board` or `clear_through_function`. Everything else (gateway 502, 503, statement
+  time-out, network errors, expired sign-in) -> offline (kept). Signed out, nothing is sent (anon would be refused and
+  that must never empty the outbox). Reviewer Critical, Phase 4: unknown errors used to delete queued lines.
+- Known gap (Minor): a permanent error not on the list keeps the line at the head of the outbox forever and blocks the
+  lines after it. Needs an attempt count and a message to the person before Gate C.
+- The outbox file also keeps the last known live page, so drawing works when the app starts offline (sync rule 3).
+  A line is saved the moment it is drawn, not after earlier sends finish.
   Catch-up must ask `order(page_seq, ascending: true)`: the Dart client sorts descending by default (SYNC-3 caught it).
 - `http` became a direct dependency (it already came with supabase, same version 1.7.0) only to catch its
   `ClientException`, the network error the Data API client throws on Windows.
 - `FileOutbox` writes a temporary file and renames it, so a kill in the middle leaves the old outbox, never half a file.
-- SYNC-3 is proven with the engine in a separate process that is killed hard (`evals/sync3.mjs`); the app screen
-  still has to use the engine (step 6 is done when the board screen does).
+- SYNC-3 is proven with the engine in a separate process that is killed hard (`evals/sync3.mjs`, 4 cases); the app
+  screen still has to use the engine (step 6 is done when the board screen does). Not tested: a kill in the middle of
+  writing the outbox file (the temp-file-and-rename design is argued, not measured).
 
 ## Rejected
 - Order-dependent replay (undo of undo, redo): makes two devices disagree when operations cross on the network.

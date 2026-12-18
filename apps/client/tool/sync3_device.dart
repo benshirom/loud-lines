@@ -1,7 +1,8 @@
 // One simulated device for eval SYNC-3: the app's own sync engine, Supabase server and file outbox,
 // run as its own process so the eval can kill it hard (like a killed app) and start it again.
-// Owns the device modes (draw offline, draw with lost answers, reopen); evals/sync3.mjs drives it.
-// Usage: dart run tool/sync3_device.dart --mode <draw-offline|answers-lost|reopen> --dir <folder>
+// Owns the device modes (draw offline, draw with lost answers, start offline, reopen); evals/sync3.mjs
+// drives it.
+// Usage: dart run tool/sync3_device.dart --mode <draw-offline|answers-lost|start-offline|reopen> --dir <folder>
 //        --board <id> [--lines N] [--erase] [--undo] [--seed N]
 // Env: LL_SUPABASE_URL, LL_SUPABASE_KEY (local stack), LL_REFRESH_TOKEN for the first run.
 
@@ -55,10 +56,11 @@ class NetworkGate implements OpServer {
 /// An outbox that keeps nothing, for reading the server's truth with a fresh engine.
 class _NoOutbox implements OutboxStore {
   @override
-  Future<List<BoardOp>> load(String boardId) async => <BoardOp>[];
+  Future<OutboxState> load(String boardId) async =>
+      const OutboxState(null, <BoardOp>[]);
 
   @override
-  Future<void> save(String boardId, List<BoardOp> pending) async {}
+  Future<void> save(String boardId, OutboxState state) async {}
 }
 
 /// The value after "--name", or null.
@@ -100,6 +102,8 @@ Future<void> main(List<String> args) async {
   final client = await _signIn(dir);
   final me = client.auth.currentUser!.id;
   final gate = NetworkGate(SupabaseOpServer(client));
+  // start-offline: the app starts with no network at all and must still let the person draw.
+  gate.offline = mode == 'start-offline';
   final engine = SyncEngine(
     boardId: board,
     me: me,
@@ -131,7 +135,7 @@ Future<void> main(List<String> args) async {
 
   // Draw without a working network, then wait to be killed.
   final firstOnline = engine.visible.isEmpty ? null : engine.visible.first.id;
-  gate.offline = mode == 'draw-offline';
+  gate.offline = mode == 'draw-offline' || mode == 'start-offline';
   gate.loseAnswers = mode == 'answers-lost';
   final drawn = <List<List<num>>>[];
   for (var k = 0; k < lines; k++) {

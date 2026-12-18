@@ -35,6 +35,9 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
   );
   final hints = <({int to, String page, int seq})>[];
   final drawn = <String>[]; // author + payload of every line drawn, as JSON
+  // Lines their own author later erased or undid. After a clear these may rightly never be stored:
+  // a line I undid offline must not come back on the new page (reviewer, Phase 4).
+  final retracted = <String>{};
   final counts = <String, int>{
     'draw': 0,
     'erase': 0,
@@ -94,6 +97,9 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
       if (items.isEmpty) continue;
       counts['erase'] = counts['erase']! + 1;
       final item = items[random.nextInt(items.length)];
+      if (item.authorId == e.me) {
+        retracted.add(jsonEncode(<Object?>[item.authorId, item.payload]));
+      }
       final partly =
           item.kind == OpKind.stroke &&
           item.points.length >= 2 &&
@@ -114,6 +120,12 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
       );
     } else if (roll < 0.67) {
       counts['undo'] = counts['undo']! + 1;
+      final target = e.all.where((op) => op.id == e.undoTarget);
+      if (target.isNotEmpty && target.single.kind == OpKind.stroke) {
+        retracted.add(
+          jsonEncode(<Object?>[target.single.authorId, target.single.payload]),
+        );
+      }
       await e.undo();
     } else if (roll < 0.75) {
       counts['offline'] = counts['offline']! + 1;
@@ -177,7 +189,8 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
     }
   }
 
-  // Nothing lost, nothing doubled: every drawn line is stored exactly once, on some page.
+  // Nothing doubled: no drawn line is stored twice. Nothing lost: every drawn line its author did not
+  // take back is stored exactly once, on some page.
   final stored = <String, int>{};
   for (final op in server.allOps.where((op) => op.kind == OpKind.stroke)) {
     final k = jsonEncode(<Object?>[op.authorId, op.payload]);
@@ -185,7 +198,9 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
   }
   for (final d in drawn) {
     final n = stored[d] ?? 0;
-    if (n != 1) problems.add('a drawn line is stored $n times');
+    if (n > 1 || (n == 0 && !retracted.contains(d))) {
+      problems.add('a drawn line is stored $n times');
+    }
   }
   counts['pages'] = server.pages.length;
   counts['ops'] = server.allOps.length;
