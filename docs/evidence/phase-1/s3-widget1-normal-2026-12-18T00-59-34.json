@@ -1,0 +1,19 @@
+{
+  "eval": "WIDGET-1",
+  "priority": "NORMAL",
+  "runs": 1,
+  "passed": 1,
+  "passesWidget1": true,
+  "latencyP50Ms": 422,
+  "latencyMaxMs": 422,
+  "results": [
+    {
+      "run": 1,
+      "seq": 179755557001,
+      "appWasClosed": true,
+      "latencyMs": 422,
+      "pass": true,
+      "pushChars": 386
+    }
+  ]
+}
