@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sync and widget images need the network in release builds too. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Loud Lines"
         android:name="${applicationName}"
@@ -25,6 +27,26 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Spike S3: home screen widget that shows the board. -->
+        <receiver
+            android:name=".widget.BoardWidgetProvider"
+            android:exported="false"
+            android:label="Loud Lines">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/board_widget_info" />
+        </receiver>
+        <!-- Spike S3: silent push "new board image", works with the app closed. -->
+        <service
+            android:name=".widget.BoardMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
