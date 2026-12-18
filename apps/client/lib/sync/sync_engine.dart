@@ -1,0 +1,333 @@
+// The board's sync engine: draw locally first, keep unsent operations in an outbox, send them in
+// order, and fetch other people's operations by page_seq (sync rules 2, 3, 7; decision 0011).
+// Owns the confirmed and pending operations of the live page and the page switch after a clear.
+// Used by the board model with the Supabase server, and by the SYNC-2 and SYNC-3 tests with fakes.
+
+import 'dart:async';
+import 'dart:math';
+
+import 'board_op.dart';
+import 'page_state.dart';
+
+/// The server could not be reached (or the answer was lost). Unsent operations stay in the outbox.
+class OfflineException implements Exception {
+  const OfflineException([this.message = 'offline']);
+
+  final String message;
+
+  @override
+  String toString() => 'OfflineException: $message';
+}
+
+/// The answer to one insert.
+enum InsertOutcome {
+  /// Stored now.
+  stored,
+
+  /// Stored earlier (the same id was sent before and the answer was lost).
+  duplicate,
+
+  /// The page was cleared: nothing more can be added to it.
+  pageClosed,
+
+  /// Refused for another reason (view-only board, not a member, undo of another person's line).
+  refused,
+}
+
+/// The outcome of one insert, with the page_seq the server gave when it was stored now.
+class InsertResult {
+  const InsertResult(this.outcome, [this.pageSeq]);
+
+  final InsertOutcome outcome;
+  final int? pageSeq;
+}
+
+/// What the engine needs from the server. Every call may throw [OfflineException].
+abstract class OpServer {
+  /// Stores one operation.
+  Future<InsertResult> insert(String boardId, BoardOp op);
+
+  /// Operations of [pageId] with page_seq above [afterSeq], in page_seq order, at most [limit].
+  Future<List<BoardOp>> fetchAfter(String pageId, int afterSeq, {int limit});
+
+  /// The board's live page id.
+  Future<String> livePage(String boardId);
+
+  /// Closes [pageId] if it is still live and returns the live page afterwards.
+  Future<String> clearPage(String boardId, String pageId);
+}
+
+/// Where the outbox lives between app starts (a file in the app; memory in tests).
+abstract class OutboxStore {
+  /// Saves the unsent operations; called before they are sent.
+  Future<void> save(String boardId, List<BoardOp> pending);
+
+  /// The operations saved last time, oldest first.
+  Future<List<BoardOp>> load(String boardId);
+}
+
+/// Makes random v4 UUIDs for operation ids, from a secure random source unless one is given.
+class IdMaker {
+  IdMaker([Random? random]) : _random = random ?? Random.secure();
+
+  final Random _random;
+
+  /// A new random id.
+  String next() {
+    final b = List<int>.generate(16, (_) => _random.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final hex = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+}
+
+/// The sync engine of one board.
+class SyncEngine {
+  SyncEngine({
+    required this.boardId,
+    required this.me,
+    required this.server,
+    required this.store,
+    IdMaker? ids,
+    this.fetchLimit = 1000,
+  }) : ids = ids ?? IdMaker();
+
+  final String boardId;
+  final String me;
+  final OpServer server;
+  final OutboxStore store;
+  final IdMaker ids;
+
+  /// Rows per fetch (the server's maximum is 1000).
+  final int fetchLimit;
+
+  /// Called after anything visible changed.
+  void Function()? onChange;
+
+  /// Called after a page was cleared (by me or by someone else).
+  void Function(String newPageId)? onPageChange;
+
+  /// Called when the server refused one of my operations for good (for example a view-only board).
+  void Function(BoardOp op)? onRefused;
+
+  /// Called after one of my operations was stored with [seq], so others can be told (live channel).
+  void Function(String pageId, int seq)? onStored;
+
+  String? _pageId;
+  final List<BoardOp> _confirmed = <BoardOp>[];
+  final Set<String> _confirmedIds = <String>{};
+  final List<BoardOp> _pending = <BoardOp>[];
+  int _lastSeq = 0;
+  Future<void> _queue = Future<void>.value();
+
+  /// The live page, or null before [open] finished.
+  String? get pageId => _pageId;
+
+  /// Highest page_seq held (all numbers up to it are held, with no gaps).
+  int get lastSeq => _lastSeq;
+
+  /// Operations not yet confirmed by the server, oldest first.
+  List<BoardOp> get pending => List<BoardOp>.unmodifiable(_pending);
+
+  /// Numbered operations of the live page, in page_seq order.
+  List<BoardOp> get confirmed => List<BoardOp>.unmodifiable(_confirmed);
+
+  /// All operations of the live page: numbered first, then pending in the order made.
+  List<BoardOp> get all => <BoardOp>[..._confirmed, ..._pending];
+
+  /// What is on the page now.
+  List<PageItem> get visible => PageState.visible(all);
+
+  /// Loads the outbox, finds the live page, sends what is waiting and catches up.
+  /// Without a network it still shows the outbox, and [resume] finishes the job later.
+  Future<void> open() => _serial(() async {
+    _pending
+      ..clear()
+      ..addAll(await store.load(boardId));
+    if (_pending.isNotEmpty) _pageId = _pending.first.pageId;
+    onChange?.call();
+    await _syncNow();
+  });
+
+  /// Tries again after a network loss: page check, send, catch up.
+  Future<void> resume() => _serial(_syncNow);
+
+  /// Someone told us (over the live channel) that [pageId] has an operation numbered [seq].
+  Future<void> hint(String pageId, int seq) => _serial(() async {
+    if (pageId != _pageId) {
+      await _syncNow(); // a clear happened: _syncNow finds the new live page
+    } else if (seq > _lastSeq) {
+      await _catchUp();
+    }
+  });
+
+  /// Adds my new operation: shown at once, saved in the outbox, then sent.
+  Future<void> add(BoardOp op) {
+    _pending.add(op);
+    onChange?.call();
+    return _serial(() async {
+      await store.save(boardId, _pending);
+      await _sendAll();
+    });
+  }
+
+  /// A stroke of mine on the live page.
+  BoardOp newStroke({required String style, required int color, required List<OpPoint> points}) =>
+      BoardOp.stroke(id: ids.next(), pageId: _requirePage(), authorId: me, style: style, color: color, points: points);
+
+  /// An erase of mine on the live page.
+  BoardOp newErase({required List<String> removed, List<ErasePiece> pieces = const <ErasePiece>[]}) =>
+      BoardOp.erase(id: ids.next(), pageId: _requirePage(), authorId: me, removed: removed, pieces: pieces);
+
+  /// Takes back my newest action that can still be undone. Returns false when there is none.
+  Future<bool> undo() async {
+    final undoable = PageState.undoable(all, me);
+    if (undoable.isEmpty) return false;
+    await add(BoardOp.undo(id: ids.next(), pageId: _requirePage(), authorId: me, target: undoable.last.id));
+    return true;
+  }
+
+  /// Clears the board: the live page becomes history and a new page opens (CLEAR-1).
+  Future<void> clear() => _serial(() async {
+    await _sendAll();
+    final next = await server.clearPage(boardId, _requirePage());
+    await _switchPage(next);
+    await _sendAll();
+  });
+
+  String _requirePage() => _pageId ?? (throw StateError('the board is not open yet'));
+
+  /// Runs [task] after the tasks before it, so sends and fetches never overlap.
+  Future<void> _serial(Future<void> Function() task) {
+    final next = _queue.then((_) => task());
+    _queue = next.catchError((Object _) {});
+    return next;
+  }
+
+  /// Page check, send, catch up. Offline is not an error here: it is tried again on [resume].
+  Future<void> _syncNow() async {
+    try {
+      final live = await server.livePage(boardId);
+      if (live != _pageId) await _switchPage(live);
+      await _sendAll();
+      await _catchUp();
+    } on OfflineException {
+      // Stay with what we have; the outbox is saved.
+    }
+  }
+
+  /// Sends the outbox in order. Stops at the first network loss.
+  Future<void> _sendAll() async {
+    var i = 0;
+    while (i < _pending.length) {
+      final op = _pending[i];
+      if (op.pageId != _pageId) {
+        await _switchPage(_pageId!); // re-home ops of an old page (see _switchPage)
+        continue;
+      }
+      final result = await server.insert(boardId, op);
+      if (result.outcome == InsertOutcome.stored) onStored?.call(op.pageId, result.pageSeq!);
+      switch (result.outcome) {
+        case InsertOutcome.stored when result.pageSeq == _lastSeq + 1:
+          // Next in line: confirm it now, no fetch needed (drawing alone costs one request per line).
+          _pending.removeAt(i);
+          _confirm(op.confirmed(result.pageSeq!));
+          await store.save(boardId, _pending);
+          onChange?.call();
+        case InsertOutcome.stored:
+        case InsertOutcome.duplicate:
+          i++; // someone else's operation came first: catch-up brings this one back with its page_seq
+        case InsertOutcome.pageClosed:
+          await _switchPage(await server.livePage(boardId));
+          i = 0;
+        case InsertOutcome.refused:
+          _pending.removeAt(i);
+          await store.save(boardId, _pending);
+          onRefused?.call(op);
+          onChange?.call();
+      }
+    }
+    await _catchUp();
+  }
+
+  /// Fetches everything after [lastSeq] on the live page, in pages of [fetchLimit].
+  Future<void> _catchUp() async {
+    final page = _pageId;
+    if (page == null) return;
+    var changed = false;
+    var more = true;
+    while (more) {
+      final batch = await server.fetchAfter(page, _lastSeq, limit: fetchLimit);
+      more = batch.length == fetchLimit;
+      for (final op in batch) {
+        if (op.pageSeq != _lastSeq + 1) {
+          more = false; // a gap (should not happen: page_seq commits in order); ask again next time
+          break;
+        }
+        _confirm(op);
+        _pending.removeWhere((p) => p.id == op.id);
+        changed = true;
+      }
+    }
+    if (changed) {
+      await store.save(boardId, _pending);
+      onChange?.call();
+    }
+  }
+
+  /// Ids of the operations on [page] after [afterSeq].
+  Future<Set<String>> _idsOn(String page, int afterSeq) async {
+    final ids = <String>{};
+    var after = afterSeq;
+    while (true) {
+      final batch = await server.fetchAfter(page, after, limit: fetchLimit);
+      ids.addAll(batch.map((op) => op.id));
+      if (batch.length < fetchLimit) return ids;
+      after = batch.last.pageSeq!;
+    }
+  }
+
+  /// Adds a numbered operation that follows [lastSeq] directly.
+  void _confirm(BoardOp op) {
+    _lastSeq = op.pageSeq!;
+    if (_confirmedIds.add(op.id)) _confirmed.add(op);
+  }
+
+  /// Moves to [newPage]. My unsent lines, texts and photos of an old page are sent again on the
+  /// new page with new ids; my unsent erases and undos of an old page are dropped, because they
+  /// refer to a page that is now history (decision 0011). Nothing I drew is lost.
+  /// First it asks each old page which of them arrived there after all (an answer may have been
+  /// lost), so a line is never both in history and on the new page. Throws [OfflineException]
+  /// before changing anything when that check cannot be made.
+  Future<void> _switchPage(String newPage) async {
+    final oldPage = _pageId;
+    final oldPages = <String>{for (final op in _pending) if (op.pageId != newPage) op.pageId};
+    final landed = <String>{};
+    for (final page in oldPages) {
+      landed.addAll(await _idsOn(page, page == oldPage ? _lastSeq : 0));
+    }
+    _pending.removeWhere((op) => landed.contains(op.id));
+    _pageId = newPage;
+    if (oldPage != newPage) {
+      _confirmed.clear();
+      _confirmedIds.clear();
+      _lastSeq = 0;
+    }
+    final moved = <BoardOp>[];
+    for (final op in _pending) {
+      if (op.pageId == newPage) {
+        moved.add(op);
+      } else if (op.kind == OpKind.stroke || op.kind == OpKind.text || op.kind == OpKind.photo) {
+        moved.add(BoardOp(id: ids.next(), pageId: newPage, authorId: op.authorId, kind: op.kind, payload: op.payload));
+      }
+    }
+    _pending
+      ..clear()
+      ..addAll(moved);
+    await store.save(boardId, _pending);
+    if (oldPage != null && oldPage != newPage) onPageChange?.call(newPage);
+    onChange?.call();
+  }
+}

@@ -11,10 +11,60 @@ alter table public.profiles
 grant update (line_style) on public.profiles to authenticated;
 
 -------------------------------------------------------------------------------
--- View-only boards (PLAN-2). A board is writable when its owner's plan covers it: per kind, the
--- owner's oldest boards up to the kind's limit, then overall up to the plan's total cap.
--- Boards past that (after a downgrade or a GUEST-2 move) stay readable; nothing is deleted.
+-- View-only boards (PLAN-2). The owner's plan has slots: per kind a number of boards, and a total cap.
+-- The owner's boards take slots in this order: boards the owner picked (newest pick first), then the
+-- most recently used (docs/PLAN.md section 2: "the user chooses which board stays editable; the
+-- default is the most recently used one"), then the newest. A board takes the smallest kind slot that
+-- still has room and holds its member limit, so a couple board fits an open slot after an upgrade.
+-- Boards with no slot (after a downgrade or a GUEST-2 move) stay readable; nothing is deleted.
 -------------------------------------------------------------------------------
+alter table public.boards add column owner_pick timestamptz;
+-- When the page last got an operation; the board's last use is its live page's.
+alter table public.pages add column last_op_at timestamptz;
+
+/** The ids of the owner's boards that their plan covers, chosen as described above. */
+create function private.writable_boards(p_owner uuid)
+returns setof uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_plan smallint := private.plan_of(p_owner);
+  v_left_total int;
+  v_left jsonb := '{}'::jsonb;  -- kind -> slots left
+  v_board record;
+  v_kind record;
+begin
+  select p.max_boards_total into v_left_total from public.plans p where p.id = v_plan;
+  for v_kind in select k.kind, k.max_boards from public.plan_board_kinds k where k.plan_id = v_plan loop
+    v_left := v_left || jsonb_build_object(v_kind.kind, v_kind.max_boards);
+  end loop;
+
+  for v_board in
+    select b.id, b.member_limit
+    from public.boards b
+    left join public.pages lp on lp.board_id = b.id and lp.cleared_at is null
+    where b.owner_id = p_owner
+    order by b.owner_pick desc nulls last, coalesce(lp.last_op_at, b.created_at) desc, b.created_at desc, b.id
+  loop
+    exit when v_left_total <= 0;
+    -- The smallest kind with room that holds this board's members.
+    select k.kind into v_kind
+    from public.plan_board_kinds k
+    where k.plan_id = v_plan and k.max_members >= v_board.member_limit and (v_left ->> k.kind)::int > 0
+    order by k.max_members, k.kind
+    limit 1;
+    if found then
+      v_left := jsonb_set(v_left, array[v_kind.kind], to_jsonb((v_left ->> v_kind.kind)::int - 1));
+      v_left_total := v_left_total - 1;
+      return next v_board.id;
+    end if;
+  end loop;
+end;
+$$;
+revoke all on function private.writable_boards(uuid) from public;
 
 /** True when the board's owner's plan covers this board, so members may add to it. */
 create function private.board_is_writable(p_board_id uuid)
@@ -24,30 +74,32 @@ stable
 security definer
 set search_path = ''
 as $$
-  with board as (
-    select b.owner_id from public.boards b where b.id = p_board_id
-  ),
-  -- Owned boards of a kind the plan allows, numbered oldest first within their kind.
-  by_kind as (
-    select b.id, b.created_at, k.max_boards,
-           row_number() over (partition by b.kind order by b.created_at, b.id) as kind_rank
-    from public.boards b
-    join board on b.owner_id = board.owner_id
-    join public.plan_board_kinds k on k.plan_id = private.plan_of(board.owner_id) and k.kind = b.kind
-  ),
-  -- Of those inside their kind's limit, numbered oldest first overall.
-  allowed as (
-    select k.id, row_number() over (order by k.created_at, k.id) as total_rank
-    from by_kind k
-    where k.kind_rank <= k.max_boards
-  )
   select exists (
-    select 1
-    from allowed a
-    join public.plans p on p.id = private.plan_of((select owner_id from board))
-    where a.id = p_board_id and a.total_rank <= p.max_boards_total
+    select 1 from public.boards b
+    where b.id = p_board_id and p_board_id in (select private.writable_boards(b.owner_id))
   );
 $$;
+
+/**
+ * The owner picks a board to stay editable (after a downgrade). The newest pick comes first.
+ * Raises 'not_owner' for anyone else.
+ */
+create function public.pick_editable_board(p_board_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.boards b set owner_pick = now() where b.id = p_board_id and b.owner_id = auth.uid();
+  if not found then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+end;
+$$;
+revoke all on function public.pick_editable_board(uuid) from public, anon;
+grant execute on function public.pick_editable_board(uuid) to authenticated;
+
 revoke all on function private.board_is_writable(uuid) from public;
 grant execute on function private.board_is_writable(uuid) to authenticated, service_role;
 
@@ -107,6 +159,13 @@ declare
   v_target_page uuid;
   v_target_kind text;
 begin
+  -- Triggers run before the insert policy. Refuse a non-member first, with the policy's error, so the
+  -- answers below never tell a stranger whether a page or an operation exists (reviewer, Phase 4).
+  -- auth.uid() is null for the server's own inserts, which the policy does not cover either.
+  if auth.uid() is not null and not private.is_board_member(new.board_id) then
+    raise exception 'not_member' using errcode = '42501';
+  end if;
+
   if new.kind = 'clear' then
     raise exception 'clear_through_function' using errcode = 'P0001';
   end if;
@@ -164,17 +223,27 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- The update waits for the page row and then re-reads it, so a clear that committed first is seen.
-  update public.pages p set op_count = p.op_count + 1
-  where p.id = new.page_id and p.cleared_at is null
-  returning p.op_count into new.page_seq;
+  -- Take the page row first. Waiting for it re-reads the row, so a clear that committed first is seen.
+  perform 1 from public.pages p
+  where p.id = new.page_id and p.board_id = new.board_id and p.cleared_at is null
+  for no key update;
   if not found then
-    -- Triggers run before the insert policy, so answer a wrong page like the policy would.
     if exists (select 1 from public.pages p where p.id = new.page_id and p.board_id = new.board_id) then
       raise exception 'page_closed' using errcode = 'P0001';
     end if;
     raise exception 'no_such_page' using errcode = '42501';
   end if;
+
+  -- A resent id is refused here, before a number is used. Otherwise an insert that is later skipped
+  -- ("on conflict do nothing") would leave a hole in page_seq, which devices read as "I missed something".
+  -- Under the page lock, a same-id insert that committed first is visible to this check.
+  if exists (select 1 from public.operations o where o.id = new.id) then
+    raise exception 'duplicate key value violates unique constraint "operations_pkey"' using errcode = '23505';
+  end if;
+
+  update public.pages p set op_count = p.op_count + 1, last_op_at = now()
+  where p.id = new.page_id
+  returning p.op_count into new.page_seq;
   return new;
 end;
 $$;
@@ -264,10 +333,15 @@ set search_path = ''
 as $$
 declare
   v_board uuid;
+  v_cleared timestamptz;
 begin
-  select p.board_id into v_board from public.pages p where p.id = p_page_id;
+  select p.board_id, p.cleared_at into v_board, v_cleared from public.pages p where p.id = p_page_id;
   if v_board is null or not private.is_board_member(v_board) then
     raise exception 'not_member' using errcode = '42501';
+  end if;
+  -- History never changes (CLEAR-1): a cleared page keeps the snapshots it had.
+  if v_cleared is not null then
+    raise exception 'page_closed' using errcode = 'P0001';
   end if;
   if not private.board_is_writable(v_board) then
     raise exception 'board_view_only' using errcode = 'P0001';
@@ -446,11 +520,14 @@ begin
 
   begin
     insert into public.board_members (board_id, user_id, role) values (v_board, v_user, 'member');
-  exception when raise_exception then
-    if sqlerrm = 'board_full' then
-      return jsonb_build_object('status', 'board_full');
-    end if;
-    raise;
+  exception
+    when raise_exception then
+      if sqlerrm = 'board_full' then
+        return jsonb_build_object('status', 'board_full');
+      end if;
+      raise;
+    when foreign_key_violation then
+      return jsonb_build_object('status', 'bad_code');  -- the board was deleted at this moment
   end;
   return jsonb_build_object('status', 'joined', 'board_id', v_board);
 end;
@@ -497,27 +574,42 @@ begin
   end if;
 
   delete from public.board_members m where m.board_id = p_board_id and m.user_id = v_user;
+  -- Invites I made for this board stop working when I leave.
+  update public.invites i set revoked_at = now()
+  where i.board_id = p_board_id and i.made_by = v_user and i.revoked_at is null;
 end;
 $$;
 revoke all on function public.leave_board(uuid) from public, anon;
 grant execute on function public.leave_board(uuid) to authenticated;
 
-/** The owner removes another member. Their lines stay on the board. Raises 'not_owner' otherwise. */
+/**
+ * The owner removes another member. Their lines stay on the board. Every open invite of the board
+ * is revoked too, so the removed person cannot come back with a code they made or saw; the owner
+ * makes a new invite when needed (reviewer, Phase 4). Raises 'not_owner' for anyone else.
+ */
 create function public.remove_member(p_board_id uuid, p_user_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_removed boolean;
 begin
-  if not exists (select 1 from public.boards b where b.id = p_board_id and b.owner_id = auth.uid()) then
+  -- Same lock as leave_board, so a hand-over and a removal cannot cross.
+  perform 1 from public.boards b where b.id = p_board_id and b.owner_id = auth.uid() for no key update;
+  if not found then
     raise exception 'not_owner' using errcode = '42501';
   end if;
   if p_user_id = auth.uid() then
     raise exception 'use_leave_board' using errcode = 'P0001';
   end if;
   delete from public.board_members m where m.board_id = p_board_id and m.user_id = p_user_id;
-  return found;
+  v_removed := found;
+  if v_removed then
+    update public.invites i set revoked_at = now() where i.board_id = p_board_id and i.revoked_at is null;
+  end if;
+  return v_removed;
 end;
 $$;
 revoke all on function public.remove_member(uuid, uuid) from public, anon;

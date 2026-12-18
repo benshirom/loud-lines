@@ -51,30 +51,48 @@ Operation kinds and payloads (`operations.payload`, at most 64 KB):
 - Every closed page can be opened read-only from history (CLEAR-1).
 
 ## Snapshots (sync rule 10)
-- Table `page_snapshots (page_id, upto_seq, items jsonb, made_by, created_at)`; `items` is the visible state at
-  `upto_seq`: visible items with their drawing order, without the operations behind them.
+- Table `page_snapshots (page_id, upto_seq, items jsonb, made_by, created_at)`; `upto_seq` is a `page_seq`, and
+  `items` is the visible state at that point: visible items with their drawing order, without the operations behind them.
 - A device writes one with `save_snapshot()` when it has more than 500 operations after the last one. The server
-  keeps a snapshot only if `upto_seq` is newer than the newest one and not above the page's newest `seq`.
+  keeps a snapshot only if the page is still live, `upto_seq` is newer than the newest snapshot and not above the
+  page's last `page_seq`. The two newest are kept.
 - Opening a page: newest snapshot plus operations after `upto_seq`. Undo of an operation older than the snapshot is
   not possible (the device's own undo list is cleared when it loads from a snapshot); with snapshots every 500
   operations and 50 undo steps, this is rare.
-- Trust: a member could write a wrong snapshot. A member can already erase everything, so this gives no new power
-  to members, and non-members cannot write one (RLS). The operations stay, so a snapshot can be rebuilt.
+- Trust: a member could write a wrong snapshot of the **live** page. A member can already erase everything there,
+  so this gives no new power, and non-members cannot write one (RLS). A cleared page takes no new snapshot, so
+  history never changes (reviewer, Phase 4). The operations stay, so a snapshot can be rebuilt.
+- Known gap (Minor): a member could clear, add one operation, and write an 8 MB snapshot, again and again. A limit
+  on clears or snapshot size per day is needed before Gate C.
 
 ## View-only boards (PLAN-2)
-- A board can be written when its owner's plan covers it: per kind, the owner's oldest boards up to that kind's
-  limit, and overall up to the plan's total cap. Others (after a downgrade or a GUEST-2 move) are view-only:
-  members still read everything; new operations, snapshots, clears, invites and files are refused by the server.
-  Nothing is deleted. Moving back up makes them writable again.
+- The owner's plan has slots: per kind a number of boards, plus a total cap. The owner's boards take slots in this
+  order: boards the owner picked with `pick_editable_board()` (newest pick first), then the most recently used
+  (the live page's last operation, else the board's creation time), then the newest. This is PLAN.md section 2:
+  "the user chooses which board stays editable; the default is the most recently used one".
+- A board takes the smallest kind slot that has room and holds its member limit. So a couple board (2) fits an open
+  slot (10) after an upgrade to plan 3, and an open board (10) has no slot on plan 2 (max 5).
+- Boards without a slot (after a downgrade or a GUEST-2 move) are view-only: members still read everything; new
+  operations, snapshots, clears, invites and files are refused by the server. Nothing is deleted. Moving back up
+  makes them writable again. Since a view-only board gets no new operations, its place in the order does not change.
 
 ## Invites
-- `invites (code, board_id, made_by, expires_at, revoked_at, uses)`: code of 8 characters from a 31-letter
-  alphabet without look-alikes (about 40 bits), 7 days, revocable by the owner. Only server functions touch the
-  table. `join_board(code)` is limited to 10 tries per user per 10 minutes (counted in a table, wrong tries too).
+- `invites (code, board_id, made_by, created_at, expires_at, revoked_at)`: code of 8 characters from a 31-letter
+  alphabet without look-alikes (about 40 bits), 7 days. The person who made it and the board owner can revoke it.
+  Only server functions touch the table. `join_board(code)` allows 10 tries per user per 10 minutes (counted in a
+  table, wrong tries too). The lock that makes tries at once count one by one was not proven by a mutation run
+  (15 tries at once did not overlap on the local stack); it stays as a defense.
 - Link form: `https://loudlines.app/j/<code>` later (domain not bought: Gate B); until then the app shows the code
   and a `loudlines://join/<code>` link.
-- `leave_board(board)`; `remove_member(board, user)` by the owner. An owner who leaves hands the board to the
-  longest-standing member, as `delete_my_account` does; the last member leaving deletes the board.
+- `leave_board(board)`: an owner who leaves hands the board to the longest-standing member, as `delete_my_account`
+  does; the last member leaving deletes the board. Invites made by the person who leaves are revoked.
+- `remove_member(board, user)` by the owner revokes **every** open invite of the board, so the removed person
+  cannot come back with a code they made or saw (reviewer Critical, Phase 4). The owner makes a new invite.
+- A removed member may still receive live broadcasts until the channel checks again; handle in the live channel step.
+
+## Errors a stranger sees
+Triggers run before the insert policy. The operation trigger refuses a non-member first with `not_member`, so a
+stranger never learns whether a page is closed or who wrote an operation.
 
 ## Line style
 `profiles.line_style` (`brush`, `fineLiner`, `marker`; default `brush`), set by the person (decision 0009).

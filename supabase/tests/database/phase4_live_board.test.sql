@@ -201,6 +201,7 @@ select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, 
 -- Remove and leave: lines stay; an owner who leaves hands the board over; the last one deletes it.
 -------------------------------------------------------------------------------
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b4');
+insert into txt select 'b_code', code from public.create_invite(pg_temp.id('board'));
 select throws_ok($$ select public.remove_member(pg_temp.id('board'), '00000000-0000-0000-0000-0000000000a4') $$,
   '42501', 'not_owner', 'a member cannot remove the owner');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
@@ -212,8 +213,20 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000b4');
 select is((select count(*)::int from public.boards where id = pg_temp.id('board')), 0,
   'a removed member no longer sees the board');
 
+-- A removed member cannot come back with a code they made or one they saw (reviewer, Critical).
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b4');
-select is(public.join_board((select value from txt where name = 'code2')) ->> 'status', 'joined', 'the friend joins again');
+select is(public.join_board((select value from txt where name = 'b_code')) ->> 'status', 'bad_code',
+  'a removed member cannot rejoin with the invite they made');
+select is(public.join_board((select value from txt where name = 'code2')) ->> 'status', 'bad_code',
+  'a removed member cannot rejoin with the owner''s old invite');
+
+-- Only a new invite brings them back.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
+insert into txt select 'code3', code from public.create_invite(pg_temp.id('board'));
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000b4');
+select is(public.join_board((select value from txt where name = 'code3')) ->> 'status', 'joined',
+  'a new invite brings the friend back');
+insert into txt select 'b_code2', code from public.create_invite(pg_temp.id('board'));
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 select public.leave_board(pg_temp.id('board'));
 select pg_temp.act_as_owner();
@@ -221,6 +234,11 @@ select is((select owner_id from public.boards where id = pg_temp.id('board')), '
   'an owner who leaves hands the board to the other member');
 select is((select role from public.board_members where board_id = pg_temp.id('board')
            and user_id = '00000000-0000-0000-0000-0000000000b4'), 'owner', 'the heir gets the owner role');
+select pg_temp.act_as_owner();
+select is((select count(*)::int from public.invites where code = (select value from txt where name = 'code3') and revoked_at is not null), 1,
+  'invites made by a member who leaves stop working');
+select is((select count(*)::int from public.invites where code = (select value from txt where name = 'b_code2') and revoked_at is null), 1,
+  'invites made by others keep working when someone leaves');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000b4');
 select public.leave_board(pg_temp.id('board'));
 select pg_temp.act_as_owner();
@@ -267,20 +285,73 @@ select lives_ok($$ insert into storage.objects (bucket_id, name, owner_id)
   values ('board-files', pg_temp.id('open1')::text || '/photo.png', '00000000-0000-0000-0000-0000000000e4') $$,
   'a member adds a file to a writable board');
 
--- A plan-1 owner with two couple boards (the second arrived by a GUEST-2 move): the oldest stays writable.
+-- A plan-1 owner with two couple boards (the second arrived by a GUEST-2 move). docs/PLAN.md section 2:
+-- the owner chooses which board stays editable; the default is the most recently used one.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f4');
 insert into ids values ('q_old', public.create_board('Mine', 'couple'));
+insert into ids select 'q_old_page', id from public.pages where board_id = pg_temp.id('q_old');
 select pg_temp.act_as_owner();
+-- Made two days ago and never drawn on.
+update public.boards set created_at = now() - interval '2 days' where id = pg_temp.id('q_old');
 insert into public.boards (id, owner_id, kind, name, member_limit, created_at)
-values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000f4', 'couple', 'Moved', 2, now() + interval '1 second')
+values (gen_random_uuid(), '00000000-0000-0000-0000-0000000000f4', 'couple', 'Moved', 2, now() - interval '3 days')
 returning id as q_new \gset
 insert into ids values ('q_new', :'q_new');
 insert into public.board_members (board_id, user_id, role) values (pg_temp.id('q_new'), '00000000-0000-0000-0000-0000000000f4', 'owner');
+insert into public.pages (board_id, number) values (pg_temp.id('q_new'), 1);
+update public.pages set last_op_at = now() - interval '1 hour' where board_id = pg_temp.id('q_new');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000f4');
-select ok(public.can_write_board(pg_temp.id('q_old')), 'the oldest board inside the plan stays writable');
-select is(public.can_write_board(pg_temp.id('q_new')), false, 'a board past the plan (from a move) is view-only');
+select ok(public.can_write_board(pg_temp.id('q_new')), 'the most recently used board stays editable');
+select is(public.can_write_board(pg_temp.id('q_old')), false, 'the other board is view-only');
+select public.pick_editable_board(pg_temp.id('q_old'));
+select ok(public.can_write_board(pg_temp.id('q_old')), 'the owner picks the board that stays editable');
+select is(public.can_write_board(pg_temp.id('q_new')), false, 'then the other one is view-only');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
 select is(public.can_write_board(pg_temp.id('q_old')), false, 'a stranger can write no board');
+select throws_ok($$ select public.pick_editable_board(pg_temp.id('q_old')) $$, '42501', 'not_owner',
+  'only the owner picks the editable board');
+
+-- An upgrade to a plan without couple boards keeps a couple board editable (it fits an open slot).
+select pg_temp.act_as_owner();
+insert into public.plan_assignments (user_id, plan_id) values ('00000000-0000-0000-0000-0000000000f4', 3);
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000f4');
+select ok(public.can_write_board(pg_temp.id('q_old')) and public.can_write_board(pg_temp.id('q_new')),
+  'after an upgrade to plan 3 both couple boards are editable');
+
+-- The total cap counts too: a test plan with room for 3 couple boards but a cap of 2.
+select pg_temp.act_as_owner();
+insert into public.plans (id, name, max_boards_total) values (9, 'test_cap', 2);
+insert into public.plan_board_kinds (plan_id, kind, max_boards, max_members) values (9, 'couple', 3, 2);
+insert into public.boards (owner_id, kind, name, member_limit) values ('00000000-0000-0000-0000-0000000000f4', 'couple', 'Third', 2);
+update public.plan_assignments set plan_id = 9 where user_id = '00000000-0000-0000-0000-0000000000f4';
+select is((select count(*)::int from private.writable_boards('00000000-0000-0000-0000-0000000000f4')), 2,
+  'the total cap limits editable boards even when the kind has room');
+
+-- Reviewer fixes: history snapshots, resent ids, answers to strangers.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
+insert into ids values ('board_r', public.create_board('Again', 'couple'));
+insert into ids select 'r_page1', id from public.pages where board_id = pg_temp.id('board_r');
+insert into ids values ('r_line', gen_random_uuid());
+insert into public.operations (id, board_id, page_id, kind, payload)
+values (pg_temp.id('r_line'), pg_temp.id('board_r'), pg_temp.id('r_page1'), 'stroke', '{}');
+select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, payload)
+  values (pg_temp.id('r_line'), pg_temp.id('board_r'), pg_temp.id('r_page1'), 'stroke', '{}')
+  on conflict do nothing $$, '23505', null, 'a resent id is refused even with on conflict do nothing');
+insert into public.operations (id, board_id, page_id, kind, payload)
+values (gen_random_uuid(), pg_temp.id('board_r'), pg_temp.id('r_page1'), 'stroke', '{}');
+select is((select array_agg(page_seq order by page_seq) from public.operations where page_id = pg_temp.id('r_page1')),
+  array[1, 2]::bigint[], 'a resent id (even with on conflict do nothing) leaves no hole in page_seq');
+select public.clear_page(pg_temp.id('board_r'), pg_temp.id('r_page1'));
+select throws_ok($$ select public.save_snapshot(pg_temp.id('r_page1'), 2, '[{"forged":true}]') $$,
+  'P0001', 'page_closed', 'no snapshot can be written for a cleared page (history never changes)');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
+select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, payload)
+  values (gen_random_uuid(), pg_temp.id('board_r'), pg_temp.id('r_page1'), 'stroke', '{}') $$,
+  '42501', 'not_member', 'a stranger hears only "not a member", not whether the page is closed');
+select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, payload)
+  values (gen_random_uuid(), pg_temp.id('board_r'), pg_temp.id('r_page1'), 'undo',
+          jsonb_build_object('target', pg_temp.id('r_line'))) $$,
+  '42501', 'not_member', 'a stranger cannot learn who wrote an operation through undo');
 
 select * from finish();
 rollback;
