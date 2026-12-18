@@ -66,6 +66,7 @@ async function signInAsGuest(name) {
   return body;
 }
 
+/** Reads the boards this token can see (RLS decides). */
 async function boardsOf(token) {
   const { status, body } = await call('GET', '/rest/v1/spike_boards?select=id,name,owner_id', { token });
   expect(status === 200, `reading boards failed: ${status}`);
@@ -132,6 +133,7 @@ async function runOnce(run) {
   return { run, pass, ...checks };
 }
 
+/** Runs all GUEST-1 runs and writes the summary file. */
 async function main() {
   const results = [];
   for (let run = 1; run <= RUNS; run++) {

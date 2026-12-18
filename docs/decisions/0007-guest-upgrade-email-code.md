@@ -9,7 +9,7 @@ Date: 2026-12-18. Status: accepted for the spike; confirm at Gate A.
   device = email code (`otp` with `create_user: false`, then `verify`, type `email`). No passwords, no links:
   the email templates show only the code.
 - All data points at `auth.users.id`, which does not change on linking, so boards, membership and drawings stay.
-- **"Confirm email" must be on** in every environment. With it off, Supabase sets the email at once with no code,
+- **"Confirm email" must be on** in every environment. With it off, linking an email sent no code at all (0 of 3 runs), so the email was not proven to belong to the guest. That the email was then set at once was not checked in this spike (see ATTEMPTS.md).
   so a guest could claim an address that is not theirs (found in this spike, see ATTEMPTS.md).
 
 ## Measured (spike S6, 2026-12-18, separate local stack in `spikes/s6`, Mailpit for the emails)
@@ -34,5 +34,7 @@ Evidence: `docs/evidence/phase-1/s6-guest1-*.json`. The first file (0 of 3) is t
   existing account, then move the guest's boards to it with a server function (inside one transaction).
 - Abandoned guests: anonymous users pile up. Decide a clean-up rule (for example, no boards and unused for 30 days).
 - Rate limits for anonymous sign-ins and code emails are set on the server (`config.jsonc`); tune them in Phase 3.
+- Code guessing: codes live 3600 s and verify is limited per IP, but no per-code attempt limit was seen. Shorten `otp_expiry` (for example 600 s) and check attempt limits in Phase 3.
+- Only the `magic_link` and `email_change` templates were made code-only. Make every email template code-only (signup, recovery, reauthentication) in Phase 3.
 - Real email sending needs an SMTP provider before Gate C (the built-in one is for tests only).
 - On the hosted project, anonymous sign-ins are still off. Turning them on is a project setting change for Phase 3.
