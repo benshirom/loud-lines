@@ -54,5 +54,5 @@ Date: 2026-12-18. Status: accepted. Ben chose A from the three directions on the
 - Phase 2 only, remove or hide in Phase 4: the fake friend, the demo menu items ("Omer draws again",
   "Empty board") and the line lab. The line lab is a tuning tool, not a shipped screen.
 - The app has no licenses screen yet; the OFL texts ship as assets. Add an about/licenses page by Phase 8.
-- Hebrew sign texts "פשוט לצייר" and "תביאו מישהו לצייר": Ben to confirm they do not read as slogans.
+- Hebrew sign texts "פשוט לצייר" and "תביאו מישהו לצייר": Ben decided to keep them (2026-12-18).
 - Finished lines are painted as vector paths here. Phase 4 uses the baked layer from decision 0003.

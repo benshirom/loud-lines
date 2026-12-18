@@ -1,37 +1,35 @@
-Phase: 2 (design direction), built; waiting for Ben's phone check before closing.
-Ben chose direction A "sign painter" on 2026-12-18 (decision 0009). Branch phase-2/direction-a.
+Phase: 2 (design direction) done; exit met. Next: Phase 3 (foundation).
+Ben chose direction A "sign painter" (decision 0009) and approved it on his phone on 2026-12-18.
+Branch phase-2/direction-a, PR #12.
 
 Done, with evidence links:
 - Tokens, type (Karantina + Rubik, OFL, downloaded with Ben's OK), own components and icons, motion rules,
   app icon (Android adaptive, Windows, iOS), paper launch screens. lib/design, decision 0009.
-- Line personalities (brush, fine liner, marker) and the friend's line playing in with ink drop and tag;
-  line lab. lib/line, lib/board, lib/screens.
+- Line personalities (brush, fine liner, marker); the friend's line plays in with ink drop and tag; line lab.
 - Screens with fake data: board (empty, two people), invite, line lab, menu; Hebrew and English.
-- RTL-1 and A11Y-1 pass (80 tests, real fonts, mutation checks). docs/EVAL_REPORT.md Phase 2.
-- Runs on Windows (release, 4 window sizes) and on the Android emulator (both languages).
-  docs/evidence/phase-2.
-- Reviewer: 0 Critical, 2 Major, 12 Minor. All fixed (ATTEMPTS.md), except the items below.
-- Learning note: docs/learning/phase-2.he.md.
+- RTL-1 and A11Y-1 pass (83 tests with real fonts, mutation checks). docs/EVAL_REPORT.md Phase 2.
+- Runs on Windows (release, 4 window sizes) and on Ben's Galaxy S25 Ultra (profile build). Ben approved.
+- Ben's phone feedback applied: thinner brush, S Pen width from real pressure, two erasers (part / whole line).
+- Ben keeps the sign texts "פשוט לצייר" and "תביאו מישהו לצייר".
+- WIDGET-1 re-run with the S3 fix on Ben's phone: 20/20, p50 490 ms, widgets=1 logged.
+- Reviewer: 0 Critical, 2 Major, 12 Minor, all fixed. Learning note: docs/learning/phase-2.he.md.
 
-In progress: PR for phase-2/direction-a.
+In progress: nothing (PR #12 waits for merge).
 
-Blocked, and by what:
-- Phase 2 exit "runs on a phone": shown on the emulator only. Needs Ben's Galaxy by USB for one run.
+Blocked, and by what: nothing.
 
 Not verified (open):
-- Ben's real phone run of Phase 2 (and WIDGET-1 re-run with the S3 fix, same USB session).
-- Hebrew sign texts "פשוט לצייר" / "תביאו מישהו לצייר": Ben to confirm they are not slogans.
-- WIN-1: sleep, second monitor, PC restart. S5 widget on a real iPhone (Gate B).
+- WIN-1: sleep (Ben will test), second monitor, PC restart. S5 widget on a real iPhone (Gate B).
 - iOS store icon has an alpha channel (fix before Phase 7).
 
 Next 3 steps:
-1. Ben connects the phone: install the Phase 2 build, both languages, draw with finger and pen. Close Phase 2.
-2. Phase 3 foundation: database, RLS, migrations, guest entry and email code (decision 0007 open points).
-3. Remove the fake friend, demo menu items and line lab when Phase 4 brings real boards.
+1. Merge PR #12.
+2. Phase 3 foundation: database, RLS, migrations, local database; guest entry, email code, Google sign-in
+   (decision 0007 open points: GUEST-2 path, otp_expiry, code-only templates, anonymous sign-ins on hosted).
+3. Phase 4: remove the fake friend, demo menu items and line lab when real boards arrive.
 
 Open Critical / Major / Minor:
-- Critical 0, Major 0.
-- Minor: those listed in "Not verified"; the Phase 1 Minor list below still applies.
+- Critical 0, Major 0. Minor: the Phase 1 list below still applies.
 
 ----- Phase 1 record below -----
 Phase 1 record:
