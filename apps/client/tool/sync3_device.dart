@@ -51,6 +51,14 @@ class NetworkGate implements OpServer {
   @override
   Future<String> clearPage(String boardId, String pageId) =>
       _pass(() => inner.clearPage(boardId, pageId));
+
+  @override
+  Future<PageSnapshot?> latestSnapshot(String pageId) =>
+      _pass(() => inner.latestSnapshot(pageId));
+
+  @override
+  Future<bool> saveSnapshot(String pageId, int uptoSeq, List<PageItem> items) =>
+      _pass(() => inner.saveSnapshot(pageId, uptoSeq, items));
 }
 
 /// An outbox that keeps nothing, for reading the server's truth with a fresh engine.

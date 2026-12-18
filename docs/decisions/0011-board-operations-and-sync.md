@@ -130,3 +130,21 @@ database package. The outbox is written before the network call, so a killed app
 - Server-made snapshots in SQL: compacting jsonb strokes in plpgsql is slow and hard to read; an Edge Function
   could do it later if member-written snapshots cause trouble.
 - A local SQL database (drift/sqlite): more moving parts than a per-board outbox needs today.
+
+## Snapshots in the app (Phase 4 step 9, 2026-12-18)
+- The engine opens a page from its newest snapshot (`latestSnapshot`) and fetches only later operations; after
+  `snapshotEvery` (500) numbered operations past its base it writes one (`save_snapshot`, at most one try a minute)
+  and, when kept, folds those operations into its base.
+- A snapshot holds the visible items **and markers for erased items** (no points; `gone`), each marked `pieced`
+  when an erase already cut pieces from it. Without them a device opened from a snapshot differed from a full replay
+  when two people erased the same line at the same time (SYNC-2 with snapshots: 18 of 100 runs differed).
+- Concurrent partial erases: the **first** erase decides now (it was the last). A snapshot holds the first erase's
+  pieces and no longer the line, so a later erase could not replace them there.
+- Server (migration 20261218110000, not yet on the hosted project): `number_operation` refuses an undo of an
+  operation that a snapshot holds (`undo_too_old`, P0001, a permanent refusal in the app); `save_snapshot` takes the
+  page row lock and does not keep a snapshot when a later undo takes back an operation it would hold. Both under the
+  same lock, so they never cross.
+- Checks: test/snapshot_test.dart (50 random boards: snapshot open equals full replay; undo stops at the snapshot;
+  a landed-but-unconfirmed line is not resent forever); SYNC-2 with a snapshot every 12 operations, 100/100;
+  pgTAP 147; a local-stack test (test_stack). Mutations (last erase decides, no `pieced`, no `gone` markers,
+  either server check removed) all fail. PERF-2 (open time on Ben's phone) not measured.

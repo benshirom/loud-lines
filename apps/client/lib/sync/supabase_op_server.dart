@@ -10,6 +10,7 @@ import 'package:http/http.dart' show ClientException;
 import 'package:supabase/supabase.dart';
 
 import 'board_op.dart';
+import 'page_state.dart';
 import 'sync_engine.dart';
 
 /// [OpServer] over the Data API, with RLS deciding what the signed-in user may do.
@@ -109,6 +110,39 @@ class SupabaseOpServer implements OpServer {
     ),
   );
 
+  @override
+  Future<PageSnapshot?> latestSnapshot(String pageId) async {
+    final rows = await _read(
+      () => client
+          .from('page_snapshots')
+          .select('upto_seq, items')
+          .eq('page_id', pageId)
+          .order('upto_seq', ascending: false)
+          .limit(1),
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    return PageSnapshot((row['upto_seq'] as num).toInt(), <PageItem>[
+      for (final item in row['items'] as List)
+        PageItem.fromJson(Map<String, Object?>.from(item as Map)),
+    ]);
+  }
+
+  @override
+  Future<bool> saveSnapshot(String pageId, int uptoSeq, List<PageItem> items) =>
+      _read(
+        () => client.rpc<bool>(
+          'save_snapshot',
+          params: <String, Object?>{
+            'p_page_id': pageId,
+            'p_upto_seq': uptoSeq,
+            'p_items': <Map<String, Object?>>[
+              for (final i in items) i.toJson(),
+            ],
+          },
+        ),
+      );
+
   /// A read: every server error counts as offline (tried again later); reading changes nothing.
   Future<T> _read<T>(Future<T> Function() call) async {
     try {
@@ -147,6 +181,7 @@ class SupabaseOpServer implements OpServer {
     };
     const rules = <String>{
       'undo_not_own',
+      'undo_too_old',
       'photo_outside_board',
       'clear_through_function',
     };

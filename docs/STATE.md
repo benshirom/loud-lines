@@ -5,8 +5,11 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decision 0011,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
-- Next: step 8 (tiles of the baked layer, real pen pressure; needs Ben's phone by USB) or step 9 (snapshots), or
-  step 10 screens (board list, invites, members) through builder packets. The board screen already runs on the engine.
+- Next: step 10 screens (board list, invites, members) through builder packets, or step 8 (tiles, real pen pressure;
+  needs Ben's phone by USB). Steps 6, 7 and 9 are done (9 without PERF-2 on the phone).
+- Done step 9 (snapshots): engine opens from the newest snapshot and writes one every 500 operations; snapshots keep
+  erased-item markers; the first concurrent partial erase decides; server refuses undo across a snapshot
+  (undo_too_old). Decision 0011 "Snapshots in the app". pgTAP 147, app tests 185, SYNC-2 with snapshots 100/100.
 - Done (end of steps 6 and 7, decision 0012): BoardModel has a synced mode (attach a LiveSession); app.dart opens
   "my board" on sign-in (lib/sync/board_opener.dart: last joined board, or a new one); outbox in the app support
   folder (path_provider). Tests: test/board_sync_test.dart; test_stack/board_stack_test.dart end to end on the local
@@ -57,7 +60,7 @@ Done this session (2026-12-18), with evidence:
 Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). The synced board in a running app window and on a phone. Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Tiles of the baked layer, real pen pressure (step 8, needs Ben's phone by USB); snapshots (step 9).
+1. Tiles of the baked layer, real pen pressure (step 8, needs Ben's phone by USB); PERF-2 open time.
 2. Screens of step 10 (board list, invite with a real code, join, members) through builder packets.
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 

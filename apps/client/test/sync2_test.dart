@@ -57,6 +57,9 @@ Future<({List<String> problems, Map<String, int> counts})> simulate(
       store: outboxes[i],
       ids: IdMaker(Random(seed * 7919 + i * 31 + (restarts++) * 100003)),
       fetchLimit: 3, // tiny, so catch-up across several fetches is exercised (the server allows 1000)
+      // Snapshots often, so opening from one, folding, and the undo limit are exercised (rule 10).
+      snapshotEvery: 12,
+      snapshotRetry: Duration.zero,
     );
     // Tell the others, as the live channel would; delivered later, and some hints get lost.
     engine.onStored = (page, seq) {

@@ -147,9 +147,9 @@ select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, 
 -------------------------------------------------------------------------------
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');
 insert into txt select 'max_seq', max(page_seq)::text from public.operations where page_id = pg_temp.id('page1');
-select is(public.save_snapshot(pg_temp.id('page1'), (select value from txt where name = 'max_seq')::bigint - 1, '[]'), true,
+select is(public.save_snapshot(pg_temp.id('page1'), 1, '[]'), true,
   'a member saves a snapshot');
-select is(public.save_snapshot(pg_temp.id('page1'), (select value from txt where name = 'max_seq')::bigint - 1, '[]'), false,
+select is(public.save_snapshot(pg_temp.id('page1'), 1, '[]'), false,
   'a snapshot that is not newer is not kept');
 select is(public.save_snapshot(pg_temp.id('page1'), (select value from txt where name = 'max_seq')::bigint + 5, '[]'), false,
   'a snapshot past the newest operation is not kept');
@@ -167,6 +167,25 @@ select is(public.save_snapshot(pg_temp.id('page1'),
   (select max(page_seq) from public.operations where page_id = pg_temp.id('page1')), '[]'), true, 'a third snapshot is kept');
 select is((select count(*)::int from public.page_snapshots where page_id = pg_temp.id('page1')), 2,
   'only the two newest snapshots stay');
+
+-- No undo across a snapshot (decision 0011): a device that opened from the snapshot could not follow it.
+select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, payload)
+  values (gen_random_uuid(), pg_temp.id('board'), pg_temp.id('page1'), 'undo',
+          jsonb_build_object('target', pg_temp.id('a_line'))) $$,
+  'P0001', 'undo_too_old', 'an operation a snapshot holds cannot be undone');
+insert into ids values ('a_late', gen_random_uuid());
+insert into public.operations (id, board_id, page_id, kind, payload)
+values (pg_temp.id('a_late'), pg_temp.id('board'), pg_temp.id('page1'), 'stroke', '{"points":[[0.4,0.4,0]]}');
+insert into txt select 'late_seq', page_seq::text from public.operations where id = pg_temp.id('a_late');
+select lives_ok($$ insert into public.operations (id, board_id, page_id, kind, payload)
+  values (gen_random_uuid(), pg_temp.id('board'), pg_temp.id('page1'), 'undo',
+          jsonb_build_object('target', pg_temp.id('a_late'))) $$,
+  'an operation after the newest snapshot can still be undone');
+select is(public.save_snapshot(pg_temp.id('page1'), (select value from txt where name = 'late_seq')::bigint, '[]'), false,
+  'a snapshot is not kept when a later undo takes back an operation it would hold');
+select is(public.save_snapshot(pg_temp.id('page1'),
+  (select max(page_seq) from public.operations where page_id = pg_temp.id('page1')), '[]'), true,
+  'a snapshot that includes the undo too is kept');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000c4');
 select is((select count(*)::int from public.page_snapshots), 0, 'a stranger sees no snapshot');

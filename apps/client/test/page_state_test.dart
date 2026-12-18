@@ -207,11 +207,12 @@ void main() {
         ],
         seq: 3,
       );
-      expect(ids(<BoardOp>[a, left, right]), <String>['right']);
-      expect(ids(<BoardOp>[right, a, left]), <String>['right']);
-      // Undo of the later erase lets the earlier one decide again.
-      expect(ids(<BoardOp>[a, left, right, undo('bo', right.id)]), <String>[
-        'left',
+      // The first erase decides (it must, for snapshots: see page_state.dart).
+      expect(ids(<BoardOp>[a, left, right]), <String>['left']);
+      expect(ids(<BoardOp>[right, a, left]), <String>['left']);
+      // Undo of the first erase lets the later one decide.
+      expect(ids(<BoardOp>[a, left, right, undo('ada', left.id)]), <String>[
+        'right',
       ]);
     },
   );

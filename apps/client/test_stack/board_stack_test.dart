@@ -7,7 +7,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loudlines/board/board_model.dart';
+import 'package:loudlines/sync/board_op.dart';
 import 'package:loudlines/sync/board_opener.dart';
+import 'package:loudlines/sync/file_outbox.dart';
+import 'package:loudlines/sync/page_state.dart';
+import 'package:loudlines/sync/supabase_op_server.dart';
+import 'package:loudlines/sync/sync_engine.dart';
 import 'package:supabase/supabase.dart';
 
 final String? _url = Platform.environment['LL_SUPABASE_URL'];
@@ -126,5 +131,70 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(seconds: 90)),
+  );
+
+  test(
+    'a snapshot on the local stack: written, kept, and a fresh device opens from it',
+    () async {
+      HttpOverrides.global = null;
+      final temp = await Directory.systemTemp.createTemp('ll-snap-');
+      final client = await _guest('Cy');
+      final board = await client.rpc<String>(
+        'create_board',
+        params: <String, Object?>{'p_name': 'Snapshots', 'p_kind': 'couple'},
+      );
+      SyncEngine engine(String folder, int every) => SyncEngine(
+        boardId: board,
+        me: client.auth.currentUser!.id,
+        server: SupabaseOpServer(client),
+        store: FileOutbox(Directory('${temp.path}/$folder')),
+        snapshotEvery: every,
+        snapshotRetry: Duration.zero,
+      );
+      final writer = engine('w', 5);
+      await writer.open();
+      for (var n = 0; n < 8; n++) {
+        await writer.add(
+          writer.newStroke(
+            style: 'brush',
+            color: 1,
+            points: <OpPoint>[
+              OpPoint(0.1 * n, 0.2, 0),
+              OpPoint(0.1 * n, 0.4, 8),
+            ],
+          ),
+        );
+      }
+      // Erase part of the first line, so the snapshot holds pieces and an erased marker.
+      final first = writer.visible.first;
+      await writer.add(
+        writer.newErase(
+          removed: <String>[first.id],
+          pieces: <ErasePiece>[
+            ErasePiece(
+              id: writer.ids.next(),
+              of: first.id,
+              points: first.points.sublist(0, 1),
+            ),
+          ],
+        ),
+      );
+      await writer.resume();
+      final rows = await client
+          .from('page_snapshots')
+          .select('upto_seq')
+          .eq('board_id', board);
+      expect(rows, isNotEmpty, reason: 'the server kept a snapshot');
+
+      final reader = engine('r', 100000);
+      await reader.open();
+      expect(reader.base, isNotEmpty, reason: 'opened from the snapshot');
+      String key(List<PageItem> items) =>
+          items.map((i) => '${i.id}:${i.points.length}').join('|');
+      expect(key(reader.visible), key(writer.visible));
+      await temp.delete(recursive: true);
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(seconds: 60)),
   );
 }

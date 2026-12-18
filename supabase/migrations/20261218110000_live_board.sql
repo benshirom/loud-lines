@@ -241,6 +241,18 @@ begin
     raise exception 'duplicate key value violates unique constraint "operations_pkey"' using errcode = '23505';
   end if;
 
+  -- No undo of an operation that a snapshot already holds: a device that opened from the snapshot has
+  -- only the result, so it could not take the operation back and would show something else (decision
+  -- 0011). Checked under the page lock, which save_snapshot also takes, so the two never cross.
+  if new.kind = 'undo' and exists (
+    select 1
+    from public.operations t
+    join public.page_snapshots s on s.page_id = new.page_id
+    where t.id = private.try_uuid(new.payload ->> 'target') and t.page_seq <= s.upto_seq
+  ) then
+    raise exception 'undo_too_old' using errcode = 'P0001';
+  end if;
+
   update public.pages p set op_count = p.op_count + 1, last_op_at = now()
   where p.id = new.page_id
   returning p.op_count into new.page_seq;
@@ -350,8 +362,24 @@ begin
     raise exception 'snapshot_not_a_list' using errcode = '22023';
   end if;
 
-  -- One snapshot write at a time per page.
-  perform pg_advisory_xact_lock(hashtextextended('snapshot:' || p_page_id::text, 0));
+  -- The page row lock: one snapshot write at a time, and never at the same moment as an insert, so
+  -- the undo check in number_operation and the check below always see each other (decision 0011).
+  perform 1 from public.pages p where p.id = p_page_id and p.cleared_at is null for no key update;
+  if not found then
+    raise exception 'page_closed' using errcode = 'P0001';
+  end if;
+
+  -- An undo stored after p_upto_seq of an operation at or before it: the snapshot would hold the
+  -- operation the undo takes back, so devices opening from it would still show it.
+  if exists (
+    select 1
+    from public.operations u
+    join public.operations t on t.id = private.try_uuid(u.payload ->> 'target')
+    where u.page_id = p_page_id and u.kind = 'undo' and u.page_seq > p_upto_seq
+      and t.page_seq <= p_upto_seq
+  ) then
+    return false;
+  end if;
 
   if p_upto_seq <= coalesce((select max(s.upto_seq) from public.page_snapshots s where s.page_id = p_page_id), 0)
      or p_upto_seq > (select p.op_count from public.pages p where p.id = p_page_id) then

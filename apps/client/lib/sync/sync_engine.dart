@@ -56,6 +56,21 @@ abstract class OpServer {
 
   /// Closes [pageId] if it is still live and returns the live page afterwards.
   Future<String> clearPage(String boardId, String pageId);
+
+  /// The newest snapshot of [pageId], or null when it has none (sync rule 10).
+  Future<PageSnapshot?> latestSnapshot(String pageId);
+
+  /// Stores a snapshot of [pageId] up to [uptoSeq]. Returns false when the server did not keep it
+  /// (not newer, or an undo after it takes back an operation it holds; decision 0011).
+  Future<bool> saveSnapshot(String pageId, int uptoSeq, List<PageItem> items);
+}
+
+/// What a page shows up to page_seq [uptoSeq], so a device can open it without every older operation.
+class PageSnapshot {
+  const PageSnapshot(this.uptoSeq, this.items);
+
+  final int uptoSeq;
+  final List<PageItem> items;
 }
 
 /// What the device keeps between app starts: the last known live page and the unsent operations.
@@ -104,6 +119,8 @@ class SyncEngine {
     required this.store,
     IdMaker? ids,
     this.fetchLimit = 1000,
+    this.snapshotEvery = 500,
+    this.snapshotRetry = const Duration(minutes: 1),
   }) : ids = ids ?? IdMaker();
 
   final String boardId;
@@ -114,6 +131,12 @@ class SyncEngine {
 
   /// Rows per fetch (the server's maximum is 1000).
   final int fetchLimit;
+
+  /// A snapshot is written when this many numbered operations came after the last one (rule 10).
+  final int snapshotEvery;
+
+  /// The least time between two snapshot tries of one device.
+  final Duration snapshotRetry;
 
   /// Called after anything visible changed.
   void Function()? onChange;
@@ -132,6 +155,12 @@ class SyncEngine {
   final Set<String> _confirmedIds = <String>{};
   final List<BoardOp> _pending = <BoardOp>[];
   int _lastSeq = 0;
+
+  /// The page as of the snapshot it was opened from (or the last one I wrote), and its page_seq.
+  /// The numbered operations in [_confirmed] all come after [_baseSeq].
+  List<PageItem> _base = const <PageItem>[];
+  int _baseSeq = 0;
+  DateTime? _lastSnapshotTry;
   Future<void> _queue = Future<void>.value();
   Future<void> _saving = Future<void>.value();
 
@@ -148,14 +177,17 @@ class SyncEngine {
   /// Operations not yet confirmed by the server, oldest first.
   List<BoardOp> get pending => List<BoardOp>.unmodifiable(_pending);
 
-  /// Numbered operations of the live page, in page_seq order.
+  /// Numbered operations of the live page after the snapshot base, in page_seq order.
   List<BoardOp> get confirmed => List<BoardOp>.unmodifiable(_confirmed);
 
-  /// All operations of the live page: numbered first, then pending in the order made.
+  /// The snapshot items the page was opened from (empty without a snapshot).
+  List<PageItem> get base => List<PageItem>.unmodifiable(_base);
+
+  /// Operations of the live page after the snapshot base: numbered first, then pending in the order made.
   List<BoardOp> get all => <BoardOp>[..._confirmed, ..._pending];
 
   /// What is on the page now.
-  List<PageItem> get visible => PageState.visible(all);
+  List<PageItem> get visible => PageState.visible(all, base: _base);
 
   /// Loads the outbox, finds the live page, sends what is waiting and catches up.
   /// Without a network it still shows the outbox, and [resume] finishes the job later.
@@ -346,6 +378,7 @@ class SyncEngine {
     final page = _pageId;
     if (page == null) return;
     var changed = false;
+    if (_lastSeq == 0) changed = await _loadSnapshot(page);
     var more = true;
     while (more) {
       final batch = await server.fetchAfter(page, _lastSeq, limit: fetchLimit);
@@ -364,6 +397,53 @@ class SyncEngine {
       await _save();
       onChange?.call();
     }
+    await _maybeWriteSnapshot(page);
+  }
+
+  /// Opens [page] from its newest snapshot, if it has one: the items become the base and only later
+  /// operations are fetched. Returns true when a snapshot was loaded.
+  Future<bool> _loadSnapshot(String page) async {
+    final snapshot = await server.latestSnapshot(page);
+    if (snapshot == null || snapshot.uptoSeq <= 0) return false;
+    // Unsent work that in fact landed before the snapshot would be sent forever as a duplicate:
+    // ask which of my waiting ids the page already holds, and drop those (rare: only with an outbox).
+    final waiting = _pending.where((op) => op.pageId == page).toList();
+    if (waiting.isNotEmpty) {
+      final landed = await _idsOn(page, 0);
+      _pending.removeWhere((op) => landed.contains(op.id));
+    }
+    _base = snapshot.items;
+    _baseSeq = snapshot.uptoSeq;
+    _lastSeq = snapshot.uptoSeq;
+    _confirmed.clear();
+    _confirmedIds.clear();
+    return true;
+  }
+
+  /// After [snapshotEvery] numbered operations past the base, writes a snapshot of the numbered page
+  /// (at most one try per [snapshotRetry]). When the server keeps it, those operations fold into the base, so
+  /// memory stays small; they can no longer be undone (the server refuses that too).
+  Future<void> _maybeWriteSnapshot(String page) async {
+    if (_lastSeq - _baseSeq < snapshotEvery) return;
+    final now = DateTime.now();
+    if (_lastSnapshotTry != null &&
+        now.difference(_lastSnapshotTry!) < snapshotRetry) {
+      return;
+    }
+    _lastSnapshotTry = now;
+    final upto = _lastSeq;
+    final items = PageState.snapshot(_confirmed, base: _base);
+    bool kept;
+    try {
+      kept = await server.saveSnapshot(page, upto, items);
+    } on Object {
+      return; // offline or refused: the next catch-up tries again later
+    }
+    if (!kept || _pageId != page || _lastSeq != upto) return;
+    _base = items;
+    _baseSeq = upto;
+    _confirmed.clear();
+    _confirmedIds.clear();
   }
 
   /// Ids of the operations on [page] after [afterSeq].
@@ -418,7 +498,7 @@ class SyncEngine {
       final shown = PageState.visible(<BoardOp>[
         if (page == oldPage) ..._confirmed,
         ...unsent,
-      ]);
+      ], base: page == oldPage ? _base : const <PageItem>[]);
       for (final item in shown) {
         if (!unsentAdds.contains(item.sourceId)) continue;
         moved.add(
@@ -446,6 +526,9 @@ class SyncEngine {
       _confirmed.clear();
       _confirmedIds.clear();
       _lastSeq = 0;
+      _base = const <PageItem>[];
+      _baseSeq = 0;
+      _lastSnapshotTry = null;
       _history.clear();
     }
     _pending

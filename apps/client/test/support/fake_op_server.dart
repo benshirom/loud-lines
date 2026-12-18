@@ -6,6 +6,7 @@
 import 'dart:math';
 
 import 'package:loudlines/sync/board_op.dart';
+import 'package:loudlines/sync/page_state.dart';
 import 'package:loudlines/sync/sync_engine.dart';
 
 /// The server: pages of one board and their numbered operations.
@@ -19,6 +20,10 @@ class FakeServer {
   final Map<String, List<BoardOp>> opsByPage = <String, List<BoardOp>>{};
   final Map<String, BoardOp> _byId = <String, BoardOp>{};
   int _pageNumber = 0;
+
+  /// Snapshots per page, newest last, as save_snapshot keeps them.
+  final Map<String, List<PageSnapshot>> snapshots =
+      <String, List<PageSnapshot>>{};
 
   String get livePage => pages.last;
 
@@ -49,6 +54,11 @@ class FakeServer {
     if (_byId.containsKey(op.id)) {
       return const InsertResult(InsertOutcome.duplicate);
     }
+    // undo_too_old (number_operation): no undo of an operation a snapshot holds.
+    if (op.kind == OpKind.undo &&
+        _byId[op.undoTarget]!.pageSeq! <= _newestSnapshotSeq(op.pageId)) {
+      return const InsertResult(InsertOutcome.refused);
+    }
     final list = opsByPage[op.pageId]!;
     final stored = op.confirmed(list.length + 1);
     list.add(stored);
@@ -67,6 +77,32 @@ class FakeServer {
   String clearPage(String pageId) {
     if (pageId == livePage) _openPage();
     return livePage;
+  }
+
+  int _newestSnapshotSeq(String pageId) => snapshots[pageId]?.last.uptoSeq ?? 0;
+
+  /// save_snapshot: live page only, newer than the newest, not past the newest operation, and no
+  /// later undo of an operation it would hold. Keeps the two newest.
+  bool saveSnapshot(String pageId, int upto, List<PageItem> items) {
+    final ops = opsByPage[pageId]!;
+    if (pageId != livePage) return false;
+    if (upto <= _newestSnapshotSeq(pageId) || upto > ops.length) return false;
+    final undoesHeld = ops.any(
+      (u) =>
+          u.kind == OpKind.undo &&
+          u.pageSeq! > upto &&
+          (_byId[u.undoTarget]?.pageSeq ?? upto + 1) <= upto,
+    );
+    if (undoesHeld) return false;
+    // Stored as JSON and read back, like the real table.
+    final list = snapshots.putIfAbsent(pageId, () => <PageSnapshot>[])
+      ..add(
+        PageSnapshot(upto, <PageItem>[
+          for (final i in items) PageItem.fromJson(i.toJson()),
+        ]),
+      );
+    if (list.length > 2) list.removeAt(0);
+    return true;
   }
 }
 
@@ -135,6 +171,27 @@ class FakeLink implements OpServer {
   Future<String> clearPage(String boardId, String pageId) async {
     _before();
     final result = server.clearPage(pageId);
+    _after();
+    return result;
+  }
+
+  @override
+  Future<PageSnapshot?> latestSnapshot(String pageId) async {
+    _before();
+    final list = server.snapshots[pageId];
+    final result = list == null || list.isEmpty ? null : list.last;
+    _after();
+    return result;
+  }
+
+  @override
+  Future<bool> saveSnapshot(
+    String pageId,
+    int uptoSeq,
+    List<PageItem> items,
+  ) async {
+    _before();
+    final result = server.saveSnapshot(pageId, uptoSeq, items);
     _after();
     return result;
   }

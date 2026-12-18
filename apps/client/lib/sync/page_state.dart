@@ -18,6 +18,8 @@ class PageItem {
     required this.payload,
     this.points = const <OpPoint>[],
     String? sourceId,
+    this.gone = false,
+    this.pieced = false,
   }) : sourceId = sourceId ?? id;
 
   final String id;
@@ -37,6 +39,14 @@ class PageItem {
   final Map<String, Object?> payload;
   final List<OpPoint> points;
 
+  /// Snapshot only: the item was erased. Kept (without points) because an erase made at the same
+  /// time by someone else may still cut pieces from it, and a full replay would show those pieces.
+  final bool gone;
+
+  /// Snapshot only: an erase already cut pieces from this item, so a later erase's pieces of it do
+  /// not count (the first erase decides).
+  final bool pieced;
+
   String? get style => payload['style'] as String?;
   int? get color => (payload['color'] as num?)?.toInt();
 
@@ -51,8 +61,23 @@ class PageItem {
     points: piecePoints,
   );
 
+  /// The same item marked for a snapshot; an erased one keeps no points.
+  PageItem marked({required bool gone, required bool pieced}) => PageItem(
+    id: id,
+    sourceId: sourceId,
+    kind: kind,
+    authorId: authorId,
+    rank: rank,
+    payload: payload,
+    points: gone ? const <OpPoint>[] : points,
+    gone: gone,
+    pieced: pieced,
+  );
+
   /// The snapshot form.
   Map<String, Object?> toJson() => <String, Object?>{
+    if (gone) 'gone': true,
+    if (pieced) 'pieced': true,
     'id': id,
     if (sourceId != id) 'source': sourceId,
     'kind': kind.name,
@@ -75,6 +100,8 @@ class PageItem {
       for (final p in (json['points'] as List? ?? const <Object?>[]))
         OpPoint.fromJson(p),
     ],
+    gone: json['gone'] == true,
+    pieced: json['pieced'] == true,
   );
 }
 
@@ -102,12 +129,27 @@ class PageState {
     return undone;
   }
 
+  /// What a snapshot of the page holds: the visible items, plus erased items as markers without
+  /// points, each marked when an erase already cut pieces from it. Opening from it plus the later
+  /// operations shows exactly what a full replay shows (test/snapshot_test.dart, SYNC-2).
+  static List<PageItem> snapshot(
+    List<BoardOp> ops, {
+    List<PageItem> base = const <PageItem>[],
+  }) => _reduce(ops, base, keepGone: true);
+
   /// The visible items of a page, in drawing order (lowest rank first, then by id).
   /// [base] are items from a snapshot; [ops] are the operations after it, numbered or pending.
   /// Pending operations must come in the order they were made (their rank follows that order).
   static List<PageItem> visible(
     List<BoardOp> ops, {
     List<PageItem> base = const <PageItem>[],
+  }) => _reduce(ops, base, keepGone: false);
+
+  /// The reducer. With [keepGone] erased items stay in the result as snapshot markers.
+  static List<PageItem> _reduce(
+    List<BoardOp> ops,
+    List<PageItem> base, {
+    required bool keepGone,
   }) {
     final undone = undoneIds(ops);
     final live = <BoardOp>[
@@ -139,22 +181,31 @@ class PageState {
 
     // Pieces: added once the item they came from is known. Repeat until nothing changes, so a
     // piece of a piece works whatever order its erases are listed in.
-    // When two people erase parts of the same line at once, only the later erase's pieces count;
-    // keeping both would bring the whole line back (reviewer, Phase 4). "Later" is the highest
-    // rank, then the id, so every device picks the same erase.
-    final latestEraseOf = <String, BoardOp>{};
+    // When two people erase parts of the same line at once, only the first erase's pieces count;
+    // keeping both would bring the whole line back (reviewer, Phase 4). "First" is the lowest rank,
+    // then the id, so every device picks the same erase. It must be the first, not the last: a
+    // snapshot holds the first erase's pieces and no longer the line, so a later erase's pieces could
+    // not replace them there, and a device opened from the snapshot would differ (SYNC-2, step 9).
+    final firstEraseOf = <String, BoardOp>{};
     for (final op in live) {
       for (final piece in op.pieces) {
-        final current = latestEraseOf[piece.of];
-        if (current == null || _isLater(op, current, rankById)) {
-          latestEraseOf[piece.of] = op;
+        final current = firstEraseOf[piece.of];
+        if (current == null || _isLater(current, op, rankById)) {
+          firstEraseOf[piece.of] = op;
         }
       }
     }
+    // An item the snapshot marks as already cut: its first erase is in the snapshot, so later ones lose.
+    final piecedInBase = <String>{
+      for (final item in base)
+        if (item.pieced) item.id,
+    };
     final pieces = <ErasePiece>[
       for (final op in live)
         for (final piece in op.pieces)
-          if (identical(latestEraseOf[piece.of], op)) piece,
+          if (identical(firstEraseOf[piece.of], op) &&
+              !piecedInBase.contains(piece.of))
+            piece,
     ];
     var added = true;
     while (added) {
@@ -168,10 +219,25 @@ class PageState {
       }
     }
 
-    final removed = <String>{for (final op in live) ...op.removedIds};
+    final removed = <String>{
+      for (final item in base)
+        if (item.gone) item.id,
+      for (final op in live) ...op.removedIds,
+    };
     final result = <PageItem>[
       for (final item in items.values)
-        if (!removed.contains(item.id)) item,
+        if (!removed.contains(item.id))
+          keepGone
+              ? item.marked(
+                  gone: false,
+                  pieced: _cut(item, firstEraseOf, piecedInBase),
+                )
+              : item
+        else if (keepGone)
+          item.marked(
+            gone: true,
+            pieced: _cut(item, firstEraseOf, piecedInBase),
+          ),
     ];
     result.sort((a, b) {
       final byRank = a.rank.compareTo(b.rank);
@@ -179,6 +245,13 @@ class PageState {
     });
     return result;
   }
+
+  /// True when an erase already cut pieces from [item] (in these operations or in the snapshot).
+  static bool _cut(
+    PageItem item,
+    Map<String, BoardOp> firstEraseOf,
+    Set<String> piecedInBase,
+  ) => firstEraseOf.containsKey(item.id) || piecedInBase.contains(item.id);
 
   /// True when [a] comes after [b] in drawing order (rank, then id).
   static bool _isLater(BoardOp a, BoardOp b, Map<String, int> rankById) {
