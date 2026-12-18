@@ -154,12 +154,15 @@ void main() {
     expect(find.text('הועתק. אפשר להדביק בהודעה.'), findsOneWidget);
   });
 
-  testWidgets('New code asks the server again', (tester) async {
+  testWidgets('New code revokes the shown code and makes a new one', (
+    tester,
+  ) async {
     final dir = DemoBoardDirectory();
     await pumpScreen(tester, () => screen(dir), AppLanguage.en);
     await tester.tap(find.text('New code'));
     await tester.pumpAndSettle();
-    expect(dir.calls.where((c) => c.startsWith('createInvite')).length, 2);
+    expect(dir.calls.where((c) => c.startsWith('createInvite')).length, 1);
+    expect(dir.calls, contains('replaceInvite demo-board K7Q4M2HX'));
   });
 
   testWidgets('view only refusal shows its text', (tester) async {

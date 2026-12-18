@@ -242,6 +242,11 @@ void main() {
       expect(invite.code, matches(RegExp(r'^[A-Z2-9]{8}$')));
       expect(parseInviteCode(invite.link), invite.code);
       expect(
+        (await dirA.createInvite(board)).code,
+        invite.code,
+        reason: 'opening the invite page again shows the same code',
+      );
+      expect(
         invite.expiresAt.difference(DateTime.now()).inDays,
         greaterThanOrEqualTo(6),
       );
@@ -309,6 +314,19 @@ void main() {
       expect(photoPath, startsWith('$board/'));
       await _until(() => b.photoImages.containsKey(photoPath));
 
+      // B erases A's text with the eraser (synced): gone on both; B's undo brings it back on both.
+      final textBox = b.extras.firstWhere((e) => e.text != null).box;
+      b
+        ..pickEraser(Tool.eraseLine)
+        ..down(textBox.center.dx, textBox.center.dy)
+        ..up();
+      expect(b.extras, hasLength(1));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await _until(() => a.extras.length == 1);
+      b.undo();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await _until(() => a.extras.length == 2 && b.extras.length == 2);
+
       // A clears: the old page is in history, read-only, with the text and the photo.
       expect(await a.clearBoard(), ClearResult.done);
       await _until(() => a.extras.isEmpty);
@@ -320,12 +338,27 @@ void main() {
         containsAll(<String>['text', 'photo']),
       );
       await a.detach();
-      await b.detach();
 
-      // The owner removes B: B loses the board, and the old code stops working for everyone.
+      // The owner removes B while B's board is open: B loses the board, and the old code stops
+      // working for everyone.
       expect(
         await dirA.removeMember(board, clientB.auth.currentUser!.id),
         isTrue,
+      );
+      // B's next line is refused for good: the board model counts it (the board page says so).
+      await _draw(b, 0.2, 0.6, 0.3);
+      await _until(() => b.refusedCount == 1);
+      await b.detach();
+      // Opening the removed board fails every time (the app then checks and shows the list).
+      final again = await openBoard(
+        clientB,
+        root: Directory('${temp.path}/b'),
+        boardId: board,
+        name: 'Ours',
+      );
+      await expectLater(
+        BoardModel(withFakeFriend: false).attach(again.session),
+        throwsA(anything),
       );
       expect(await dirB.myBoards(), isEmpty);
       expect(await dirB.members(board), isEmpty);

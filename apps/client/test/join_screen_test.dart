@@ -137,7 +137,7 @@ void main() {
     });
 
     final refusals = <JoinStatus, String>{
-      JoinStatus.badCode: 'This code does not work. It may be wrong, used up or older than 7 days. Ask for a new one.',
+      JoinStatus.badCode: 'This code does not work. It may be wrong, cancelled or older than 7 days. Ask for a new one.',
       JoinStatus.boardFull: 'This board is full.',
       JoinStatus.boardViewOnly:
           'This board is view only right now, so nobody new can join.',

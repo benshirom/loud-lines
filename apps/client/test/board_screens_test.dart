@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +14,10 @@ import 'package:loudlines/board/board_extra.dart';
 import 'package:loudlines/board/board_model.dart';
 import 'package:loudlines/board/board_view.dart';
 import 'package:loudlines/l10n/strings.dart';
+import 'package:loudlines/platform/photo_picker.dart';
 import 'package:loudlines/screens/board_list_screen.dart';
 import 'package:loudlines/screens/page_view_screen.dart';
+import 'package:loudlines/sync/board_directory.dart';
 import 'package:loudlines/sync/board_op.dart';
 import 'package:loudlines/sync/demo_board_directory.dart';
 import 'package:loudlines/sync/page_state.dart';
@@ -248,4 +251,120 @@ void main() {
     expect(find.byType(PageViewScreen), findsOneWidget);
     expect(find.text('This page was empty'), findsOneWidget);
   });
+
+  test('a very long large text is placed instead of throwing', () {
+    final model = BoardModel(withFakeFriend: false);
+    expect(model.addText('x' * 200, 0.1), isTrue);
+    expect(model.extras.single.y, greaterThanOrEqualTo(0));
+  });
+
+  test('an invite link with a slash at the end still gives the code', () {
+    expect(parseInviteCode('loudlines://join/k7q4m2hx/'), 'K7Q4M2HX');
+  });
+
+  testWidgets('a picked photo is shrunk and loses its metadata', (
+    tester,
+  ) async {
+    final result = await tester.runAsync(() async {
+      // A 3000 x 1500 photo as PNG, with a location chunk (eXIf) added after the header.
+      final recorder = PictureRecorder();
+      Canvas(recorder).drawRect(
+        const Rect.fromLTWH(0, 0, 3000, 1500),
+        Paint()..color = const Color(0xFF3366CC),
+      );
+      final image = await recorder.endRecording().toImage(3000, 1500);
+      final png = (await image.toByteData(format: ImageByteFormat.png))!.buffer
+          .asUint8List();
+      image.dispose();
+      final withExif = _insertChunk(
+        png,
+        'eXIf',
+        utf8.encode('GPS 32.08 34.78'),
+      );
+      expect(_hasChunk(withExif, 'eXIf'), isTrue);
+      return cleanPhoto(withExif);
+    });
+    expect(result!.width, 1600);
+    expect(result.height, 800);
+    expect(_hasChunk(result.bytes, 'eXIf'), isFalse);
+    expect(result.bytes.sublist(0, 4), <int>[0x89, 0x50, 0x4E, 0x47]);
+  });
+
+  testWidgets('a view-only board picked in the list opens as view only', (
+    tester,
+  ) async {
+    final directory = DemoBoardDirectory(
+      boards: <BoardSummary>[
+        DemoBoardDirectory.demoBoard,
+        const BoardSummary(
+          id: 'old',
+          name: 'Old board',
+          kind: 'couple',
+          isOwner: true,
+          memberCount: 1,
+          memberLimit: 2,
+          writable: false,
+        ),
+      ],
+    );
+    await _pumpApp(tester, directory: directory);
+    await _menu(tester, 'My boards');
+    await tester.tap(find.textContaining('Old board').first);
+    await tester.pumpAndSettle();
+    expect(_model(tester).viewOnly, isTrue);
+    expect(find.textContaining('View only'), findsOneWidget);
+  });
+
+  testWidgets('a board gone from my list is closed when the list closes', (
+    tester,
+  ) async {
+    final directory = DemoBoardDirectory();
+    await _pumpApp(tester, directory: directory);
+    directory.boards = <BoardSummary>[]; // removed by the owner meanwhile
+    await _menu(tester, 'My boards');
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BoardView), findsNothing);
+    expect(find.text('No boards yet'), findsOneWidget);
+  });
+}
+
+/// True when the PNG [bytes] hold a chunk of [type].
+bool _hasChunk(Uint8List bytes, String type) {
+  var at = 8;
+  while (at + 8 <= bytes.length) {
+    final length = ByteData.sublistView(bytes, at, at + 4).getUint32(0);
+    if (String.fromCharCodes(bytes.sublist(at + 4, at + 8)) == type) {
+      return true;
+    }
+    at += 12 + length;
+  }
+  return false;
+}
+
+/// [png] with a chunk of [type] holding [data] put right after the header chunk.
+Uint8List _insertChunk(Uint8List png, String type, List<int> data) {
+  final body = <int>[...type.codeUnits, ...data];
+  final chunk = BytesBuilder()
+    ..add((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List())
+    ..add(body)
+    ..add((ByteData(4)..setUint32(0, _crc32(body))).buffer.asUint8List());
+  const afterHeader = 8 + 25; // signature, then IHDR (4 + 4 + 13 + 4)
+  return Uint8List.fromList(<int>[
+    ...png.sublist(0, afterHeader),
+    ...chunk.toBytes(),
+    ...png.sublist(afterHeader),
+  ]);
+}
+
+/// The CRC-32 a PNG chunk ends with.
+int _crc32(List<int> bytes) {
+  var crc = 0xFFFFFFFF;
+  for (final b in bytes) {
+    crc ^= b;
+    for (var k = 0; k < 8; k++) {
+      crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+    }
+  }
+  return crc ^ 0xFFFFFFFF;
 }

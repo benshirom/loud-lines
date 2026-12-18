@@ -186,7 +186,8 @@ class SupabaseOpServer implements OpServer {
     }
   }
 
-  /// Refusals that will never pass on a retry, so the line leaves the outbox (and the app says so):
+  /// Refusals that will never pass on a retry, so the line leaves the outbox (the board page says so
+  /// and the app checks the board again; decision 0013):
   /// not allowed (RLS, view-only board, not a member), a broken row, or a rule of decision 0011.
   /// Only these: an unknown error must never delete a line (reviewer, Phase 4).
   static bool _isPermanentRefusal(PostgrestException e) {

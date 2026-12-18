@@ -23,12 +23,12 @@ extension BoardMenuStrings on Strings {
   String get photoFailed => _he
       ? 'לא הצלחנו לשים את התמונה על הלוח'
       : 'Could not put the photo on the board';
-  String get boardGone => _he
-      ? 'הלוח הזה כבר לא ברשימה שלך'
-      : 'This board is no longer on your list';
-  String get pageLoadFailed => _he
-      ? 'לא הצלחנו לפתוח את הדף. צריך חיבור לרשת.'
-      : 'Could not open the page. It needs a connection.';
+  String get lineRefused => _he
+      ? 'השינוי האחרון לא נשמר: הלוח לצפייה בלבד, או שכבר לא הייתם עליו.'
+      : 'The last change was not saved: the board is view only, or you are no longer on it.';
+  String get textNotAdded => _he
+      ? 'אי אפשר להוסיף טקסט ללוח הזה עכשיו'
+      : 'Text cannot be added to this board right now';
 
   String pageViewTitle(int number) => _he ? 'דף $number' : 'Page $number';
   String get pageViewNote => _he

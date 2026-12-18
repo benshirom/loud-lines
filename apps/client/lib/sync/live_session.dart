@@ -77,6 +77,15 @@ class LiveSession {
     });
     _timer = Timer.periodic(batchEvery, (_) => _tick());
     await _join();
+    // A friend's line stored after open() caught up but before the channel was joined sent its
+    // hint to nobody: catch up once more now that hints arrive (reviewer, step 10).
+    if (_joined && !_stopped) {
+      try {
+        await engine.resume();
+      } on OfflineException {
+        // the 15 s retry and the next hint catch up
+      }
+    }
   }
 
   /// After a network loss: sync again, and join the live channel if that failed before.

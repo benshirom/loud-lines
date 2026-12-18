@@ -159,7 +159,7 @@ void main() {
     await pumpScreen(tester, () => screen(memberDirectory()), AppLanguage.he);
     await tester.tap(find.text('יציאה מהלוח'));
     await tester.pumpAndSettle();
-    expect(find.text('אפשר לחזור רק עם הזמנה חדשה.'), findsOneWidget);
+    expect(find.text('כדי לחזור צריך קוד הזמנה שעדיין עובד.'), findsOneWidget);
   });
 
   testWidgets('cancel closes the confirm step', (tester) async {

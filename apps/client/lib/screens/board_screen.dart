@@ -67,10 +67,31 @@ class _BoardScreenState extends State<BoardScreen> {
   String? _notice;
   Timer? _noticeTimer;
 
+  /// How many refused operations the board page has already told about.
+  late int _refusedSeen = widget.model.refusedCount;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.model.addListener(_watchRefusals);
+  }
+
   @override
   void dispose() {
+    widget.model.removeListener(_watchRefusals);
     _noticeTimer?.cancel();
     super.dispose();
+  }
+
+  /// Says so when the server refused one of my changes for good (it is gone from the outbox).
+  void _watchRefusals() {
+    final count = widget.model.refusedCount;
+    if (count == _refusedSeen) return;
+    _refusedSeen = count;
+    // Not during the model's notify: the notice changes this widget's state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showNotice(Strings.of(context).lineRefused);
+    });
   }
 
   /// Shows [text] over the board for 3 seconds.
@@ -109,7 +130,11 @@ class _BoardScreenState extends State<BoardScreen> {
 
   /// Puts the typed text on the board and closes the panel.
   void _putText(String text, double size) {
-    widget.model.addText(text, size);
+    if (!widget.model.addText(text, size)) {
+      // The board became view-only or is still opening: keep the panel, so the text is not lost.
+      _showNotice(Strings.of(context).textNotAdded);
+      return;
+    }
     _closePanel();
   }
 

@@ -161,6 +161,9 @@ class BoardRefused implements Exception {
 /// dashes and small letters. Returns null when it cannot be a code.
 String? parseInviteCode(String input) {
   var text = input.trim().toUpperCase();
+  while (text.endsWith('/')) {
+    text = text.substring(0, text.length - 1);
+  }
   final slash = text.lastIndexOf('/');
   if (slash >= 0) text = text.substring(slash + 1);
   text = text.replaceAll(RegExp(r'[\s\-]'), '');
@@ -187,8 +190,13 @@ abstract class BoardDirectory {
   /// The owner keeps [boardId] editable (after a downgrade).
   Future<void> pickEditable(String boardId);
 
-  /// A new invite for [boardId].
+  /// An invite for [boardId]: my newest open one that still works for more than a day, else a new
+  /// one (server function current_invite). So opening the invite page does not use up the 20 open
+  /// invites per board (reviewer M4), and a code the server revoked is never shown.
   Future<InviteCode> createInvite(String boardId);
+
+  /// Revokes [oldCode] and makes a new invite for [boardId] ("New code").
+  Future<InviteCode> replaceInvite(String boardId, String oldCode);
 
   /// Tries to join with [code] (already parsed with [parseInviteCode]).
   Future<JoinResult> join(String code);
@@ -326,17 +334,33 @@ class SupabaseBoardDirectory implements BoardDirectory {
   );
 
   @override
-  Future<InviteCode> createInvite(String boardId) => _call(() async {
-    final rows = await client.rpc<List<dynamic>>(
-      'create_invite',
-      params: <String, Object?>{'p_board_id': boardId},
+  Future<InviteCode> createInvite(String boardId) =>
+      _invite('current_invite', boardId);
+
+  @override
+  Future<InviteCode> replaceInvite(String boardId, String oldCode) async {
+    await _call(
+      () => client.rpc<bool>(
+        'revoke_invite',
+        params: <String, Object?>{'p_code': oldCode},
+      ),
     );
-    final row = rows.first as Map;
-    return InviteCode(
-      row['code'] as String,
-      DateTime.parse(row['expires_at'] as String),
-    );
-  });
+    return _invite('create_invite', boardId);
+  }
+
+  /// Calls [function] (current_invite or create_invite) and reads the code it returns.
+  Future<InviteCode> _invite(String function, String boardId) =>
+      _call(() async {
+        final rows = await client.rpc<List<dynamic>>(
+          function,
+          params: <String, Object?>{'p_board_id': boardId},
+        );
+        final row = rows.first as Map;
+        return InviteCode(
+          row['code'] as String,
+          DateTime.parse(row['expires_at'] as String),
+        );
+      });
 
   @override
   Future<JoinResult> join(String code) => _call(() async {
@@ -385,7 +409,10 @@ class SupabaseBoardDirectory implements BoardDirectory {
     ];
     // Owner first, then by joined time (List.sort is not stable, so no sort here): the people
     // page names the next one as the heir when the owner leaves.
-    return <Member>[...list.where((m) => m.isOwner), ...list.where((m) => !m.isOwner)];
+    return <Member>[
+      ...list.where((m) => m.isOwner),
+      ...list.where((m) => !m.isOwner),
+    ];
   });
 
   @override

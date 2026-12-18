@@ -43,6 +43,9 @@ enum DemoStart {
   history,
 }
 
+/// What a server check of the open board found.
+enum _BoardCheck { mine, gone, unknown }
+
 /// The root widget.
 class LoudLinesApp extends StatefulWidget {
   const LoudLinesApp({
@@ -92,6 +95,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// Signed in with no board open (none remembered): the board list is the home page.
   bool _listIsHome = false;
 
+  /// Checks the open board on the server every minute (synced mode): view-only after a plan or
+  /// pick change, or removed by the owner (reviewer M2). One check at a time.
+  Timer? _checkTimer;
+  bool _checking = false;
+
   /// Opens the start screen the demo asks for.
   @override
   void initState() {
@@ -128,6 +136,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _friendDelay?.cancel();
     _openRetry?.cancel();
     _authChanges?.cancel();
+    _checkTimer?.cancel();
     unawaited(_board.detach());
     _board.dispose();
     super.dispose();
@@ -136,7 +145,10 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// Back in front: send what waits and catch up.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_board.resume());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_board.resume());
+      if (_boardId case final board?) unawaited(_checkBoard(board));
+    }
   }
 
   /// The folder for each user's outbox and remembered board.
@@ -159,6 +171,9 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     if (hadBoard) await _board.detach();
     if (_boardUser != user) return;
     if (user == null) {
+      _checkTimer?.cancel();
+      // Screens of the person who signed out (list, people, history) must not stay open.
+      _navigator.currentState?.popUntil((route) => route.isFirst);
       setState(() {
         _directory = null;
         _photos = null;
@@ -171,6 +186,15 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final directory = SupabaseBoardDirectory(accounts.client);
     _directory = directory;
     _photos = SupabasePhotoStore(accounts.client);
+    _board.onTrouble = () {
+      if (_boardId case final board?) unawaited(_checkBoard(board));
+    };
+    _checkTimer?.cancel();
+    _checkTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_boardId case final board? when _board.synced) {
+        unawaited(_checkBoard(board));
+      }
+    });
     _board.onStyleChanged = (key) =>
         unawaited(directory.saveLineStyle(key).catchError((Object _) {}));
     unawaited(_loadStyle(directory, user));
@@ -194,14 +218,17 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   }
 
   /// Opens [boardId] in synced mode (no network needed) and then checks it on the server: still
-  /// mine, its current name, and whether it is view-only. In the demo it only changes the title.
-  Future<void> _openBoard(String boardId, String name) async {
+  /// mine, its current name, and whether it is view-only. [writable] is what the board list knew,
+  /// shown until the check answers. In the demo it changes the title and checks the pretend list.
+  Future<void> _openBoard(String boardId, String name, {bool? writable}) async {
     final accounts = widget.accounts;
     if (accounts == null) {
       setState(() {
         _boardId = boardId;
         _boardName = name;
-        _board.boardTitle = name;
+        _board
+          ..boardTitle = name
+          ..viewOnly = writable == false;
       });
       return;
     }
@@ -220,13 +247,22 @@ class _LoudLinesAppState extends State<LoudLinesApp>
         name: name,
       );
       if (_boardUser != user || _boardId != boardId || !mounted) return;
-      await _board.attach(opened.session, title: opened.name, photos: _photos);
+      await _board.attach(
+        opened.session,
+        title: opened.name,
+        photos: _photos,
+        viewOnly: writable == false,
+      );
     } on Object {
-      // Server trouble while opening: try again soon. The board stays as it was.
+      // Not opened. A board I was removed from, or one that was deleted, fails here every time:
+      // the check closes it and shows the list (reviewer M1). Otherwise try again soon.
+      await _board.detach();
+      if (_boardUser != user || _boardId != boardId) return;
+      if (await _checkBoard(boardId) == _BoardCheck.gone) return;
       if (_boardUser == user && _boardId == boardId) {
         _openRetry = Timer(
           const Duration(seconds: 15),
-          () => _openBoard(boardId, name),
+          () => _openBoard(boardId, name, writable: writable),
         );
       }
       return;
@@ -234,28 +270,35 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     unawaited(_checkBoard(boardId));
   }
 
-  /// Asks the server about the open board: gone from my list (left or removed) -> forget it and
-  /// show the list; otherwise its name and whether it is view-only (PLAN-2). Offline: nothing.
-  Future<void> _checkBoard(String boardId) async {
+  /// Asks the server about the open board: gone from my list (left, removed or deleted) -> forget
+  /// it and show the list; otherwise its name and whether it is view-only (PLAN-2). Runs after an
+  /// open, a refused operation, the board list, app resume and every minute.
+  Future<_BoardCheck> _checkBoard(String boardId) async {
     final directory = _directory;
     final user = _boardUser;
-    if (directory == null || user == null) return;
+    if (directory == null || _checking) return _BoardCheck.unknown;
+    _checking = true;
     final List<BoardSummary> boards;
     try {
       boards = await directory.myBoards();
     } on Object {
-      return;
+      return _BoardCheck.unknown; // offline: the next trigger checks again
+    } finally {
+      _checking = false;
     }
-    if (_boardId != boardId || _boardUser != user || !mounted) return;
+    if (_boardId != boardId || _boardUser != user || !mounted) {
+      return _BoardCheck.unknown;
+    }
     final mine = boards.where((b) => b.id == boardId).firstOrNull;
     if (mine == null) {
       await _closeBoard();
-      return;
+      return _BoardCheck.gone;
     }
     _board
       ..viewOnly = !mine.writable
       ..boardTitle = mine.name;
     setState(() => _boardName = mine.name);
+    return _BoardCheck.mine;
   }
 
   /// Closes the open board, forgets it, and makes the board list the home page.
@@ -312,11 +355,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     );
   }
 
-  /// Opens the board list over the board.
-  void _openBoardList() {
+  /// Opens the board list over the board. Back from it, the open board is checked again: the
+  /// owner may have picked another board to stay editable there (reviewer M2).
+  Future<void> _openBoardList() async {
     final directory = _directory;
     if (directory == null) return;
-    _push(
+    await _push(
       (close) => BoardListScreen(
         directory: directory,
         openBoardId: _boardId,
@@ -326,13 +370,18 @@ class _LoudLinesAppState extends State<LoudLinesApp>
         onJoin: _openJoin,
       ),
     );
+    if (_boardId case final board? when mounted) unawaited(_checkBoard(board));
   }
 
   /// A board was picked in the list (or made there): open it and go back to the board.
   void _onPickBoard(BoardSummary board) {
     _navigator.currentState?.popUntil((route) => route.isFirst);
-    if (board.id != _boardId || !_board.synced) {
-      unawaited(_openBoard(board.id, board.name));
+    final isOpen =
+        board.id == _boardId && (_board.synced || widget.accounts == null);
+    if (isOpen) {
+      unawaited(_checkBoard(board.id));
+    } else {
+      unawaited(_openBoard(board.id, board.name, writable: board.writable));
     }
   }
 
@@ -435,10 +484,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// Opens the line lab (a Phase 2 tool, not part of the shipped app).
   void _openLineLab() => _push((close) => LineLabScreen(onClose: close));
 
-  /// Pushes a full page; it slides up, or simply appears with reduced motion.
-  void _push(Widget Function(VoidCallback close) page) {
+  /// Pushes a full page; it slides up, or simply appears with reduced motion. Ends when the page
+  /// is closed.
+  Future<void> _push(Widget Function(VoidCallback close) page) {
     final navigator = _navigator.currentState!;
-    navigator.push(
+    return navigator.push(
       PageRouteBuilder<void>(
         transitionDuration: Motion.panel,
         reverseTransitionDuration: Motion.panel,

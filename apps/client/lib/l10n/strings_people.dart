@@ -89,8 +89,8 @@ extension PeopleStrings on Strings {
       ? 'אתם היחידים כאן, אז הלוח והציורים שלו יימחקו.'
       : 'You are the only one here, so the board and its drawings will be deleted.';
   String get leaveMember => _he
-      ? 'אפשר לחזור רק עם הזמנה חדשה.'
-      : 'You can come back only with a new invite.';
+      ? 'כדי לחזור צריך קוד הזמנה שעדיין עובד.'
+      : 'To come back, you need an invite code that still works.';
 
   // History screen.
   String get historyTitle => _he ? 'דפים קודמים' : 'Earlier pages';

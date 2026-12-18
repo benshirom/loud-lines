@@ -48,8 +48,12 @@ class _InviteScreenState extends State<InviteScreen> {
     _makeInvite();
   }
 
-  /// Asks the server for a new code; ignores taps while one is on its way.
-  Future<void> _makeInvite() async {
+  /// "New code": the shown code stops working and a new one is made.
+  Future<void> _replaceInvite() => _makeInvite(replace: true);
+
+  /// Gets this board's open code (made earlier in this run of the app, else a new one), or with
+  /// [replace] revokes the shown code first; ignores taps while one is on its way.
+  Future<void> _makeInvite({bool replace = false}) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -57,7 +61,10 @@ class _InviteScreenState extends State<InviteScreen> {
       _copied = false;
     });
     try {
-      final invite = await widget.directory.createInvite(widget.boardId);
+      final old = _invite;
+      final invite = replace && old != null
+          ? await widget.directory.replaceInvite(widget.boardId, old.code)
+          : await widget.directory.createInvite(widget.boardId);
       if (!mounted) return;
       setState(() {
         _invite = invite;
@@ -185,7 +192,7 @@ class _InviteScreenState extends State<InviteScreen> {
           strings.inviteWorksDays(daysLeft(invite.expiresAt)),
           style: TextStyles.label,
         ),
-        PlainTextButton(text: strings.inviteNewCode, onTap: _makeInvite),
+        PlainTextButton(text: strings.inviteNewCode, onTap: _replaceInvite),
       ],
     );
   }

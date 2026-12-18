@@ -1,12 +1,24 @@
 Phase: 4 (live board), in progress on branch phase-4/live-board, draft PR #16. Plan: docs/plans/phase-4.md.
-Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq).
+Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq); 0013 (screens).
 
 ## Start here (next session)
-- Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decision 0011,
+- Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decisions 0011, 0012, 0013,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
-- Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
-- Next: step 10 screens (board list, invites, members) through builder packets, or step 8 (tiles, real pen pressure;
-  needs Ben's phone by USB). Steps 6, 7 and 9 are done (9 without PERF-2 on the phone).
+- Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
+- Next: step 11 (remove the fake friend, demo menu items and line lab from the real app path), or step 8 (tiles, real
+  pen pressure; needs Ben's phone by USB) and PERF-2. Step 12 (hosted migrations, now two: 20261218110000 and
+  20261218120000) only after the merge. Steps 6, 7, 9 and 10 are done (9 without PERF-2 on the phone).
+- Done step 10 (screens, decision 0013, 2026-12-18): board list with plan limits and view-only state (replaces "last
+  joined or new"; the remembered board still opens offline per user); invite with a real code (current_invite reuses my
+  open code; New code revokes), link and share sheet; join by code or link; members with leave and remove; earlier pages
+  read-only; text and photo on the board (photos cleaned to PNG without metadata, at most 1600 px, in board-files);
+  line style saved on the profile; undo greyed out; export as a file. The app re-checks the open board (removed,
+  deleted, view-only) after refusals, the list, resume and every minute. Screens by 3 builder packets (they had to work
+  in the main checkout: the builder worktree starts from an old commit). Checks: analyze clean, app tests 523 (RTL-1
+  and A11Y-1 cover board list, join, members, history, invite), pgTAP 159, BOARD-SCREEN 3/3 (test_stack: invite, join,
+  full board, members, remove with a refused line, leave, history, line style, text erase and undo, photo upload and
+  download), ACCESS-1 and BOARD-1 pass. Sixth reviewer: 0 Critical, 6 Major, ~15 Minor; all Major fixed.
+  Not verified: a running app window or phone; share sheet and export on phones; iOS camera; image_picker on Windows.
 - Done step 9 (snapshots): engine opens from the newest snapshot and writes one every 500 operations; snapshots keep
   erased-item markers; the first concurrent partial erase decides; server refuses undo across a snapshot
   (undo_too_old). Decision 0011 "Snapshots in the app". pgTAP 147, app tests 187, SYNC-2 with snapshots 100/100.
@@ -69,7 +81,7 @@ Next 3 steps:
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
 - snapshot markers of erased lines are never pruned (8 MB cap after very many erases; clear resets);
 - a device far behind replays the backlog instead of loading a newer snapshot;
-- undo button not greyed out (canUndo exists); a refused clear may read as "needs a connection" (decision 0012);
+- a refused clear may read as "needs a connection" (decision 0012); (undo greyed out: done in step 10);
 - broadcast has no server-checked sender: a member can pose as another member in the live preview only;
 - latency is measured when the data arrives, not when it is painted (one frame missing);
 - a permanent server error not on the refusal list blocks the outbox head forever (needs an attempt count and a
@@ -79,6 +91,15 @@ Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
 - a removed member may still receive live broadcasts until the channel re-checks (step 7);
 - the join-try lock is not proven by a mutation run (kept as a defense);
 - access1.mjs does not yet probe snapshots and invites over HTTP (pgTAP covers them);
+- step 10 Minors (sixth reviewer): no app test signs in (the synced app wiring is tested through BoardModel and
+  test_stack, and the demo path); text/photo inside a snapshot and moved after a clear not tested; PageViewScreen not
+  in RTL-1/A11Y-1; a failed history page open shows no message; photo errors do not say "wrong type" or "too big";
+  "no room of this kind" also shown for the total cap; a line under the finger when the board turns view-only stays
+  half-drawn at friends; history page models are not disposed; unsent lines of another board wait until it is opened
+  again (lost if I leave it); line style offline pick is overwritten by the server at the next online sign-in, and
+  carries over to the next person offline; the list's row label for screen readers leaves out "yours"; the photo path
+  check allows ".." (same host only); a narrow sign-out race inside attach; invite links do not open the app (Gate B);
+  the end-to-end test flake fix is shown by 3 runs only;
 - plus the Phase 3 list below.
 
 ----- Phase 3 record below -----
@@ -151,7 +172,7 @@ Open Critical / Major / Minor:
     focus and TalkBack activation on the code field;
   - if the app is killed between the account sign-in and the move, the guest session is not kept;
   - code guessing: no per-code attempt limit; add captcha or tighter limits before Gate C;
-  - export copies all data to the clipboard (large, readable by other apps): offer a file in Phase 4.
+  - export copies all data to the clipboard: fixed in Phase 4 step 10 (a file; Downloads on Windows, share sheet on phones).
 - Minor (Phase 1, still open): remove the S4 test-only channel methods before Phase 5; limit the S3 push URL
   to the storage host; revoke the Firebase service account key if not needed until Phase 5.
 - Notes: local Supabase stack for the main project is running (`supabase stop --workdir .` to stop).

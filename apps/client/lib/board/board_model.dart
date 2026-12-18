@@ -214,6 +214,7 @@ class BoardModel extends ChangeNotifier {
     _viewOnly = viewOnly;
     _session = session;
     session.engine.onChange = _onEngineChange;
+    session.engine.onRefused = _onRefused;
     session.onChange = _onLiveChange;
     notifyListeners();
     await session.start();
@@ -233,13 +234,14 @@ class BoardModel extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
     _session = null;
+    session.engine.onRefused = null;
     _retry?.cancel();
     _retry = null;
     _waiting = true;
     _viewOnly = false;
     _finished.clear();
     _extras.clear();
-    photoImages.clear();
+    _dropPhotos();
     _loadingPhotos.clear();
     _photos = null;
     _itemCache.clear();
@@ -262,7 +264,25 @@ class BoardModel extends ChangeNotifier {
       await session.resume();
     } on OfflineException {
       // still offline; the timer tries again
+    } on Object {
+      // Not a member any more, or the board is gone: the app checks the board and closes it.
+      onTrouble?.call();
     }
+  }
+
+  /// How many of my operations the server refused for good on this board (view-only board, or
+  /// not a member any more). The board page says so when this grows.
+  int refusedCount = 0;
+
+  /// Called when the board may have changed on the server (an operation refused, or a sync that
+  /// failed for another reason than the network), so the app checks the board again.
+  void Function()? onTrouble;
+
+  /// The server refused one of my operations for good: it is gone from the outbox (decision 0011).
+  void _onRefused(BoardOp op) {
+    refusedCount++;
+    notifyListeners();
+    onTrouble?.call();
   }
 
   /// Finished lines, oldest first. Read only: change them through the methods.
@@ -337,7 +357,8 @@ class BoardModel extends ChangeNotifier {
   /// do not land exactly on top of each other.
   double _nextExtraY(double height) {
     final step = (_extras.length % 5) * 0.16;
-    return (0.3 + step).clamp(0.0, boardHeight - height);
+    // A text taller than the board starts at the top (clamp needs a lower bound <= upper bound).
+    return (0.3 + step).clamp(0.0, math.max(0.0, boardHeight - height));
   }
 
   /// Puts a text on the board in my pen color. [size] is the letter height in board widths.
@@ -441,15 +462,53 @@ class BoardModel extends ChangeNotifier {
     return PhotoResult.done;
   }
 
-  /// Decodes [bytes] into [photoImages] under [path]; a broken file is left out (empty frame).
+  /// Photos with more pixels than this are not shown (an empty frame): any member can upload a
+  /// small file that claims a huge size and would use gigabytes on every device (reviewer M6).
+  static const int maxPhotoPixels = 40 * 1000 * 1000;
+
+  /// Painted photos are decoded at most this wide or tall; more is never visible on a board.
+  static const int photoDecodeSide = 1600;
+
+  /// Decodes [bytes] into [photoImages] under [path], at most [photoDecodeSide] on its long side;
+  /// a broken or too large file is left out (empty frame).
   Future<void> _decodePhoto(String path, Uint8List bytes) async {
     try {
-      final codec = await instantiateImageCodec(bytes);
+      final buffer = await ImmutableBuffer.fromUint8List(bytes);
+      final descriptor = await ImageDescriptor.encoded(buffer);
+      final w = descriptor.width, h = descriptor.height;
+      if (w <= 0 || h <= 0 || w * h > maxPhotoPixels) {
+        descriptor.dispose();
+        buffer.dispose();
+        return;
+      }
+      final wide = w >= h;
+      final codec = await descriptor.instantiateCodec(
+        targetWidth: wide ? math.min(w, photoDecodeSide) : null,
+        targetHeight: wide ? null : math.min(h, photoDecodeSide),
+      );
       final frame = await codec.getNextFrame();
+      codec.dispose();
+      descriptor.dispose();
+      buffer.dispose();
+      photoImages.remove(path)?.dispose();
       photoImages[path] = frame.image;
     } on Object {
       // not an image we can show
     }
+  }
+
+  /// Frees the decoded photos.
+  void _dropPhotos() {
+    for (final image in photoImages.values) {
+      image.dispose();
+    }
+    photoImages.clear();
+  }
+
+  @override
+  void dispose() {
+    _dropPhotos();
+    super.dispose();
   }
 
   /// Starts downloading photos that are on the board but not loaded yet.

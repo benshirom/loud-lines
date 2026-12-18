@@ -143,6 +143,12 @@ class DemoBoardDirectory implements BoardDirectory {
   }
 
   @override
+  Future<InviteCode> replaceInvite(String boardId, String oldCode) async {
+    await _trip('replaceInvite $boardId $oldCode');
+    return InviteCode(validCode, DateTime.now().add(const Duration(days: 7)));
+  }
+
+  @override
   Future<JoinResult> join(String code) async {
     await _trip('join $code');
     if (code != validCode) return const JoinResult(JoinStatus.badCode);

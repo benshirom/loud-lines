@@ -114,8 +114,8 @@ extension BoardStrings on Strings {
       ? 'זה לא נראה כמו קוד. בדקו שיש 8 אותיות וספרות.'
       : 'This does not look like a code. Check the 8 letters and numbers.';
   String get joinBadCode => _he
-      ? 'הקוד לא עובד. ייתכן שהוא שגוי, כבר נוצל או בן יותר מ-7 ימים. בקשו קוד חדש.'
-      : 'This code does not work. It may be wrong, used up or older than 7 days. Ask for a new one.';
+      ? 'הקוד לא עובד. ייתכן שהוא שגוי, שבוטל או שעברו יותר מ-7 ימים. בקשו קוד חדש.'
+      : 'This code does not work. It may be wrong, cancelled or older than 7 days. Ask for a new one.';
   String get joinBoardFull => _he ? 'הלוח הזה מלא.' : 'This board is full.';
   String get joinViewOnly => _he
       ? 'הלוח הזה כרגע לצפייה בלבד, אז אי אפשר להצטרף אליו.'
