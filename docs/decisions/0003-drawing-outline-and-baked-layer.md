@@ -15,7 +15,7 @@ Date: 2026-12-18. Status: accepted for the spike; confirm at Gate A.
 | Vector paths every frame | 43.6 to 44.1 | 23.5 to 24.1 ms | 0% | 762 to 767 |
 | Baked image | 118.7 to 118.9 | 0.93 to 1.07 ms | 100% | 13 to 15 |
 
-4 runs each. Baking one finished line took at most 0.68 ms. Evidence: `docs/evidence/phase-1/s1-android-*.json`.
+4 runs each. Baking one finished line took at most 0.68 ms in these runs (1.07 ms in later runs) of UI-thread time; the GPU work of `toImageSync` is not in that number, and is covered only by the overall frame numbers (max gap 16.65 ms). Evidence: `docs/evidence/phase-1/s1-android-*.json`.
 
 Windows (Ben's PC, window 1264 x 605 at pixel ratio 1.0, Flutter reports 50 Hz), 3 runs each:
 | Method | fps | p95 slower thread | Frames within 16.7 ms | Dropped refreshes in 10 s |
