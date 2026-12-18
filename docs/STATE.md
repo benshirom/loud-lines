@@ -1,3 +1,33 @@
+Phase: 1 (feasibility spike), started 2026-12-18 on branch phase-1/s1-drawing.
+
+Phase 1 so far:
+- Ben's phone connected: SM-S938B (S25 Ultra), adb serial R5CY52PQS0A, 120 Hz, pixel ratio 3.0.
+  The screen must stay on and unlocked during a run (Ben may turn on "Stay awake").
+- S1 spike code: apps/client/lib/spikes/s1_drawing/. Decision 0003 (perfect_freehand + baked image).
+  Fake finger draws 10 s per render mode on a 2,000-stroke page; prints S1RESULT JSON.
+- Eval script: evals/perf1_s1_android.ps1 [-Runs N] (terminal panel; profile APK; saves docs/evidence/phase-1/).
+- Windows eval: evals/perf1_s1_windows.ps1 [-Runs N] (writes the result through S1_OUT, app exits by itself).
+- S1 Android result (4 valid runs): vectorPaths FAILS PERF-1 (44 fps, 0% within 16.7 ms);
+  bakedImage PASSES PERF-1 (118.8 fps, 100% within 16.7 ms and 8.3 ms, 13-15 dropped refreshes per 10 s,
+  max gap 16.65 ms, baking a finished line <= 1.07 ms of UI-thread time; GPU part not counted).
+- Harness problems found and fixed on the way: docs/ATTEMPTS.md (5 rows, 2026-12-18).
+- S1 Windows result (3 valid runs, window 1264x605): vectorPaths FAILS (15 fps); bakedImage PASSES
+  (53-61 fps, 100% within 16.7 ms, 0 dropped, p95 <= 4.4 ms).
+- Ben drew with his finger on the phone: touch and look excellent. S Pen line too thick: width is simulated
+  from speed, real pen pressure ignored. Requirement for Phase 4 (decision 0003).
+- S1 rebuild cost (undo/erase redraws all ~2,030 strokes): phone gap 75-83 ms, Windows 104-120 ms.
+  Design consequence in decision 0003 (tiles or a recent layer, rebuild off the frame path, PERF-3 proposed).
+- S1 DONE: PERF-1 passes with the baked image on phone and Windows. Branch phase-1/s1-drawing, not pushed.
+
+S1 still open:
+- Nothing blocking. Windows full-screen and 4K not measured (check in S4).
+
+Next 3 steps:
+1. Push phase-1/s1-drawing and open a PR (spike code + evidence).
+2. S2 sync spike (Supabase realtime, Windows + phone) and S4 Windows pane spike.
+3. S3 widget on the phone, S5 iOS in CI, S6 guest upgrade.
+
+----- Phase 0 record below -----
 Phase: 0 (preparation)
 
 Done, with evidence links:
