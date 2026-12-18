@@ -108,9 +108,9 @@ export async function makeAccount(label, name) {
   return { email, id: session.user.id, token: session.access_token };
 }
 
-/** Writes an eval summary to docs/evidence/phase-3 and prints its last line. */
-export function writeEvidence(name, summary) {
-  const out = join(REPO, 'docs', 'evidence', 'phase-3');
+/** Writes an eval summary to docs/evidence/<phase> (phase-3 unless given) and returns the file path. */
+export function writeEvidence(name, summary, phase = 'phase-3') {
+  const out = join(REPO, 'docs', 'evidence', phase);
   mkdirSync(out, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const file = join(out, `${name}-${stamp}.json`);

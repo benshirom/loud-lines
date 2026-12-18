@@ -109,6 +109,8 @@ jobs:
         run: node evals/access1.mjs
       - name: PLAN-1
         run: node evals/plan1.mjs
+      - name: BOARD-1 (joins, clears and join tries at once; resent operation)
+        run: node evals/board1.mjs
       - name: GUEST-1
         run: node evals/guest1.mjs --runs 2
       - name: GUEST-2

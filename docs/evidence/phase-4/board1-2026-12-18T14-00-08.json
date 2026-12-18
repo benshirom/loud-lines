@@ -1,0 +1,46 @@
+{
+  "eval": "BOARD-1",
+  "pass": true,
+  "failed": [],
+  "checks": {
+    "join_statuses": [
+      "board_full",
+      "board_full",
+      "board_full",
+      "board_full",
+      "joined",
+      "board_full"
+    ],
+    "6 joins at once: exactly 1 joined": true,
+    "6 joins at once: the other 5 hear board_full": true,
+    "couple board ends with exactly 2 members": true,
+    "try_statuses": [
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "bad_code",
+      "too_many_tries",
+      "too_many_tries",
+      "too_many_tries",
+      "too_many_tries",
+      "too_many_tries",
+      "too_many_tries"
+    ],
+    "15 tries at once (1 used before): 6 refused as too_many_tries": true,
+    "after the burst the good code is still refused": true,
+    "10 clears at once: all succeed": true,
+    "10 clears at once: one new page": true,
+    "board has 2 pages, 1 live": true,
+    "resend_statuses": [
+      201,
+      409
+    ],
+    "a resent operation is refused as a duplicate (409)": true,
+    "a resent operation is stored once": true
+  }
+}

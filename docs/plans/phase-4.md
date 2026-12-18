@@ -1,0 +1,29 @@
+# Phase 4 plan: the live board
+
+Written 2026-12-18 at the start of Phase 4 (docs/PLAN.md section 11). Branch `phase-4/live-board`.
+Exit: SYNC-1, SYNC-2, SYNC-3, UNDO-1, CLEAR-1, COST-1, COST-2, PERF-1, PERF-2, PERF-3, PLAN-2.
+Design: decision 0011 (operations, undo, clear, snapshots, view-only, invites). Who does what: PLAN.md section 7A.
+Phase 4 is several sessions; each session ends with STATE.md and this table updated.
+
+| # | Step | Who | Check | Status |
+|---|---|---|---|---|
+| 1 | Plan and decision 0011 | Lead | - | done |
+| 2 | Migration: invites and join limit, leave and remove, undo-author trigger, `clear_page`, `page_snapshots` and `save_snapshot`, view-only boards (PLAN-2, incl. boards from a GUEST-2 move), `profiles.line_style`; per-page `page_seq` | Lead | `supabase db reset` | done (migration 20261218110000) |
+| 3 | pgTAP for step 2; evals UNDO-1 (server half), CLEAR-1 (server half), PLAN-2; mutation runs; ACCESS-1 also covers snapshots and invites | Lead | `supabase test db`, `node evals/*.mjs` | done: 64 new db tests (129 total), BOARD-1 (joins, clears, tries and inserts at once), mutation runs; ACCESS-1 for snapshots and invites is in pgTAP, not yet in access1.mjs |
+| 4 | Board engine in Dart, no Flutter: operations, reducer (visible set), pending operations on top, undo of own actions only | Lead | unit tests; UNDO-1 (client half) | |
+| 5 | SYNC-2 simulation: 10 fake clients, random actions, drops, reconnects, a fake server with seq; 100 runs of 100 actions | Lead (writes), runner (runs) | `flutter test test/sync2_test.dart` | |
+| 6 | Sync service: outbox files, insert with retry, catch-up after seq, realtime feed of new operations, clear and page switch | Lead | SYNC-3 against the local stack (kill and reopen) | |
+| 7 | Live transport on the private channel: presence, batches of 200 ms, one batch may carry the end of one line and the start of the next | Lead | COST-1, COST-2, SYNC-1 (two clients) | |
+| 8 | Rendering: tiles of the baked layer, rebuild only touched tiles off the frame path; real pen pressure and thinner pen base width | Lead | PERF-1, PERF-3 on Ben's phone | |
+| 9 | Snapshots: write after 500 operations, open from snapshot plus newer operations | Lead | test: open equals full replay; PERF-2 | |
+| 10 | Screens: board list with plan limits and view-only state, invite (code, link, share), join, members (leave, remove), history pages, text and photo panels, line style saved | builder (packets), Lead reviews | widget tests, RTL-1, A11Y-1 | |
+| 11 | Remove the fake friend, demo menu items and line lab from the real app path (keep them for screenshots only) | Lead | widget tests | |
+| 12 | Hosted project: migrations after merge; Realtime "allow public access" off; ACCESS-1 public-join check | Lead | `migration list`, probe | |
+| 13 | Close: reviewer, EVAL_REPORT, learning note, STATE.md, PR | reviewer, Lead | 0 Critical / 0 Major open | |
+
+Needs Ben:
+- Ben's phone by USB for PERF-1, PERF-2, PERF-3 and the S Pen check (step 8).
+- A second person or device for a real two-person check of SYNC-1 (the emulator can stand in for the eval).
+
+Phase 3 Minors carried here: public channels off (step 12), export as a file instead of the clipboard (step 10),
+file clean-up job for deleted boards (step 2 or a later Edge Function), welcome and account screens in RTL-1/A11Y-1.

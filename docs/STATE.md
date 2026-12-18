@@ -1,3 +1,49 @@
+Phase: 4 (live board), in progress on branch phase-4/live-board (not pushed, no PR yet). Plan: docs/plans/phase-4.md.
+Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq).
+
+## Start here (next session)
+- Read this file, docs/ATTEMPTS.md (last 7 rows are Phase 4), docs/plans/phase-4.md, decision 0011,
+  and 0003 (tiles), 0004 (live transport), 0009 (line style).
+- Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
+- Next is step 4 of the phase plan: the board engine in Dart (operations, a reducer whose visible set depends
+  only on the set of operations, pending operations on top, undo of own actions only), then step 5 (SYNC-2
+  simulation with a fake server that numbers page_seq like the real one).
+- Server rules to build against (all in supabase/migrations/20261218110000_live_board.sql):
+  - insert into operations (id, board_id, page_id, kind, payload); kinds stroke, erase, text, photo, undo.
+    The server gives page_seq (1, 2, 3 per page, no gaps); a resent id gets 409; a closed page gives page_closed.
+  - undo must target the author's own non-undo operation on the same page (undo_not_own).
+  - clear_page(board, page) returns the live page (two clears at once make one new page).
+  - save_snapshot(page, upto page_seq, items list); join_board(code) returns {status, board_id};
+    create_invite, revoke_invite, leave_board, remove_member, can_write_board; profiles.line_style.
+- Local stack: `C:\dev\tools\supabase\supabase.exe start --workdir .`; `db reset`; `test db` (129 tests).
+  Evals: access1, plan1, board1 (new), guest1/guest2 `--runs 2`. Keep runs small (sign-in limit).
+- Hosted project: the new migration is NOT pushed. Push only after the Phase 4 merge. Before that, check that
+  the hosted operations table is empty (the migration numbers existing rows; Gate D if real user data exists).
+
+Done this session (2026-12-18), with evidence:
+- docs/plans/phase-4.md and decision 0011.
+- Migration 20261218110000_live_board.sql: view-only boards (PLAN-2, also boards from a GUEST-2 move), undo rule,
+  clear_page, page_snapshots/save_snapshot, invites with a join limit (10 tries per 10 minutes), leave/remove,
+  line style, per-page page_seq under the page row lock.
+- supabase/tests/database/phase4_live_board.test.sql: 64 tests; all 129 pass. Mutation runs caught every weakened
+  rule except the join-limit lock (15 tries at once did not overlap locally; lock kept as a defense).
+- evals/board1.mjs (in CI): 6 joins at once -> 1 joins; 15 tries -> limit holds; 10 clears -> one new page;
+  resent operation -> 409; 30 inserts at once -> page_seq 1..31; 20 inserts racing a clear -> stored or
+  page_closed, no deadlock. 3/3 runs pass (docs/evidence/phase-4/).
+- Found and fixed: catch-up by global seq could miss operations (page_seq), and a deadlock between clear and
+  inserts (BOARD-1 failed with 500; fixed with "for no key update"). ACCESS-1 and PLAN-1 re-run: pass.
+
+Not verified (open): CI run of the new database job (not pushed yet). Everything from the Phase 3 list below.
+
+Next 3 steps:
+1. Board engine + SYNC-2 simulation (phase plan steps 4 and 5).
+2. Sync service with outbox files and catch-up by page_seq; SYNC-3 against the local stack (step 6).
+3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
+
+Open Critical / Major / Minor: Critical 0, Major 0. Minors: the Phase 3 list below; plus access1.mjs does not yet
+probe snapshots and invites over HTTP (pgTAP covers them).
+
+----- Phase 3 record below -----
 Phase: 3 (foundation), merged (PR #13, squash ee35b24; state PR #14). Plan: docs/plans/phase-3.md.
 Open before Phase 3 is fully closed: Google sign-in verification (Ben's OAuth clients). Phase 4 can start.
 
