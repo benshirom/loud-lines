@@ -1,0 +1,2 @@
+windows: S2RESULT {"platform":"windows","channel":"s2-18720ddad6","alone":{"strokes":12,"batchesSent":0,"batchesSuppressed":61,"passesCost1":true},"together":{"seconds":60,"strokes":69,"batchesSent":362,"acksReceived":362,"lostOrLate":0,"rttP50Ms":151.23,"rttP95Ms":187.87,"rttMaxMs":229.71,"passesSync1":true,"pointsPerBatch":8.31,"bytesPerBatch":168.64,"batchesPerMinute":362.0,"presenceEventsReceived":0}}
+phone: S2WATCH {"platform":"android","channel":"s2-18720ddad6","batchesReceived":362,"acksSent":362,"remoteStrokesShown":69,"presenceEventsReceived":6}
