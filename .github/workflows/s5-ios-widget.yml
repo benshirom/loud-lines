@@ -1,0 +1,95 @@
+# Spike S5: builds the iOS app with its widget extension, runs it in the simulator,
+# and keeps screenshots and the widget registration as evidence (docs/PLAN.md section 10).
+# Security: pull_request (never pull_request_target) and no secrets. Actions are pinned by SHA.
+
+name: s5-ios-widget
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/client/ios/**"
+      - ".github/workflows/s5-ios-widget.yml"
+      - ".github/scripts/add_ios_widget_target.rb"
+      - ".github/scripts/add_ios_widget_uitest.rb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s5-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.3"
+  FLUTTER_COMMIT: "493b58a7f990b9f69491a0116208c713946ece77"
+  APP_DIR: apps/client
+
+jobs:
+  ios-widget:
+    name: ios app + widget in simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: .github/scripts/install-flutter.sh
+      - name: Add the widget target (once; keeps the result as an artifact)
+        run: |
+          gem install xcodeproj -v 1.28.1 --user-install --no-document
+          ruby .github/scripts/add_ios_widget_target.rb apps/client/ios
+          mkdir -p evidence
+          cp apps/client/ios/Runner.xcodeproj/project.pbxproj evidence/project.pbxproj
+      - name: Build for the simulator
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build ios --simulator --debug
+      - name: Check the extension is inside the app
+        run: |
+          appex="$APP_DIR/build/ios/iphonesimulator/Runner.app/PlugIns/BoardWidget.appex"
+          ls -la "$appex" | tee evidence/appex.txt
+          plutil -p "$appex/Info.plist" | tee -a evidence/appex.txt
+      - name: Run in the simulator and take screenshots
+        run: |
+          device=$(xcrun simctl list devices available --json | ruby -rjson -e '
+            d = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS") }
+            phones = d.values.flatten.select { |x| x["name"].start_with?("iPhone") }
+            puts phones.last["udid"]')
+          echo "device: $device"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$APP_DIR/build/ios/iphonesimulator/Runner.app"
+          xcrun simctl launch "$device" com.benshirom.loudlines
+          sleep 15
+          xcrun simctl io "$device" screenshot evidence/s5-ios-app.png
+          # Is the widget extension registered with the system?
+          xcrun simctl spawn "$device" pluginkit -m -A -v -p com.apple.widgetkit-extension \
+            | tee evidence/widget-registration.txt
+          grep -q "com.benshirom.loudlines.BoardWidget" evidence/widget-registration.txt
+          xcrun simctl list devices | grep "$device" | tee evidence/device.txt
+          echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
+      - name: Add the widget to the home screen (UI test) and take a screenshot
+        run: |
+          ruby .github/scripts/add_ios_widget_uitest.rb apps/client/ios
+          cp apps/client/ios/Runner.xcodeproj/project.pbxproj evidence/project-with-uitest.pbxproj
+          cd apps/client/ios
+          set -o pipefail
+          xcodebuild test -workspace Runner.xcworkspace -scheme WidgetUITests \
+            -destination "id=$SIM_DEVICE" -resultBundlePath "$GITHUB_WORKSPACE/evidence/uitest.xcresult" \
+            | tail -60 | tee "$GITHUB_WORKSPACE/evidence/uitest-log.txt"
+      - name: Screenshot of the home screen and the UI test steps
+        if: always()
+        run: |
+          xcrun simctl io "$SIM_DEVICE" screenshot evidence/s5-ios-widget.png || true
+          if [ -d evidence/uitest.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/uitest.xcresult \
+              --output-path evidence/uitest-shots || true
+            rm -rf evidence/uitest.xcresult
+          fi
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: s5-evidence
+          path: evidence/
