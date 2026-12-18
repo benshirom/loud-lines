@@ -208,6 +208,8 @@ select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select throws_ok($$ select public.cleanup_abandoned_guests(30) $$, '42501', null, 'users cannot run the clean-up');
 select pg_temp.act_as_owner();
 select is(public.cleanup_abandoned_guests(30), 1, 'one old empty guest is removed');
+select is((select schedule from cron.job where jobname = 'cleanup-abandoned-guests'), '17 3 * * *',
+  'the clean-up runs every night');
 
 -------------------------------------------------------------------------------
 -- No server function is open to anon except reading flags.

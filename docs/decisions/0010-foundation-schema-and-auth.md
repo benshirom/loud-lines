@@ -47,7 +47,7 @@ PLAN-2 in Phase 4 makes the extra boards view-only.
 
 ## Abandoned guests
 `cleanup_abandoned_guests(30)` (server only) deletes guests with no board membership, not seen for 30 days.
-Not scheduled yet; schedule it with pg_cron when the hosted project gets the migrations.
+Scheduled nightly at 03:17 UTC with pg_cron (migration 20261218100400).
 
 ## Auth settings (local config and hosted project)
 Anonymous sign-ins on (30 per hour per IP), "confirm email" on, codes 6 digits and 10 minutes (`otp_expiry` 600),

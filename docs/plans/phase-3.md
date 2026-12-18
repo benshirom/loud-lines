@@ -26,4 +26,4 @@ Known limits carried to later phases:
 - PLAN-2 (Phase 4): a GUEST-2 move or a downgrade can leave a user with more boards than the plan allows.
   Nothing is deleted; Phase 4 makes the extra boards view-only.
 - Files of a deleted board stay in storage until the Phase 4 clean-up job (the database cannot delete them).
-- Abandoned-guest clean-up exists as a server function; it is not scheduled yet (needs pg_cron on hosted).
+- Abandoned-guest clean-up runs nightly (pg_cron); first real run happens on the hosted project.
