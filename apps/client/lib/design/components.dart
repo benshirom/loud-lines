@@ -405,3 +405,110 @@ class SignPanel extends StatelessWidget {
     );
   }
 }
+
+/// A text field in a painted black frame, with its label above it.
+/// Plain EditableText inside, so there is no Material look. Emails and codes
+/// pass [forceLeftToRight], because they read left to right in Hebrew too.
+class SignField extends StatefulWidget {
+  const SignField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.keyboardType = TextInputType.text,
+    this.forceLeftToRight = false,
+    this.autofocus = false,
+    this.maxLength,
+    this.onSubmitted,
+    this.autofillHints,
+  });
+
+  /// Shown above the field and read by screen readers.
+  final String label;
+  final TextEditingController controller;
+  final TextInputType keyboardType;
+  final bool forceLeftToRight;
+  final bool autofocus;
+
+  /// Longest text allowed (for example 40 for a name, 6 for a code).
+  final int? maxLength;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+
+  @override
+  State<SignField> createState() => _SignFieldState();
+}
+
+/// Owns the focus node and repaints the frame when focus changes.
+class _SignFieldState extends State<SignField> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Builds the label, then the framed field. A focused field gets a thicker frame.
+  @override
+  Widget build(BuildContext context) {
+    final focused = _focus.hasFocus;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ExcludeSemantics(child: Text(widget.label, style: TextStyles.label)),
+        const SizedBox(height: Space.xs),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _focus.requestFocus,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Sizes.touch),
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.m,
+              vertical: Space.s,
+            ),
+            decoration: BoxDecoration(
+              color: Ink.paper,
+              border: Border.all(
+                color: Ink.black,
+                width: focused ? Sizes.border + 1 : Sizes.border,
+              ),
+            ),
+            child: Semantics(
+              label: widget.label,
+              textField: true,
+              child: EditableText(
+                controller: widget.controller,
+                focusNode: _focus,
+                autofocus: widget.autofocus,
+                style: TextStyles.body.copyWith(fontSize: 18),
+                cursorColor: Ink.black,
+                backgroundCursorColor: Ink.black,
+                selectionColor: Ink.blue.withValues(alpha: 0.3),
+                keyboardType: widget.keyboardType,
+                textDirection: widget.forceLeftToRight
+                    ? TextDirection.ltr
+                    : null,
+                autocorrect: false,
+                enableSuggestions: !widget.forceLeftToRight,
+                autofillHints: widget.autofillHints,
+                inputFormatters: <TextInputFormatter>[
+                  if (widget.maxLength != null)
+                    LengthLimitingTextInputFormatter(widget.maxLength),
+                ],
+                onSubmitted: widget.onSubmitted,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
