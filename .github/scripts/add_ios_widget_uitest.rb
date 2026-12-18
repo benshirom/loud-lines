@@ -19,7 +19,12 @@ unless test
   test.build_configurations.each do |config|
     settings = config.build_settings
     settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.benshirom.loudlines.WidgetUITests'
+    # Without a product name Xcode builds '-Runner.app/PlugIns/.xctest' and fails (ATTEMPTS.md).
+    settings['PRODUCT_NAME'] = '$(TARGET_NAME)'
     settings['TEST_TARGET_NAME'] = 'Runner'
+    # UI tests run in their own runner app, so no host app or bundle loader.
+    settings.delete('TEST_HOST')
+    settings.delete('BUNDLE_LOADER')
     settings['SWIFT_VERSION'] = '5.0'
     settings['GENERATE_INFOPLIST_FILE'] = 'YES'
     settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
