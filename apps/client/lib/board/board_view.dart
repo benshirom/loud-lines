@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import '../design/components.dart';
 import '../design/tokens.dart';
 import '../l10n/strings.dart';
+import '../l10n/strings_people.dart';
 import '../line/ink_stroke.dart';
 import 'board_extra.dart';
 import 'board_model.dart';
@@ -149,6 +150,15 @@ class _BoardViewState extends State<BoardView>
     );
   }
 
+  /// Who is drawing: the demo friend's name, or in synced mode the real person's name from the
+  /// members list ("someone" until it is known).
+  String _drawingName(Strings strings) {
+    final model = widget.model;
+    if (!model.synced) return strings.friendName;
+    final id = model.drawingFriendId;
+    return (id == null ? null : model.nameOf(id)) ?? strings.someone;
+  }
+
   /// The "Omer is drawing" tag beside the friend's pen. Near the end edge it
   /// flips to the other side of the pen, and it never grows past the board.
   /// Screen readers hear it as a live region.
@@ -156,16 +166,17 @@ class _BoardViewState extends State<BoardView>
     if (!widget.model.friendIsDrawing) return const <Widget>[];
     final boardTip = widget.model.friendTip;
     if (boardTip == null) return const <Widget>[];
+    final name = _drawingName(strings);
     final tip = _frame.toWidget(boardTip);
     const gap = 14.0;
     final top = math.max(0.0, math.min(tip.dy + gap, size.height - 40));
     final onLeft = tip.dx > size.width / 2;
     final tag = Semantics(
       liveRegion: true,
-      label: strings.isDrawing(strings.friendName),
+      label: strings.isDrawing(name),
       child: ExcludeSemantics(
         child: SignTag(
-          text: strings.isDrawing(strings.friendName),
+          text: strings.isDrawing(name),
           background: Ink.blue,
           foreground: Ink.white,
         ),

@@ -47,10 +47,17 @@ Date: 2026-12-18. Status: accepted. Builds on 0011 (server rules) and 0012 (boar
 - The live session catches up once more right after joining the channel, so an operation stored between the first
   catch-up and the join is not missed (it made the end-to-end test flaky).
 
+## Step 11: no demo parts in the real app (2026-12-18)
+- Signed in to a server, the board menu has no line lab and no demo friend items ("Omer draws again", "Empty board");
+  they stay in the demo (no server) for screenshots and widget tests (`BoardScreen.onLineLab` null hides them).
+- The "is drawing" tag and the people dots use real names from the members list (`BoardModel.setNames`, read in
+  the board check). A person here whose name is not known yet shows as "someone" and makes the app check once.
+- The demo friend never plays on a synced board (it already did not; the model starts without it).
+
 ## New dependencies
 - `share_plus` (Flutter Community, BSD-3): the system share sheet for invite links and the export file.
 - `image_picker` (Flutter team, Apache-2.0): camera and photo library on phones, file picker on Windows.
 
 ## Not done here
-Removing the demo path from the real app (step 11). Opening invite links from other apps (Gate B domain). Moving a
+Opening invite links from other apps (Gate B domain). Moving a
 text or photo. A photo added offline (needs a queue of files; later).

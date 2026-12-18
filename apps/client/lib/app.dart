@@ -298,6 +298,19 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       ..viewOnly = !mine.writable
       ..boardTitle = mine.name;
     setState(() => _boardName = mine.name);
+    // Names for the "is drawing" tag and the people dots (step 11: real names, not the demo friend).
+    if (widget.accounts != null) {
+      try {
+        final people = await directory.members(boardId);
+        if (_boardId == boardId && _board.synced) {
+          _board.setNames(<String, String>{
+            for (final p in people) p.userId: p.name,
+          });
+        }
+      } on Object {
+        // offline: names come with the next check
+      }
+    }
     return _BoardCheck.mine;
   }
 
@@ -572,7 +585,8 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     return BoardScreen(
       model: _board,
       onInvite: _openInvite,
-      onLineLab: _openLineLab,
+      // The line lab and the demo friend's items exist only in the demo (step 11).
+      onLineLab: accounts == null ? _openLineLab : null,
       onAccount: accounts == null ? null : _openAccount,
       onBoards: directory == null ? null : _openBoardList,
       onMembers: hasBoard ? _openMembers : null,

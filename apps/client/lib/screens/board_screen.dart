@@ -15,6 +15,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../l10n/strings.dart';
 import '../l10n/strings_board_menu.dart';
+import '../l10n/strings_people.dart';
 import '../line/line_style.dart';
 import '../platform/photo_picker.dart';
 import 'photo_panel.dart';
@@ -26,8 +27,8 @@ class BoardScreen extends StatefulWidget {
     super.key,
     required this.model,
     required this.onInvite,
-    required this.onLineLab,
     required this.onSwitchLanguage,
+    this.onLineLab,
     this.onAccount,
     this.onBoards,
     this.onMembers,
@@ -37,7 +38,10 @@ class BoardScreen extends StatefulWidget {
 
   final BoardModel model;
   final VoidCallback onInvite;
-  final VoidCallback onLineLab;
+
+  /// Opens the line lab; null in the real app (it is a Phase 2 tool, kept for screenshots only).
+  /// Null also hides the demo friend's menu items.
+  final VoidCallback? onLineLab;
   final VoidCallback onSwitchLanguage;
 
   /// Opens the account page; null in the demo without a server (no menu item then).
@@ -307,14 +311,20 @@ class _BoardScreenState extends State<BoardScreen> {
             if (c.maxWidth >= 260)
               ListenableBuilder(
                 listenable: widget.model,
-                builder: (context, _) => PresenceDots(
-                  label: strings.peopleHere(widget.model.friendIsHere),
-                  colors: <Color>[
-                    BoardModel.me.style.color,
-                    if (widget.model.friendIsHere)
-                      BoardModel.friend.style.color,
-                  ],
-                ),
+                builder: (context, _) {
+                  final others = widget.model.othersHere;
+                  return PresenceDots(
+                    label: strings.peopleOnBoard(<String>[
+                      for (final id in others) _personName(strings, id),
+                    ]),
+                    colors: <Color>[
+                      BoardModel.me.style.color,
+                      // One dot per other person, at most three, so the header keeps its room.
+                      for (final _ in others.take(3))
+                        BoardModel.friend.style.color,
+                    ],
+                  );
+                },
               ),
             const SizedBox(width: Space.s),
             SignTab(
@@ -433,11 +443,13 @@ class _BoardScreenState extends State<BoardScreen> {
         (strings.menuHistory, onHistory),
       if (widget.onAccount case final onAccount?)
         (strings.menuAccount, onAccount),
-      (strings.menuLineLab, widget.onLineLab),
+      if (widget.onLineLab case final onLineLab?)
+        (strings.menuLineLab, onLineLab),
       if (widget.model.synced) ...<(String, VoidCallback)>[
         // Clearing a view-only board is refused by the server, so it is not offered.
         if (canAdd) (strings.menuClearBoard, () => _clearBoard(strings)),
-      ] else ...<(String, VoidCallback)>[
+      ] else if (widget.onLineLab != null) ...<(String, VoidCallback)>[
+        // The demo friend's items: only in the demo (no server), never in the real app.
         (strings.menuReplayFake, widget.model.replayFriend),
         (strings.menuClearFake, widget.model.clear),
       ],
@@ -479,6 +491,12 @@ class _BoardScreenState extends State<BoardScreen> {
         ),
       ),
     );
+  }
+
+  /// A person's name for the header: the demo friend, a name from the members list, or "someone".
+  String _personName(Strings strings, String id) {
+    if (!widget.model.synced) return strings.friendName;
+    return widget.model.nameOf(id) ?? strings.someone;
   }
 
   /// The style's name in the app language.

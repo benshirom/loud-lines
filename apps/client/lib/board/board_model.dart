@@ -247,6 +247,8 @@ class BoardModel extends ChangeNotifier {
     _itemCache.clear();
     _friendsLive = <InkStroke>[];
     _liveCache.clear();
+    _names = const <String, String>{};
+    _askedNames.clear();
     _pieceOrigin.clear();
     _gestureRemoved.clear();
     _erasing = null;
@@ -274,8 +276,9 @@ class BoardModel extends ChangeNotifier {
   /// not a member any more). The board page says so when this grows.
   int refusedCount = 0;
 
-  /// Called when the board may have changed on the server (an operation refused, or a sync that
-  /// failed for another reason than the network), so the app checks the board again.
+  /// Called when the board may have changed on the server (an operation refused, a sync that failed
+  /// for another reason than the network, or a person here whose name is unknown), so the app checks
+  /// the board and its members again.
   void Function()? onTrouble;
 
   /// The server refused one of my operations for good: it is gone from the outbox (decision 0011).
@@ -303,6 +306,36 @@ class BoardModel extends ChangeNotifier {
   bool get friendIsHere => switch (_session) {
     final session? => session.link.othersHere,
     null => friendIsDrawing || _finished.any((s) => s.author == friend.id),
+  };
+
+  /// Names of the people on this board by user id (synced mode), set by the app from the members
+  /// list. A person not in it yet shows as "someone" until the next check.
+  Map<String, String> _names = const <String, String>{};
+  final Set<String> _askedNames = <String>{};
+
+  /// Sets the names of the people on this board.
+  void setNames(Map<String, String> names) {
+    _names = Map<String, String>.unmodifiable(names);
+    notifyListeners();
+  }
+
+  /// The name of [userId], or null when unknown (the screen then says "someone").
+  String? nameOf(String userId) {
+    final name = _names[userId];
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  /// The user id of the friend drawing now (synced: the newest live line), the demo friend's id,
+  /// or null.
+  String? get drawingFriendId {
+    if (!synced) return friendIsDrawing ? friend.id : null;
+    return _friendsLive.isEmpty ? null : _friendsLive.last.author;
+  }
+
+  /// User ids of the other people here now (synced), or the demo friend when it is here.
+  List<String> get othersHere => switch (_session) {
+    final session? => session.link.peopleHere.toList()..sort(),
+    null => friendIsHere ? <String>[friend.id] : const <String>[],
   };
 
   /// Where the friend's pen is or last was, in board widths; null if nowhere.
@@ -870,6 +903,12 @@ class BoardModel extends ChangeNotifier {
     }
     _liveCache.removeWhere((key, _) => !seen.contains(key));
     _friendsLive = next;
+    // Someone here whose name we do not know yet (joined after the last check): ask once.
+    final unknown = <String>{
+      ...session.link.peopleHere,
+      for (final line in next) line.author,
+    }.where((id) => !_names.containsKey(id) && _askedNames.add(id));
+    if (unknown.isNotEmpty) onTrouble?.call();
     if (wasDrawing && next.isEmpty) {
       tagHoldMs = Motion.drawingTagHold.inMilliseconds;
     }

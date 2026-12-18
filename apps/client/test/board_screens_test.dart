@@ -16,11 +16,17 @@ import 'package:loudlines/board/board_view.dart';
 import 'package:loudlines/l10n/strings.dart';
 import 'package:loudlines/platform/photo_picker.dart';
 import 'package:loudlines/screens/board_list_screen.dart';
+import 'package:loudlines/screens/board_screen.dart';
 import 'package:loudlines/screens/page_view_screen.dart';
 import 'package:loudlines/sync/board_directory.dart';
 import 'package:loudlines/sync/board_op.dart';
 import 'package:loudlines/sync/demo_board_directory.dart';
+import 'package:loudlines/sync/live_session.dart';
 import 'package:loudlines/sync/page_state.dart';
+import 'package:loudlines/sync/sync_engine.dart';
+
+import 'support/fake_live_link.dart';
+import 'support/fake_op_server.dart';
 
 /// A 1x1 PNG photo.
 final List<int> _png = base64Decode(
@@ -327,7 +333,98 @@ void main() {
     expect(find.byType(BoardView), findsNothing);
     expect(find.text('No boards yet'), findsOneWidget);
   });
+
+  group('step 11: the real app path has no demo parts', () {
+    /// The board page as the real app builds it: no line lab, a synced-style model.
+    Future<void> pumpRealBoard(WidgetTester tester, BoardModel model) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => StringsScope(
+            strings: Strings.en,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: BoardScreen(
+                model: model,
+                onInvite: () {},
+                onSwitchLanguage: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// A synced board on a fake server with a fake channel where 'bo' is here.
+    Future<(BoardModel, FakeLiveLink)> syncedBoard() async {
+      final server = FakeServer('board');
+      final link = FakeLiveLink();
+      final session = LiveSession(
+        engine: SyncEngine(
+          boardId: server.boardId,
+          me: 'ada',
+          server: FakeLink(server),
+          store: MemoryOutbox(),
+        ),
+        link: link,
+      );
+      final model = BoardModel(withFakeFriend: false);
+      await model.attach(session, title: 'Ours');
+      return (model, link);
+    }
+
+    testWidgets('no line lab and no demo friend items in the menu', (
+      tester,
+    ) async {
+      await pumpRealBoard(
+        tester,
+        BoardModel(withFakeFriend: false, waitForBoard: true),
+      );
+      await tester.tap(find.bySemanticsLabel('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Line lab'), findsNothing);
+      expect(find.text('Omer draws again'), findsNothing);
+      expect(find.text('Empty board'), findsNothing);
+      expect(find.text('Invite to the board'), findsOneWidget);
+    });
+
+    testWidgets('the people dots name the real person, not the demo friend', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final (model, _) = await tester.runAsync(syncedBoard) ?? (null, null);
+      await pumpRealBoard(tester, model!);
+      expect(_labelled('On the board: you and Someone'), findsOneWidget);
+      model.setNames(const <String, String>{'ada': 'Ada', 'bo': 'Dana'});
+      await tester.pumpAndSettle();
+      expect(_labelled('On the board: you and Dana'), findsOneWidget);
+      expect(find.textContaining('Omer'), findsNothing);
+      await tester.runAsync(model.detach);
+      handle.dispose();
+    });
+
+    test('a person here with no known name asks the app once', () async {
+      final (model, link) = await syncedBoard();
+      var asked = 0;
+      model.onTrouble = () => asked++;
+      link.people.add(<String>{'bo'});
+      await Future<void>.delayed(Duration.zero);
+      link.people.add(<String>{'bo'});
+      await Future<void>.delayed(Duration.zero);
+      expect(asked, 1);
+      await model.detach();
+    });
+  });
 }
+
+/// Finds the Semantics widget that gives [label] (the people dots merge into a larger node).
+Finder _labelled(String label) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == label,
+);
 
 /// True when the PNG [bytes] hold a chunk of [type].
 bool _hasChunk(Uint8List bytes, String type) {

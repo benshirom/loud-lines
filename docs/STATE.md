@@ -5,9 +5,10 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decisions 0011, 0012, 0013,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
-- Next: step 11 (remove the fake friend, demo menu items and line lab from the real app path), or step 8 (tiles, real
-  pen pressure; needs Ben's phone by USB) and PERF-2. Step 12 (hosted migrations, now two: 20261218110000 and
-  20261218120000) only after the merge. Steps 6, 7, 9 and 10 are done (9 without PERF-2 on the phone).
+- Next: step 8 (tiles, real pen pressure; needs Ben's phone by USB) and PERF-2, and checking the new screens on the
+  phone (share sheet, camera, photo). Ben will connect the phone later. Step 11 is done (decision 0013 "Step 11":
+  no line lab or demo friend items in the real app; real names in the drawing tag and people dots; app tests 526). Step 12 (hosted migrations, now two: 20261218110000 and
+  20261218120000) only after the merge. Steps 6, 7, 9, 10 and 11 are done (9 without PERF-2 on the phone).
 - Done step 10 (screens, decision 0013, 2026-12-18): board list with plan limits and view-only state (replaces "last
   joined or new"; the remembered board still opens offline per user); invite with a real code (current_invite reuses my
   open code; New code revokes), link and share sheet; join by code or link; members with leave and remove; earlier pages

@@ -30,6 +30,15 @@ extension BoardMenuStrings on Strings {
       ? 'אי אפשר להוסיף טקסט ללוח הזה עכשיו'
       : 'Text cannot be added to this board right now';
 
+  /// Screen reader text for the people dots: who else is on the board now.
+  String peopleOnBoard(List<String> names) {
+    if (names.isEmpty) {
+      return _he ? 'על הלוח: רק אני' : 'On the board: only you';
+    }
+    final list = names.join(', ');
+    return _he ? 'על הלוח: אני ו$list' : 'On the board: you and $list';
+  }
+
   String pageViewTitle(int number) => _he ? 'דף $number' : 'Page $number';
   String get pageViewNote => _he
       ? 'דף קודם: אפשר להסתכל, אי אפשר לשנות'
