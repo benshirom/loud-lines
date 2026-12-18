@@ -1,0 +1,309 @@
+{
+  "eval": "SYNC-3",
+  "pass": false,
+  "runs": 1,
+  "failed": [
+    "run 1: offline: nothing reached the server before the kill",
+    "run 1: offline: the erase and the undo arrived once each",
+    "run 1: offline: outbox empty after reopen",
+    "run 1: offline: reopened device shows what the server holds",
+    "run 1: offline: 5 lines visible (undo brought the erased one back)",
+    "run 1: lost answers: lines were stored but still in the outbox at the kill",
+    "run 1: lost answers: outbox empty after reopen",
+    "run 1: lost answers: reopened device shows what the server holds",
+    "run 1: cleared meanwhile: reopened device shows what the server holds"
+  ],
+  "results": [
+    {
+      "run": 1,
+      "case": "caseOffline",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 4,
+            "drawn": [
+              [
+                [
+                  0.5785,
+                  0.409,
+                  0
+                ],
+                [
+                  0.92,
+                  1.4978,
+                  16
+                ],
+                [
+                  0.4364,
+                  0.4598,
+                  32
+                ],
+                [
+                  0.4945,
+                  1.0447,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.522,
+                  1.2259,
+                  0
+                ],
+                [
+                  0.5945,
+                  1.4264,
+                  16
+                ],
+                [
+                  0.1376,
+                  0.4834,
+                  32
+                ],
+                [
+                  0.0949,
+                  0.9227,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.7732,
+                  0.8245,
+                  0
+                ],
+                [
+                  0.6722,
+                  0.534,
+                  16
+                ],
+                [
+                  0.775,
+                  0.9228,
+                  32
+                ],
+                [
+                  0.9314,
+                  0.1381,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 2,
+          "reopened": {
+            "pending": 4,
+            "page": "65a42d09-a0eb-4f68-8baa-d1aec6555117",
+            "visible": [
+              "26c02d09-0dcd-479b-827f-f8e99982f738",
+              "7ad81b30-6811-4adc-96a5-023088fe9916"
+            ],
+            "server_visible": []
+          },
+          "after": [
+            [
+              "stroke",
+              1
+            ],
+            [
+              "stroke",
+              2
+            ],
+            [
+              "stroke",
+              3
+            ],
+            [
+              "stroke",
+              4
+            ],
+            [
+              "stroke",
+              5
+            ],
+            [
+              "undo",
+              6
+            ]
+          ]
+        },
+        "offline: nothing reached the server before the kill": false,
+        "offline: every offline line stored exactly once": true,
+        "offline: the erase and the undo arrived once each": false,
+        "offline: outbox empty after reopen": false,
+        "offline: reopened device shows what the server holds": false,
+        "offline: 5 lines visible (undo brought the erased one back)": false
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseLostAnswers",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 3,
+            "drawn": [
+              [
+                [
+                  0.2638,
+                  0.0105,
+                  0
+                ],
+                [
+                  0.0045,
+                  1.0135,
+                  16
+                ],
+                [
+                  0.6496,
+                  0.8414,
+                  32
+                ],
+                [
+                  0.9544,
+                  1.1963,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.2407,
+                  0.4484,
+                  0
+                ],
+                [
+                  0.5024,
+                  1.2929,
+                  16
+                ],
+                [
+                  0.2051,
+                  0.359,
+                  32
+                ],
+                [
+                  0.7164,
+                  0.1092,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.4124,
+                  0.9055,
+                  0
+                ],
+                [
+                  0.9804,
+                  1.2896,
+                  16
+                ],
+                [
+                  0.4521,
+                  1.4503,
+                  32
+                ],
+                [
+                  0.1312,
+                  1.5051,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 3,
+          "reopened": {
+            "pending": 3,
+            "page": "9483354c-3b49-4057-8611-8234fab8a1dc",
+            "visible": [
+              "de281590-c4dd-447b-b183-3c5e713f046d",
+              "af7f59b1-ec06-4fe4-bcfd-fb690dc3c3a0",
+              "f09e62ca-5e04-4595-8285-6f875ea7ae4a"
+            ],
+            "server_visible": []
+          },
+          "after": 5
+        },
+        "lost answers: lines were stored but still in the outbox at the kill": false,
+        "lost answers: every line stored exactly once after reopen": true,
+        "lost answers: outbox empty after reopen": false,
+        "lost answers: reopened device shows what the server holds": false
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseClearedMeanwhile",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 2,
+            "drawn": [
+              [
+                [
+                  0.3229,
+                  0.9675,
+                  0
+                ],
+                [
+                  0.2972,
+                  1.2736,
+                  16
+                ],
+                [
+                  0.6498,
+                  0.9542,
+                  32
+                ],
+                [
+                  0.3816,
+                  0.4802,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.875,
+                  0.6016,
+                  0
+                ],
+                [
+                  0.9038,
+                  0.8721,
+                  16
+                ],
+                [
+                  0.153,
+                  0.4273,
+                  32
+                ],
+                [
+                  0.6271,
+                  1.0216,
+                  48
+                ]
+              ]
+            ]
+          },
+          "reopened": {
+            "pending": 0,
+            "page": "55e8c48b-84c6-4d54-9e47-692d144e6b8d",
+            "visible": [
+              "f127fab3-36b8-4f02-8ea4-e944aa575d62",
+              "7ce1a2cd-53eb-4788-81fa-264fec95413f"
+            ],
+            "server_visible": []
+          },
+          "onNew": 2,
+          "onOld": 2
+        },
+        "cleared meanwhile: each offline line is on the new page exactly once": true,
+        "cleared meanwhile: the cleared page did not change": true,
+        "cleared meanwhile: device moved to the new page": true,
+        "cleared meanwhile: reopened device shows what the server holds": false
+      }
+    }
+  ]
+}

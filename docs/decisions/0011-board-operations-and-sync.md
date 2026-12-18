@@ -103,6 +103,16 @@ are shown as sent) and the last known page (snapshot plus operations). Plain JSO
 database package. The outbox is written before the network call, so a killed app sends it on the next start
 (SYNC-3); the device-made id makes a resend harmless.
 
+## Server adapter and outbox (Phase 4 step 6)
+- `SupabaseOpServer` maps answers: 23505 -> duplicate, `page_closed` -> page closed, other database refusals -> refused
+  (dropped from the outbox and reported), network errors, time-outs and expired sign-in -> offline (kept).
+  Catch-up must ask `order(page_seq, ascending: true)`: the Dart client sorts descending by default (SYNC-3 caught it).
+- `http` became a direct dependency (it already came with supabase, same version 1.7.0) only to catch its
+  `ClientException`, the network error the Data API client throws on Windows.
+- `FileOutbox` writes a temporary file and renames it, so a kill in the middle leaves the old outbox, never half a file.
+- SYNC-3 is proven with the engine in a separate process that is killed hard (`evals/sync3.mjs`); the app screen
+  still has to use the engine (step 6 is done when the board screen does).
+
 ## Rejected
 - Order-dependent replay (undo of undo, redo): makes two devices disagree when operations cross on the network.
 - Server-made snapshots in SQL: compacting jsonb strokes in plpgsql is slow and hard to read; an Edge Function

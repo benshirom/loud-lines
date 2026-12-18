@@ -15,6 +15,8 @@ dependencies:
   flutter:
     sdk: flutter
   google_sign_in: ^7.2.0
+  # Already used by supabase; direct so the sync server can catch its network error (decision 0011).
+  http: ^1.7.0
   perfect_freehand: ^2.5.2+1
   sentry_flutter: ^10.8.0
   sign_in_with_apple: ^8.2.0

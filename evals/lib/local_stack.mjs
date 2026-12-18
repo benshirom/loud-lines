@@ -15,6 +15,8 @@ const status = JSON.parse(execFileSync(SUPABASE, ['status', '-o', 'json', '--wor
 export const API = status.API_URL;
 const MAIL = status.MAILPIT_URL;
 const PUBLIC_KEY = status.PUBLISHABLE_KEY;
+// The publishable key is public (it ships in the app); the SYNC-3 device script needs it.
+export const PUBLISHABLE_KEY = PUBLIC_KEY;
 const SERVER_KEY = status.SECRET_KEY;
 if (!/^http:\/\/127\.0\.0\.1:/.test(API)) throw new Error(`refusing to run against ${API}: local stack only`);
 

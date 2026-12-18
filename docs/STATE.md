@@ -1,14 +1,16 @@
-Phase: 4 (live board), in progress on branch phase-4/live-board (3 local commits, not pushed, no PR). Plan: docs/plans/phase-4.md.
+Phase: 4 (live board), in progress on branch phase-4/live-board, draft PR #16. Plan: docs/plans/phase-4.md.
 Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq).
 
 ## Start here (next session)
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decision 0011,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
-- Next is step 6 of the phase plan: a Supabase `OpServer` (insert -> page_seq from the returned row, 409 =
-  duplicate, page_closed, refused; fetch by page_seq with limit 1000; live page; clear_page) and a file
-  `OutboxStore` (one JSON file per board in the app support folder), then SYNC-3 against the local stack
-  (draw offline, kill the app, reopen, reconnect). Then step 7 (live channel; send `{op, page_seq}` hints).
+- Next: step 7 of the phase plan (live channel: presence, 200 ms point batches, `{op, page_seq}` hints after a
+  stored operation; COST-1, COST-2, SYNC-1), then wire the engine into the board screen (BoardModel on top of
+  SyncEngine; outbox folder from the app support folder: needs path_provider, a new dependency with a decision note).
+- Done in step 6: apps/client/lib/sync/supabase_op_server.dart and file_outbox.dart; evals/sync3.mjs runs
+  apps/client/tool/sync3_device.dart as a real process, kills it hard and reopens it (3 cases: offline with erase and
+  undo, lost answers, board cleared meanwhile). In CI too (database job installs Flutter for it).
 - The engine is in apps/client/lib/sync: board_op.dart (operations and JSON), page_state.dart (what is visible;
   depends only on the set of operations), sync_engine.dart (outbox, send in order, catch-up by page_seq, page
   switch after a clear that re-homes my unsent lines after checking the old page). Tests: test/page_state_test.dart,
@@ -34,11 +36,15 @@ Done this session (2026-12-18), with evidence:
   and clears: 100/100 identical, no line lost or doubled. Mutation runs make it fail. All 131 app tests pass.
 - ACCESS-1, PLAN-1, BOARD-1 re-run after the fixes: pass (docs/evidence/phase-4/).
 
-Not verified (open): CI run of the new database job and tests (not pushed yet). Everything from the Phase 3 list below.
+- SYNC-3 (engine level): 5/5 runs of 3 cases pass; a mutation (outbox never written) fails 5 checks. Found on the
+  way: the Dart client sorts descending by default (fixed).
+
+Not verified (open): CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
+(the screen does not use the engine yet). Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Supabase OpServer + file outbox + SYNC-3 on the local stack (phase plan step 6).
-2. Live channel with presence and hints; COST-1, COST-2, SYNC-1 (step 7).
+1. Live channel with presence and hints; COST-1, COST-2, SYNC-1 (step 7).
+2. Board screen on the engine (end of step 6), then tiles (step 8, needs Ben's phone).
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):

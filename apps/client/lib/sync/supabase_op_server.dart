@@ -1,0 +1,129 @@
+// The sync engine's server on Supabase: inserts and fetches operations, finds the live page, clears.
+// Owns turning Supabase answers into the engine's words (stored, duplicate, page closed, refused,
+// offline). Pure Dart (package:supabase), so the SYNC-3 device script can use it without Flutter.
+// Used by the board model in the app and by tool/sync3_device.dart.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' show ClientException;
+import 'package:supabase/supabase.dart';
+
+import 'board_op.dart';
+import 'sync_engine.dart';
+
+/// [OpServer] over the Data API, with RLS deciding what the signed-in user may do.
+class SupabaseOpServer implements OpServer {
+  SupabaseOpServer(this.client, {this.timeout = const Duration(seconds: 10)});
+
+  final SupabaseClient client;
+
+  /// A call that takes longer counts as offline; the outbox keeps the operation.
+  final Duration timeout;
+
+  static const String _columns = 'id,page_id,author_id,kind,payload,page_seq';
+
+  @override
+  Future<InsertResult> insert(String boardId, BoardOp op) async {
+    try {
+      final row = await _guard(
+        () => client
+            .from('operations')
+            .insert(op.toInsertRow(boardId))
+            .select('page_seq')
+            .single(),
+      );
+      return InsertResult(
+        InsertOutcome.stored,
+        (row['page_seq'] as num).toInt(),
+      );
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') return const InsertResult(InsertOutcome.duplicate);
+      if (e.message == 'page_closed') {
+        return const InsertResult(InsertOutcome.pageClosed);
+      }
+      if (_isAuthProblem(e)) {
+        throw OfflineException('sign-in expired: ${e.code}');
+      }
+      return const InsertResult(InsertOutcome.refused);
+    }
+  }
+
+  @override
+  Future<List<BoardOp>> fetchAfter(
+    String pageId,
+    int afterSeq, {
+    int limit = 1000,
+  }) async {
+    final rows = await _read(
+      () => client
+          .from('operations')
+          .select(_columns)
+          .eq('page_id', pageId)
+          .gt('page_seq', afterSeq)
+          .order(
+            'page_seq',
+            ascending: true,
+          ) // the client's default is descending
+          .limit(limit),
+    );
+    return <BoardOp>[for (final row in rows) BoardOp.fromRow(row)];
+  }
+
+  @override
+  Future<String> livePage(String boardId) async {
+    final rows = await _read(
+      () => client
+          .from('pages')
+          .select('id')
+          .eq('board_id', boardId)
+          .isFilter('cleared_at', null)
+          .limit(1),
+    );
+    if (rows.isEmpty) {
+      throw StateError(
+        'no live page: not a member of board $boardId, or it was deleted',
+      );
+    }
+    return rows.first['id'] as String;
+  }
+
+  @override
+  Future<String> clearPage(String boardId, String pageId) => _read(
+    () => client.rpc<String>(
+      'clear_page',
+      params: <String, Object?>{'p_board_id': boardId, 'p_page_id': pageId},
+    ),
+  );
+
+  /// A read: network trouble and an expired sign-in count as offline; other errors are real errors.
+  Future<T> _read<T>(Future<T> Function() call) async {
+    try {
+      return await _guard(call);
+    } on PostgrestException catch (e) {
+      if (_isAuthProblem(e)) {
+        throw OfflineException('sign-in expired: ${e.code}');
+      }
+      rethrow;
+    }
+  }
+
+  /// Runs [call] with the timeout, turning network failures into [OfflineException].
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call().timeout(timeout);
+    } on TimeoutException {
+      throw const OfflineException('timeout');
+    } on SocketException catch (e) {
+      throw OfflineException('socket: ${e.message}');
+    } on HttpException catch (e) {
+      throw OfflineException('http: ${e.message}');
+    } on ClientException catch (e) {
+      throw OfflineException('client: ${e.message}');
+    }
+  }
+
+  /// An expired or missing token: the app refreshes it and tries again later.
+  static bool _isAuthProblem(PostgrestException e) =>
+      e.code == 'PGRST301' || e.code == 'PGRST303' || e.code == '401';
+}

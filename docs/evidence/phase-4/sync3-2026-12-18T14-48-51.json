@@ -1,0 +1,50 @@
+{
+  "eval": "SYNC-3",
+  "pass": false,
+  "runs": 1,
+  "failed": [
+    "run 1: offline: nothing reached the server before the kill",
+    "run 1: offline: the erase and the undo arrived once each",
+    "run 1: offline: outbox empty after reopen",
+    "run 1: offline: reopened device shows what the server holds",
+    "run 1: offline: 5 lines visible (undo brought the erased one back)",
+    "run 1: lost answers: lines were stored but still in the outbox at the kill",
+    "run 1: lost answers: outbox empty after reopen",
+    "run 1: lost answers: reopened device shows what the server holds",
+    "run 1: cleared meanwhile: reopened device shows what the server holds"
+  ],
+  "results": [
+    {
+      "run": 1,
+      "case": "caseOffline",
+      "checks": {
+        "offline: nothing reached the server before the kill": false,
+        "offline: every offline line stored exactly once": true,
+        "offline: the erase and the undo arrived once each": false,
+        "offline: outbox empty after reopen": false,
+        "offline: reopened device shows what the server holds": false,
+        "offline: 5 lines visible (undo brought the erased one back)": false
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseLostAnswers",
+      "checks": {
+        "lost answers: lines were stored but still in the outbox at the kill": false,
+        "lost answers: every line stored exactly once after reopen": true,
+        "lost answers: outbox empty after reopen": false,
+        "lost answers: reopened device shows what the server holds": false
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseClearedMeanwhile",
+      "checks": {
+        "cleared meanwhile: each offline line is on the new page exactly once": true,
+        "cleared meanwhile: the cleared page did not change": true,
+        "cleared meanwhile: device moved to the new page": true,
+        "cleared meanwhile: reopened device shows what the server holds": false
+      }
+    }
+  ]
+}
