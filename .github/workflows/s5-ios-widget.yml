@@ -11,6 +11,7 @@ on:
       - "apps/client/ios/**"
       - ".github/workflows/s5-ios-widget.yml"
       - ".github/scripts/add_ios_widget_target.rb"
+      - ".github/scripts/add_ios_widget_uitest.rb"
 
 permissions:
   contents: read
@@ -67,6 +68,25 @@ jobs:
             | tee evidence/widget-registration.txt
           grep -q "com.benshirom.loudlines.BoardWidget" evidence/widget-registration.txt
           xcrun simctl list devices | grep "$device" | tee evidence/device.txt
+          echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
+      - name: Add the widget to the home screen (UI test) and take a screenshot
+        run: |
+          ruby .github/scripts/add_ios_widget_uitest.rb apps/client/ios
+          cp apps/client/ios/Runner.xcodeproj/project.pbxproj evidence/project-with-uitest.pbxproj
+          cd apps/client/ios
+          set -o pipefail
+          xcodebuild test -workspace Runner.xcworkspace -scheme WidgetUITests \
+            -destination "id=$SIM_DEVICE" -resultBundlePath "$GITHUB_WORKSPACE/evidence/uitest.xcresult" \
+            | tail -60 | tee "$GITHUB_WORKSPACE/evidence/uitest-log.txt"
+      - name: Screenshot of the home screen and the UI test steps
+        if: always()
+        run: |
+          xcrun simctl io "$SIM_DEVICE" screenshot evidence/s5-ios-widget.png || true
+          if [ -d evidence/uitest.xcresult ]; then
+            xcrun xcresulttool export attachments --path evidence/uitest.xcresult \
+              --output-path evidence/uitest-shots || true
+            rm -rf evidence/uitest.xcresult
+          fi
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
