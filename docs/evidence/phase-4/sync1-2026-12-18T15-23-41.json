@@ -1,0 +1,38 @@
+{
+  "eval": "SYNC-1, COST-1, COST-2 (local stack)",
+  "pass": true,
+  "failed": [],
+  "checks": {
+    "COST-1: alone, 0 live batches sent": true,
+    "COST-1: alone, 0 hints sent": true,
+    "COST-2: at most 300 batches per drawing minute": true,
+    "SYNC-1: every drawn point arrived live": true,
+    "SYNC-1: live point p95 under 1000 ms": true,
+    "every finished line arrived through the hint": true,
+    "both devices end with the same board": true
+  },
+  "measured": {
+    "alone_batches_sent": 0,
+    "alone_hints_sent": 0,
+    "drawing_seconds": 60.318,
+    "lines": 48,
+    "batches_sent": 274,
+    "batches_per_minute": 272.55545608276134,
+    "points_measured": 2950,
+    "points_drawn": 2950,
+    "point_latency_ms": {
+      "p50": 109,
+      "p95": 190,
+      "max": 231
+    },
+    "lines_arrived_by_hint": 48,
+    "line_latency_ms": {
+      "p50": 64,
+      "p95": 76,
+      "max": 96
+    },
+    "hints_sent": 48,
+    "boards_identical": true,
+    "visible_lines": 54
+  }
+}

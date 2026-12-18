@@ -120,6 +120,10 @@ jobs:
         env:
           DART_EXE: dart
         run: node evals/sync3.mjs --runs 2
+      - name: SYNC-1, COST-1, COST-2 (live channel, two devices)
+        env:
+          DART_EXE: dart
+        run: node evals/sync1.mjs --seconds 30
       - name: GUEST-1
         run: node evals/guest1.mjs --runs 2
       - name: GUEST-2

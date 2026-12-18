@@ -51,3 +51,18 @@ lines (0.4 s), so that adds about 2.6 extra batches per second. Real drawing has
 - Budget for COST-2: at most 300 batches per drawing minute per device.
 - Use private channels with RLS (sync rule 9). The spike used a public channel with throwaway data.
 - Watch the peak rate per project. Before public release (Gate B, Pro plan), measure again with several pairs.
+
+## Phase 4: built and measured on the local stack (2026-12-18)
+- `lib/sync/live_channel.dart` (`LiveLink` interface, Supabase private channel `board:<id>`, presence key = device id,
+  so my other devices count as "others"), `live_points.dart` (batches only on the 200 ms tick, so one batch carries the
+  end of one line and the start of the next), `live_session.dart` (wiring with the sync engine; a stored line sends
+  a hint `{page, seq}` so others fetch it at once; friends' live lines go away when their operation lands).
+- A live line uses the id its stroke operation will get, so the live copy and the stored line are matched exactly.
+- `evals/sync1.mjs`, 60 s of fake-finger drawing between two devices on the local stack: 2950 of 2950 points arrived
+  live, p50 109 ms, p95 190 ms, max 231 ms (includes up to 200 ms waiting for the batch); 273 batches per drawing
+  minute (COST-2 <= 300); drawing alone sent 0 batches and 0 hints (COST-1); finished lines arrived through the hint
+  p95 76 ms. Local network: the hosted project in eu-central-1 adds the trip measured in S2 (p95 under 190 ms).
+- The client delivers broadcasts with our payload at the top level (realtime_client 2.13); the reader accepts both
+  shapes (first run: 0 points arrived).
+- Open: public channels off on the hosted project (Phase 4 step 12); a removed member may still receive until the
+  channel checks again (Minor).

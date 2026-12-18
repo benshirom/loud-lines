@@ -207,12 +207,14 @@ class SyncEngine {
   }
 
   /// A stroke of mine on the live page.
+  /// [id] is given when the line already went out live under that id (live_session.dart).
   BoardOp newStroke({
     required String style,
     required int color,
     required List<OpPoint> points,
+    String? id,
   }) => BoardOp.stroke(
-    id: ids.next(),
+    id: id ?? ids.next(),
     pageId: _requirePage(),
     authorId: me,
     style: style,

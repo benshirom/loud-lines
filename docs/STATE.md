@@ -5,9 +5,11 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decision 0011,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
-- Next: step 7 of the phase plan (live channel: presence, 200 ms point batches, `{op, page_seq}` hints after a
-  stored operation; COST-1, COST-2, SYNC-1), then wire the engine into the board screen (BoardModel on top of
-  SyncEngine; outbox folder from the app support folder: needs path_provider, a new dependency with a decision note).
+- Next: wire the engine and LiveSession into the board screen (BoardModel on top of LiveSession; outbox folder from
+  the app support folder needs path_provider, a new dependency with a decision note; friends' live lines from
+  LiveSession.ink; people here from the channel presence). Then step 8 (tiles; needs Ben's phone).
+- Done in step 7 (local stack): lib/sync/live_points.dart (batcher, friends' live ink), live_channel.dart (LiveLink,
+  private channel), live_session.dart (wiring); evals/sync1.mjs runs tool/sync1_pair.dart (two devices).
 - Done in step 6: apps/client/lib/sync/supabase_op_server.dart and file_outbox.dart; evals/sync3.mjs runs
   apps/client/tool/sync3_device.dart as a real process, kills it hard and reopens it (4 cases: offline with erase and
   undo, lost answers, board cleared meanwhile, app started offline). In CI too (database job installs Flutter for it).
@@ -42,12 +44,15 @@ Done this session (2026-12-18), with evidence:
 - SYNC-3 (engine level): 2/2 runs of 4 cases pass after the fixes (5/5 of 3 cases before); a mutation (outbox never written) fails 5 checks. Found on the
   way: the Dart client sorts descending by default (fixed).
 
-Not verified (open): CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
+- SYNC-1, COST-1, COST-2 on the local stack: 2950/2950 points live, p95 190 ms; 273 batches per drawing minute;
+  alone 0 batches and 0 hints. Mutation (send when alone) fails COST-1. In CI (30 s run).
+
+Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
 (the screen does not use the engine yet). Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Live channel with presence and hints; COST-1, COST-2, SYNC-1 (step 7).
-2. Board screen on the engine (end of step 6), then tiles (step 8, needs Ben's phone).
+1. Board screen on LiveSession (end of steps 6 and 7).
+2. Tiles of the baked layer, real pen pressure (step 8, needs Ben's phone by USB).
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
