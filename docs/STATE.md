@@ -1,4 +1,5 @@
-Phase: 3 (foundation), nearly done. Branch phase-3/foundation, PR #13 (draft). Plan: docs/plans/phase-3.md.
+Phase: 3 (foundation), merged (PR #13, squash ee35b24). Plan: docs/plans/phase-3.md.
+Open before Phase 3 is fully closed: Google sign-in verification (Ben's OAuth clients). Phase 4 can start.
 Phase 2 is merged (PR #12, squash 8ec61b1).
 
 Done, with evidence links:
@@ -11,7 +12,8 @@ Done, with evidence links:
 - App: AccountService (guest, email code, linking, GUEST-2 move with retry and guest restore, Google native,
   Apple behind a flag), welcome and account screens (builder), error reports without personal text (Sentry, off
   without a DSN). Through the app's code against the local stack 4/4; real Windows app end-to-end 1/1.
-- Hosted project: anonymous sign-ins on, manual linking on, 6-digit codes for 10 minutes, app redirect URL.
+- Hosted project: the 5 migrations pushed after the merge (`supabase migration list` matches; anon reads only the
+  feature flags, boards and plans refused with 401). Auth: anonymous sign-ins on, manual linking on, 6-digit codes for 10 minutes, app redirect URL.
   Read back with `supabase config diff`. Old values for rollback: anon off, manual linking off, otp 8 digits /
   3600 s, no redirect URL (supabase/hosted/supabase/config.jsonc).
 - Reviewer: 0 Critical, 2 Major (GUEST-2 stranding, weak clean-up test), 9 Minor. Both Major fixed;
@@ -27,15 +29,14 @@ Blocked, and by what:
 
 Not verified (open):
 - Google sign-in end to end; Apple (Gate B). Real error report sending (no Sentry DSN; creating one is Ben's call).
-- Migrations are not on the hosted project yet (push after PR #13 is merged: `supabase db push`).
 - Android and iOS builds with the new plugins: CI only; not run on Ben's phone.
 - WIN-1: sleep, second monitor, PC restart. S5 widget on a real iPhone (Gate B). iOS store icon alpha (Phase 7).
 
 Next 3 steps:
-1. Ben: review and merge PR #13; then push the migrations to the hosted project and read them back.
-2. Ben: Google OAuth clients (steps in docs/plans/phase-3.md), then verify GUEST-1 for Google on his phone.
-3. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves);
+1. Ben: Google OAuth clients (steps in docs/plans/phase-3.md), then verify GUEST-1 for Google on his phone.
+2. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves);
    save each person's chosen line style on the server (style switch added 2026-12-18, decision 0009).
+3. SMTP provider for code-only emails on the hosted project (Gate B if it costs), before Gate C.
 
 Open Critical / Major / Minor:
 - Critical 0, Major 0.
