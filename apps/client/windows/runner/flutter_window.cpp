@@ -1,4 +1,10 @@
+// Hosts the Flutter view in a Win32 window and connects native helpers to Dart.
+// Owns the Flutter controller, and for spike S4 the desktop pane and its "loudlines/pane" channel.
+// Created by main.cpp.
+
 #include "flutter_window.h"
+
+#include <flutter/standard_method_codec.h>
 
 #include <optional>
 
@@ -27,6 +33,16 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  pane_ = std::make_unique<DesktopPane>(GetHandle());
+  pane_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "loudlines/pane",
+          &flutter::StandardMethodCodec::GetInstance());
+  pane_channel_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        HandlePaneCall(call, std::move(result));
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -39,7 +55,35 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::HandlePaneCall(
+    const flutter::MethodCall<flutter::EncodableValue>& call,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  const std::string& method = call.method_name();
+  if (method == "setMode") {
+    const auto* name = std::get_if<std::string>(call.arguments());
+    const auto mode = name ? DesktopPane::ModeFromName(*name) : std::nullopt;
+    if (!mode) {
+      result->Error("bad_mode", "Use normal, desktop or pinned.");
+      return;
+    }
+    pane_->SetMode(*mode);
+    result->Success();
+  } else if (method == "state") {
+    result->Success(flutter::EncodableValue(pane_->StateJson()));
+  } else if (method == "pressShowDesktop") {
+    DesktopPane::PressShowDesktop();
+    result->Success();
+  } else if (method == "clickCenter") {
+    pane_->ClickCenter();
+    result->Success();
+  } else {
+    result->NotImplemented();
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  pane_channel_ = nullptr;
+  pane_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +95,15 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // The desktop pane sees every message first (z-order, minimize, Explorer restart).
+  if (pane_) {
+    std::optional<LRESULT> handled =
+        pane_->HandleMessage(message, wparam, lparam);
+    if (handled) {
+      return *handled;
+    }
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
