@@ -1,4 +1,8 @@
-Phase: 1 (feasibility spike) DONE. Waiting at Gate A for Ben's decision. Do not start Phase 2 before it.
+Phase: 2 (design direction). Gate A approved by Ben on 2026-12-18; PRs #5-#11 merged.
+Phase 2 step 1 done: three directions on the canvas https://claude.ai/artifact/8ZpqZR1sq8nAm21ZRoi81z
+(A sign painter, B marker at night, C screen print). Waiting for Ben to pick one; nothing is built before that.
+
+Phase 1 record:
 
 Done, with evidence links (each spike on its own branch and PR; decisions 0003-0008; EVAL_REPORT.md Phase 1):
 - S1 drawing (PR #5): PERF-1 PASS with a baked image layer (phone 118.6-118.9 fps, 100% within 16.7 ms).
@@ -16,7 +20,7 @@ Done, with evidence links (each spike on its own branch and PR; decisions 0003-0
 In progress: nothing.
 
 Blocked, and by what:
-- Gate A: Ben's decision.
+- Phase 2: Ben's choice of direction.
 
 Not verified (open):
 - WIN-1: sleep, second monitor, PC restart (Ben will test sleep later).
@@ -25,8 +29,8 @@ Not verified (open):
 - Supabase Pro peak limit; whether received messages count toward 100/s.
 
 Next 3 steps (after Gate A):
-1. Merge PRs #5 then #6, #7, #8, #9, #10 (STATE.md will conflict: keep this file).
-2. Phase 2 (visual direction).
+1. Ben picks a direction; then tokens, fonts, own components, line prototype (PLAN section 8).
+2. Phase 2 exit: chosen direction runs on phone and Windows with fake data; RTL-1, A11Y-1.
 3. Re-run WIDGET-1 once with the S3 fix on Ben's phone.
 
 Open Critical / Major / Minor:
