@@ -1,0 +1,24 @@
+// Auth settings pushed to the hosted project "loud-lines" (decisions 0007 and 0010).
+// Owns only these keys: `supabase config push` leaves every key not written here unchanged,
+// so the full local config (ports, pooler, MFA, site URL) never reaches the hosted project.
+// Used by: supabase config diff/push --workdir supabase/hosted --remote=lryqzlblhmaixhgjjmyd
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "loud-lines-hosted",
+  "auth": {
+    // Guests are anonymous users; a guest links Google or Apple to the same user id.
+    "enable_anonymous_sign_ins": true,
+    "enable_manual_linking": true,
+    "additional_redirect_urls": ["com.benshirom.loudlines://login-callback"],
+    "email": {
+      // Must stay on: with it off, linking an email sends no code (decision 0007).
+      "enable_confirmations": true,
+      // 6 digits (the app's code field) that work for 10 minutes.
+      "otp_length": 6,
+      "otp_expiry": 600
+      // Code-only email templates cannot be set yet: a free project with the built-in email
+      // sender refuses template changes (entitlement_required, 2026-12-18). They are set together
+      // with a real SMTP provider, which is needed before Gate C anyway (decision 0010).
+    }
+  }
+}
