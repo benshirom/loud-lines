@@ -1,0 +1,19 @@
+{
+  "eval": "PLAN-1",
+  "pass": true,
+  "failed": [],
+  "checks": {
+    "plan1_parallel_creates_ok": 1,
+    "plan1_errors": [
+      "plan_limit_kind"
+    ],
+    "plan 1: 10 at once make exactly 1 board": true,
+    "plan 1: no group board": true,
+    "a user cannot give themself plan 3": true,
+    "a user cannot raise a board member limit": true,
+    "plan3_parallel_creates_ok": 20,
+    "plan 3: 30 at once make exactly 20 boards": true,
+    "parallel_joins_ok": 1,
+    "couple board: 6 joins at once leave exactly 2 members": true
+  }
+}
