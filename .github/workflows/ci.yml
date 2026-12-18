@@ -99,6 +99,10 @@ jobs:
           ./supabase --version
       - name: Start the local stack
         run: $SUPABASE_CLI start --workdir . -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
+      - name: Show the auth email settings the stack uses
+        run: |
+          docker exec supabase_auth_loud-lines env | grep -E '^GOTRUE_(MAILER_TEMPLATES|MAILER_SUBJECTS|MAILER_OTP|EXTERNAL_ANONYMOUS)' | sort
+          docker exec supabase_auth_loud-lines wget -qO- http://supabase_kong_loud-lines:8088/email/magic_link.html || echo 'template not served'
       - name: Database tests (pgTAP)
         run: $SUPABASE_CLI test db --workdir .
       - name: ACCESS-1

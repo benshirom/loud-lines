@@ -68,7 +68,10 @@ export async function codeFor(address, after) {
     if (fresh) {
       const message = await (await fetch(`${MAIL}/api/v1/message/${fresh.ID}`)).json();
       const body = message.Text || message.HTML;
-      expect(!/https?:\/\//.test(message.Text || ''), `email to ${address} contains a link`);
+      expect(
+        !/https?:\/\//.test(message.Text || ''),
+        `email to ${address} contains a link (subject "${message.Subject}"): ${(message.Text || '').slice(0, 200)}`,
+      );
       const match = body.match(/\b(\d{6})\b/);
       if (match) return match[1];
     }
