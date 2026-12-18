@@ -1,0 +1,23 @@
+{
+  "eval": "GUEST-1 (email code)",
+  "runs": 3,
+  "passed": 0,
+  "passesGuest1": false,
+  "results": [
+    {
+      "run": 1,
+      "pass": false,
+      "error": "no code email for s6-1797558471978-1@example.test"
+    },
+    {
+      "run": 2,
+      "pass": false,
+      "error": "no code email for s6-1797558487590-2@example.test"
+    },
+    {
+      "run": 3,
+      "pass": false,
+      "error": "no code email for s6-1797558503081-3@example.test"
+    }
+  ]
+}

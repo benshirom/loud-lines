@@ -1,3 +1,16 @@
+Phase: 1 (feasibility spike). This branch (phase-1/s6-guest, from main) holds S6 only.
+S1-S5 results are on their branches (PRs #5-#9).
+
+S6 guest upgrade (2026-12-18), decision 0007:
+- Separate local Supabase stack in spikes/s6 (supabase start --workdir spikes/s6), spike table with RLS,
+  code-only email templates, Mailpit reads the codes. Hosted project NOT changed.
+- GUEST-1 PASSES with the email code: 5 of 5 (same id, board kept, new sign-in works, wrong code refused,
+  stranger sees nothing). evals/guest1_s6.mjs.
+- Found: with "Confirm email" off, Supabase links an email with no code at all. Must stay on everywhere.
+- GUEST-2 safe but not solved: same email on a second guest -> email_exists, nothing lost; merge path is Phase 3.
+- Google/Apple linking not tested.
+
+----- Phase 0 record below -----
 Phase: 0 (preparation)
 
 Done, with evidence links:
