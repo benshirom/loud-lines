@@ -61,14 +61,19 @@ class PageItem {
     points: piecePoints,
   );
 
-  /// The same item marked for a snapshot; an erased one keeps no points.
+  /// The same item marked for a snapshot. The payload loses its "points" (a stroke's points live in
+  /// [points]; a piece would otherwise carry its whole source line), and an erased one keeps no
+  /// points at all, so a marker is only an id, a source, a rank and a style (reviewer, Phase 4).
   PageItem marked({required bool gone, required bool pieced}) => PageItem(
     id: id,
     sourceId: sourceId,
     kind: kind,
     authorId: authorId,
     rank: rank,
-    payload: payload,
+    payload: <String, Object?>{
+      for (final e in payload.entries)
+        if (e.key != 'points') e.key: e.value,
+    },
     points: gone ? const <OpPoint>[] : points,
     gone: gone,
     pieced: pieced,

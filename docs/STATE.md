@@ -9,7 +9,9 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   needs Ben's phone by USB). Steps 6, 7 and 9 are done (9 without PERF-2 on the phone).
 - Done step 9 (snapshots): engine opens from the newest snapshot and writes one every 500 operations; snapshots keep
   erased-item markers; the first concurrent partial erase decides; server refuses undo across a snapshot
-  (undo_too_old). Decision 0011 "Snapshots in the app". pgTAP 147, app tests 185, SYNC-2 with snapshots 100/100.
+  (undo_too_old). Decision 0011 "Snapshots in the app". pgTAP 147, app tests 187, SYNC-2 with snapshots 100/100.
+  Fifth reviewer (snapshots): 0 Critical, 4 Major (double points, fold wiped undo, broken snapshot broke the page,
+  whole-page fetch on open), 5 Minor; all Major fixed.
 - Done (end of steps 6 and 7, decision 0012): BoardModel has a synced mode (attach a LiveSession); app.dart opens
   "my board" on sign-in (lib/sync/board_opener.dart: last joined board, or a new one); outbox in the app support
   folder (path_provider). Tests: test/board_sync_test.dart; test_stack/board_stack_test.dart end to end on the local
@@ -65,6 +67,8 @@ Next 3 steps:
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
+- snapshot markers of erased lines are never pruned (8 MB cap after very many erases; clear resets);
+- a device far behind replays the backlog instead of loading a newer snapshot;
 - undo button not greyed out (canUndo exists); a refused clear may read as "needs a connection" (decision 0012);
 - broadcast has no server-checked sender: a member can pose as another member in the live preview only;
 - latency is measured when the data arrives, not when it is painted (one frame missing);

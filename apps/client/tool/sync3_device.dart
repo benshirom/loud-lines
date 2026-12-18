@@ -53,6 +53,10 @@ class NetworkGate implements OpServer {
       _pass(() => inner.clearPage(boardId, pageId));
 
   @override
+  Future<Set<String>> knownIds(String pageId, List<String> ids) =>
+      _pass(() => inner.knownIds(pageId, ids));
+
+  @override
   Future<PageSnapshot?> latestSnapshot(String pageId) =>
       _pass(() => inner.latestSnapshot(pageId));
 

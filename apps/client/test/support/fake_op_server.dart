@@ -1,7 +1,7 @@
 // A fake board server for the sync tests: numbers page_seq per page, refuses what the real server
 // refuses (decision 0011), and can lose requests or answers on purpose.
 // Owns the fake server state and one network link per simulated device.
-// Used by test/sync2_test.dart and test/sync_engine_test.dart.
+// Used by test/sync2_test.dart, sync_engine_test.dart, snapshot_test.dart and the board tests.
 
 import 'dart:math';
 
@@ -56,7 +56,7 @@ class FakeServer {
     }
     // undo_too_old (number_operation): no undo of an operation a snapshot holds.
     if (op.kind == OpKind.undo &&
-        _byId[op.undoTarget]!.pageSeq! <= _newestSnapshotSeq(op.pageId)) {
+        (_byId[op.undoTarget]?.pageSeq ?? 0) <= _newestSnapshotSeq(op.pageId)) {
       return const InsertResult(InsertOutcome.refused);
     }
     final list = opsByPage[op.pageId]!;
@@ -171,6 +171,17 @@ class FakeLink implements OpServer {
   Future<String> clearPage(String boardId, String pageId) async {
     _before();
     final result = server.clearPage(pageId);
+    _after();
+    return result;
+  }
+
+  @override
+  Future<Set<String>> knownIds(String pageId, List<String> ids) async {
+    _before();
+    final result = <String>{
+      for (final op in server.opsByPage[pageId] ?? const <BoardOp>[])
+        if (ids.contains(op.id)) op.id,
+    };
     _after();
     return result;
   }

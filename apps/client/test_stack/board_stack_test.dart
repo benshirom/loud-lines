@@ -149,6 +149,8 @@ void main() {
         server: SupabaseOpServer(client),
         store: FileOutbox(Directory('${temp.path}/$folder')),
         snapshotEvery: every,
+        snapshotLag:
+            0, // this page is tiny: fold right up to the newest operation
         snapshotRetry: Duration.zero,
       );
       final writer = engine('w', 5);

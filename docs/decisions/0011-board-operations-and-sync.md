@@ -148,3 +148,15 @@ database package. The outbox is written before the network call, so a killed app
   a landed-but-unconfirmed line is not resent forever); SYNC-2 with a snapshot every 12 operations, 100/100;
   pgTAP 147; a local-stack test (test_stack). Mutations (last erase decides, no `pieced`, no `gone` markers,
   either server check removed) all fail. PERF-2 (open time on Ben's phone) not measured.
+
+### Review fixes (fifth reviewer, 2026-12-18)
+- Snapshot items had a stroke's points twice (in `payload` and `points`), and markers kept the whole line in
+  `payload`. Now the payload in a snapshot has no `points`; a marker is only id, source, rank and style. A device
+  does not send a snapshot over 8 MB (it would only be refused every minute). Markers are never pruned: a page with
+  tens of thousands of erased lines may stop getting new snapshots until it is cleared (Minor, measured nowhere yet).
+- A snapshot ends `snapshotLag` (200) operations behind the newest one, so a fold no longer wipes everyone's
+  recent undo. The text above ("undo older than the snapshot is rare") was false before this.
+- A snapshot that does not read (written wrong by a member, or with a kind this app does not know) is ignored and
+  the page opens from all its operations. Before, it broke every device on that page until a clear.
+- Opening with an outbox asks the server about the waiting ids only (`knownIds`), not the whole page.
+- snapshot_test now erases the same line on two devices at once; each part of the snapshot rule fails it on its own.

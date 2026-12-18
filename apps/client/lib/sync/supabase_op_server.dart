@@ -1,4 +1,5 @@
-// The sync engine's server on Supabase: inserts and fetches operations, finds the live page, clears.
+// The sync engine's server on Supabase: inserts and fetches operations, finds the live page, clears,
+// and reads and writes page snapshots.
 // Owns turning Supabase answers into the engine's words (stored, duplicate, page closed, refused,
 // offline). Pure Dart (package:supabase), so the SYNC-3 device script can use it without Flutter.
 // Used by the board model in the app and by tool/sync3_device.dart.
@@ -122,10 +123,28 @@ class SupabaseOpServer implements OpServer {
     );
     if (rows.isEmpty) return null;
     final row = rows.first;
-    return PageSnapshot((row['upto_seq'] as num).toInt(), <PageItem>[
-      for (final item in row['items'] as List)
-        PageItem.fromJson(Map<String, Object?>.from(item as Map)),
-    ]);
+    // Any member can write a snapshot, and a newer app may write kinds this one does not know: a
+    // snapshot that does not read is ignored, and the page opens from all its operations instead.
+    try {
+      return PageSnapshot((row['upto_seq'] as num).toInt(), <PageItem>[
+        for (final item in row['items'] as List)
+          PageItem.fromJson(Map<String, Object?>.from(item as Map)),
+      ]);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<Set<String>> knownIds(String pageId, List<String> ids) async {
+    final rows = await _read(
+      () => client
+          .from('operations')
+          .select('id')
+          .eq('page_id', pageId)
+          .inFilter('id', ids),
+    );
+    return <String>{for (final row in rows) row['id'] as String};
   }
 
   @override

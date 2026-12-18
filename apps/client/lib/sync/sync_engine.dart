@@ -1,9 +1,11 @@
 // The board's sync engine: draw locally first, keep unsent operations in an outbox, send them in
-// order, and fetch other people's operations by page_seq (sync rules 2, 3, 7; decision 0011).
-// Owns the confirmed and pending operations of the live page and the page switch after a clear.
+// order, and fetch other people's operations by page_seq (sync rules 2, 3, 7, 10; decision 0011).
+// Owns the confirmed and pending operations of the live page, the snapshot base it opened from (and
+// the fold after writing one), and the page switch after a clear.
 // Used by the board model with the Supabase server, and by the SYNC-2 and SYNC-3 tests with fakes.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'board_op.dart';
@@ -60,10 +62,16 @@ abstract class OpServer {
   /// The newest snapshot of [pageId], or null when it has none (sync rule 10).
   Future<PageSnapshot?> latestSnapshot(String pageId);
 
+  /// Which of [ids] are stored on [pageId].
+  Future<Set<String>> knownIds(String pageId, List<String> ids);
+
   /// Stores a snapshot of [pageId] up to [uptoSeq]. Returns false when the server did not keep it
   /// (not newer, or an undo after it takes back an operation it holds; decision 0011).
   Future<bool> saveSnapshot(String pageId, int uptoSeq, List<PageItem> items);
 }
+
+/// The largest snapshot the server keeps (page_snapshots.items, 8 MB).
+const int maxSnapshotBytes = 8388608;
 
 /// What a page shows up to page_seq [uptoSeq], so a device can open it without every older operation.
 class PageSnapshot {
@@ -120,6 +128,7 @@ class SyncEngine {
     IdMaker? ids,
     this.fetchLimit = 1000,
     this.snapshotEvery = 500,
+    this.snapshotLag = 200,
     this.snapshotRetry = const Duration(minutes: 1),
   }) : ids = ids ?? IdMaker();
 
@@ -134,6 +143,10 @@ class SyncEngine {
 
   /// A snapshot is written when this many numbered operations came after the last one (rule 10).
   final int snapshotEvery;
+
+  /// A snapshot ends this many operations behind the newest one, so recent actions (everyone's last
+  /// 50 undo steps, in practice) stay undoable after it (reviewer, Phase 4).
+  final int snapshotLag;
 
   /// The least time between two snapshot tries of one device.
   final Duration snapshotRetry;
@@ -406,10 +419,13 @@ class SyncEngine {
     final snapshot = await server.latestSnapshot(page);
     if (snapshot == null || snapshot.uptoSeq <= 0) return false;
     // Unsent work that in fact landed before the snapshot would be sent forever as a duplicate:
-    // ask which of my waiting ids the page already holds, and drop those (rare: only with an outbox).
-    final waiting = _pending.where((op) => op.pageId == page).toList();
+    // ask which of my waiting ids the page already holds (by id, not the whole page), and drop those.
+    final waiting = <String>[
+      for (final op in _pending)
+        if (op.pageId == page) op.id,
+    ];
     if (waiting.isNotEmpty) {
-      final landed = await _idsOn(page, 0);
+      final landed = await server.knownIds(page, waiting);
       _pending.removeWhere((op) => landed.contains(op.id));
     }
     _base = snapshot.items;
@@ -420,30 +436,41 @@ class SyncEngine {
     return true;
   }
 
-  /// After [snapshotEvery] numbered operations past the base, writes a snapshot of the numbered page
-  /// (at most one try per [snapshotRetry]). When the server keeps it, those operations fold into the base, so
-  /// memory stays small; they can no longer be undone (the server refuses that too).
+  /// After [snapshotEvery] numbered operations past the base (plus [snapshotLag]), writes a snapshot
+  /// up to [snapshotLag] operations behind the newest (at most one try per [snapshotRetry]). When the
+  /// server keeps it, those operations fold into the base, so memory stays small; they can no longer
+  /// be undone (the server refuses that too).
   Future<void> _maybeWriteSnapshot(String page) async {
-    if (_lastSeq - _baseSeq < snapshotEvery) return;
+    if (_lastSeq - _baseSeq < snapshotEvery + snapshotLag) return;
     final now = DateTime.now();
     if (_lastSnapshotTry != null &&
         now.difference(_lastSnapshotTry!) < snapshotRetry) {
       return;
     }
     _lastSnapshotTry = now;
-    final upto = _lastSeq;
-    final items = PageState.snapshot(_confirmed, base: _base);
+    final upto = _lastSeq - snapshotLag;
+    final folded = <BoardOp>[
+      for (final op in _confirmed)
+        if (op.pageSeq! <= upto) op,
+    ];
+    final items = PageState.snapshot(folded, base: _base);
+    // The server keeps at most 8 MB; a bigger one would be refused every minute for nothing.
+    if (jsonEncode(<Object?>[for (final i in items) i.toJson()]).length >
+        maxSnapshotBytes) {
+      return;
+    }
     bool kept;
     try {
       kept = await server.saveSnapshot(page, upto, items);
     } on Object {
       return; // offline or refused: the next catch-up tries again later
     }
-    if (!kept || _pageId != page || _lastSeq != upto) return;
+    if (!kept || _pageId != page || _baseSeq >= upto) return;
     _base = items;
     _baseSeq = upto;
-    _confirmed.clear();
-    _confirmedIds.clear();
+    final foldedIds = <String>{for (final op in folded) op.id};
+    _confirmed.removeWhere((op) => foldedIds.contains(op.id));
+    _confirmedIds.removeAll(foldedIds);
   }
 
   /// Ids of the operations on [page] after [afterSeq].
