@@ -234,7 +234,7 @@ class SyncEngine {
     pieces: pieces,
   );
 
-  /// The operation [undo] would take back now, or null (the app greys out the undo button).
+  /// The operation [undo] would take back now, or null (BoardModel.canUndo).
   String? get undoTarget {
     final present = <String>{for (final op in all) op.id};
     final undone = PageState.undoneIds(all);

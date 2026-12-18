@@ -86,6 +86,17 @@ class LiveSession {
     if (!_joined) await _join();
   }
 
+  /// True while the live channel is joined.
+  bool get joined => _joined;
+
+  /// Clears the board (needs a network) and tells the others in the next batch, so they move to
+  /// the new page at once instead of on their next poll.
+  Future<void> clear() async {
+    await engine.clear();
+    final page = engine.pageId;
+    if (page != null) batcher.hint(page, 0);
+  }
+
   /// Closes the board for good: timer, listeners, channel, and the engine callbacks it set.
   Future<void> stop() async {
     _stopped = true;

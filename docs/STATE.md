@@ -5,9 +5,14 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decision 0011,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note (he asked three times).
-- Next: wire the engine and LiveSession into the board screen (BoardModel on top of LiveSession; outbox folder from
-  the app support folder needs path_provider, a new dependency with a decision note; friends' live lines from
-  LiveSession.ink; people here from the channel presence). Then step 8 (tiles; needs Ben's phone).
+- Next: step 8 (tiles of the baked layer, real pen pressure; needs Ben's phone by USB) or step 9 (snapshots), or
+  step 10 screens (board list, invites, members) through builder packets. The board screen already runs on the engine.
+- Done (end of steps 6 and 7, decision 0012): BoardModel has a synced mode (attach a LiveSession); app.dart opens
+  "my board" on sign-in (lib/sync/board_opener.dart: last joined board, or a new one); outbox in the app support
+  folder (path_provider). Tests: test/board_sync_test.dart; test_stack/board_stack_test.dart end to end on the local
+  stack via evals/board_screen.mjs (in CI; erase, undo and clear reach the friend live, no polling). Fourth reviewer:
+  2 Critical, 4 Major, 5 Minor; all Critical and Major fixed (decision 0012 "Review fixes"). Not verified in a running
+  app window or on a phone.
 - Done in step 7 (local stack): lib/sync/live_points.dart (batcher, friends' live ink), live_channel.dart (LiveLink,
   private channel), live_session.dart (wiring); evals/sync1.mjs runs tool/sync1_pair.dart (two devices).
 - Done in step 6: apps/client/lib/sync/supabase_op_server.dart and file_outbox.dart; evals/sync3.mjs runs
@@ -19,8 +24,8 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - The engine is in apps/client/lib/sync: board_op.dart (operations and JSON), page_state.dart (what is visible;
   depends only on the set of operations), sync_engine.dart (outbox, send in order, catch-up by page_seq, page
   switch after a clear that re-homes my unsent lines after checking the old page). Tests: test/page_state_test.dart,
-  test/sync2_test.dart (SYNC-2), fake server in test/support/fake_op_server.dart. The board screen does not use the
-  engine yet (still the Phase 2 BoardModel).
+  test/sync2_test.dart (SYNC-2), fake server in test/support/fake_op_server.dart. The board screen uses the engine
+  in synced mode (signed in to a server); the demo path stays for screenshots and widget tests.
 - Server rules (supabase/migrations/20261218110000_live_board.sql): see decision 0011. Key points: page_seq per
   page with no gaps; resent id -> 23505/409; closed page -> page_closed; undo only own; clear_page returns the live
   page; save_snapshot only for the live page; join_board returns {status}; remove_member revokes all open invites;
@@ -49,15 +54,15 @@ Done this session (2026-12-18), with evidence:
   copy left after landing. Mutations (send when alone; hints ignored) fail it. In CI (30 s run).
 - Third reviewer (live channel): 0 Critical, 5 Major, 6 Minor; all Major fixed (decision 0004 "Phase 4 review fixes").
 
-Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
-(the screen does not use the engine yet). Everything from the Phase 3 list below.
+Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). The synced board in a running app window and on a phone. Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Board screen on LiveSession (end of steps 6 and 7).
-2. Tiles of the baked layer, real pen pressure (step 8, needs Ben's phone by USB).
+1. Tiles of the baked layer, real pen pressure (step 8, needs Ben's phone by USB); snapshots (step 9).
+2. Screens of step 10 (board list, invite with a real code, join, members) through builder packets.
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
+- undo button not greyed out (canUndo exists); a refused clear may read as "needs a connection" (decision 0012);
 - broadcast has no server-checked sender: a member can pose as another member in the live preview only;
 - latency is measured when the data arrives, not when it is painted (one frame missing);
 - a permanent server error not on the refusal list blocks the outbox head forever (needs an attempt count and a

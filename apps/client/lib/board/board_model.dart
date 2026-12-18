@@ -29,6 +29,9 @@ class Person {
   final LineStyle style;
 }
 
+/// How a clear ended: done, no network, or refused (for example a view-only board).
+enum ClearResult { done, offline, refused }
+
 /// What the local person is holding: a pen, an eraser that takes a whole line,
 /// or an eraser that takes only the part of a line it passes over.
 enum Tool { pen, eraseLine, erasePart }
@@ -51,8 +54,10 @@ class _Action {
 
 /// Board state: finished lines, the line under my finger, and the friend's arriving line.
 class BoardModel extends ChangeNotifier {
-  /// A board; with [withFakeFriend] the friend's demo lines wait to play in.
-  BoardModel({bool withFakeFriend = true}) {
+  /// A board; with [withFakeFriend] the friend's demo lines wait to play in. With [waitForBoard]
+  /// nothing can be drawn until [attach] (a synced board that is still opening).
+  BoardModel({bool withFakeFriend = true, bool waitForBoard = false})
+    : _waiting = waitForBoard {
     if (withFakeFriend) _friendScript.addAll(fakeFriendLines());
   }
 
@@ -109,6 +114,19 @@ class BoardModel extends ChangeNotifier {
   /// The board's name from the server, or null in the demo.
   String? boardTitle;
 
+  /// True while a synced board is not open yet (drawing is off then).
+  bool _waiting;
+
+  /// True when a finger may draw now: not waiting for the board, and a synced board knows its page.
+  bool get canDraw =>
+      !_waiting && (_session == null || _session!.engine.pageId != null);
+
+  /// True when undo has something to take back.
+  bool get canUndo => switch (_session) {
+    final session? => session.engine.undoTarget != null,
+    null => _history.isNotEmpty,
+  };
+
   /// True when the board runs on the sync engine instead of the demo.
   bool get synced => _session != null;
 
@@ -121,6 +139,7 @@ class BoardModel extends ChangeNotifier {
   /// Runs the board on [session]: opens it (sync first, then the live channel) and from then on
   /// paints what the engine and the channel say. The demo friend is stopped.
   Future<void> attach(LiveSession session, {String? title}) async {
+    await detach(); // never two sessions at once
     _friendScript.clear();
     arriving = null;
     _finished.clear();
@@ -132,18 +151,35 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
     await session.start();
     if (_session != session) return; // detached while opening
+    _waiting = false;
     _rebuildFromEngine();
-    _retry = Timer.periodic(const Duration(seconds: 15), (_) => resume());
+    // Only while something waits: unsent work, or no live channel (then no hints arrive either).
+    _retry = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (session.engine.pending.isNotEmpty || !session.joined) resume();
+    });
     notifyListeners();
   }
 
-  /// Stops the synced board (sign-out or app close).
+  /// Stops the synced board (sign-out or app close) and empties the screen, so the next person
+  /// never sees this board. Drawing stays off until the next [attach].
   Future<void> detach() async {
     final session = _session;
+    if (session == null) return;
     _session = null;
     _retry?.cancel();
     _retry = null;
-    if (session != null) await session.stop();
+    _waiting = true;
+    _finished.clear();
+    _itemCache.clear();
+    _friendsLive = <InkStroke>[];
+    _liveCache.clear();
+    _pieceOrigin.clear();
+    _gestureRemoved.clear();
+    _erasing = null;
+    live = null;
+    boardTitle = null;
+    notifyListeners();
+    await session.stop();
   }
 
   /// After a network loss or when the app comes back: sends what waits and catches up.
@@ -217,9 +253,10 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Switches to one of the two erasers.
+  /// Switches to one of the two erasers. A line still under a finger is finished first.
   void pickEraser(Tool eraser) {
     assert(eraser != Tool.pen);
+    if (live != null) up();
     tool = eraser;
     notifyListeners();
   }
@@ -230,6 +267,7 @@ class BoardModel extends ChangeNotifier {
   /// Starts a line, or an erase, at [x], [y] in board widths. [pressure] is
   /// the pen's real pressure (0 to 1), or null for a finger or mouse.
   void down(double x, double y, {double? pressure}) {
+    if (!canDraw) return;
     if (erasing) {
       _lastErase = null;
       _erasing = _Action();
@@ -283,7 +321,7 @@ class BoardModel extends ChangeNotifier {
   /// Takes back my last action: removes a line I drew, or brings back lines I erased.
   void undo() {
     if (_session case final session?) {
-      unawaited(session.engine.undo());
+      unawaited(session.engine.undo().catchError((Object _) => false));
       return;
     }
     if (_history.isEmpty) return;
@@ -294,18 +332,20 @@ class BoardModel extends ChangeNotifier {
   }
 
   /// Clears the synced board: the page goes to history and a new one opens (needs a network).
-  /// Returns false when offline. In the demo it simply empties the board.
-  Future<bool> clearBoard() async {
+  /// In the demo it simply empties the board.
+  Future<ClearResult> clearBoard() async {
     final session = _session;
     if (session == null) {
       clear();
-      return true;
+      return ClearResult.done;
     }
     try {
-      await session.engine.clear();
-      return true;
+      await session.clear();
+      return ClearResult.done;
     } on OfflineException {
-      return false;
+      return ClearResult.offline;
+    } on Object {
+      return ClearResult.refused;
     }
   }
 
@@ -373,7 +413,7 @@ class BoardModel extends ChangeNotifier {
     return false;
   }
 
-  /// Erases along the eraser's path since its last position, on my lines only.
+  /// Erases along the eraser's path since its last position, on anyone's lines.
   /// Lines are tested segment by segment, so a fast, sparse line is still hit.
   /// The whole-line eraser removes each line it touches; the part eraser
   /// removes only the points it passes over and keeps the pieces around them.
@@ -382,7 +422,8 @@ class BoardModel extends ChangeNotifier {
     _lastErase = to;
     final action = _erasing ??= _Action();
     final hit = _finished
-        .where((s) => s.author == meId && _lineNear(s, from, to, eraserReach))
+        // The eraser works on anyone's lines (PLAN.md section 1; decision 0011).
+        .where((s) => _lineNear(s, from, to, eraserReach))
         .toList();
     if (hit.isEmpty) return;
     for (final line in hit) {

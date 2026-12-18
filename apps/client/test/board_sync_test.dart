@@ -2,8 +2,11 @@
 // channels. Drawing, part erase, whole-line erase, undo and a friend's live line, end to end through
 // the real SyncEngine and LiveSession.
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loudlines/board/board_model.dart';
+import 'package:loudlines/sync/board_opener.dart';
 import 'package:loudlines/sync/live_channel.dart';
 import 'package:loudlines/sync/live_session.dart';
 import 'package:loudlines/sync/sync_engine.dart';
@@ -106,14 +109,25 @@ void main() {
         ..down(0.6, 0.3)
         ..move(0.6, 0.7)
         ..move(0.75, 0.7)
-        ..move(0.75, 0.3)
-        ..up();
-      final before = ada.finished.map((l) => l.points.length).toList();
+        ..move(0.75, 0.3);
+      // What the gesture shows on screen, before the erase operation exists (reviewer, Phase 4).
+      // Pieces of one line share its drawing rank, so compare by id, not by order.
+      final before = <String?, int>{
+        for (final l in ada.finished) l.id: l.points.length,
+      };
+      expect(
+        before.length,
+        greaterThan(2),
+        reason: 'a piece of a piece was made',
+      );
+      ada.up();
       await settle();
       await adaSession.engine.resume();
       await settle();
       // The engine's view after the round trip equals what the gesture showed.
-      expect(ada.finished.map((l) => l.points.length).toList(), before);
+      expect(<String?, int>{
+        for (final l in ada.finished) l.id: l.points.length,
+      }, before);
     },
   );
 
@@ -133,7 +147,7 @@ void main() {
     expect(ada.finished, hasLength(1));
   });
 
-  test("I cannot erase a friend's line", () async {
+  test("the eraser works on a friend's line too (PLAN.md section 1)", () async {
     final server = FakeServer('board');
     final (ada, _, _) = await device(server, 'ada');
     final (bo, boSession, _) = await device(server, 'bo');
@@ -145,7 +159,68 @@ void main() {
       ..down(0.5, 0.45)
       ..move(0.5, 0.55)
       ..up();
+    expect(bo.finished, isEmpty);
+    await settle();
+    final ops = server.opsByPage[server.pages.last]!;
+    expect(ops.where((o) => o.kind.name == 'erase'), hasLength(1));
+  });
+
+  test(
+    'nothing can be drawn while the synced board is still opening',
+    () async {
+      final model = BoardModel(withFakeFriend: false, waitForBoard: true);
+      model.down(0.1, 0.1);
+      expect(model.live, isNull);
+      model.up();
+      expect(model.finished, isEmpty);
+    },
+  );
+
+  test(
+    'detach empties the screen and stops drawing until the next board',
+    () async {
+      final server = FakeServer('board');
+      final (ada, _, _) = await device(server, 'ada');
+      drawLine(ada, 0.1, 0.9, 0.5);
+      await ada.detach();
+      expect(ada.finished, isEmpty);
+      expect(ada.boardTitle, isNull);
+      ada.down(0.2, 0.2);
+      expect(ada.live, isNull);
+    },
+  );
+
+  test('a clear reaches the friend at once through the next batch', () async {
+    final server = FakeServer('board');
+    final (ada, _, adaLink) = await device(server, 'ada');
+    final (bo, boSession, boLink) = await device(server, 'bo');
+    drawLine(ada, 0.1, 0.9, 0.5);
+    await settle();
+    await boSession.engine.resume();
     expect(bo.finished, hasLength(1));
+    adaLink.sent.clear();
+    expect(await ada.clearBoard(), ClearResult.done);
+    await settle(); // a batch tick carries the hint
+    final hint = adaLink.sent.firstWhere((b) => b['op'] != null);
+    boLink.incoming.add(LiveMessage('pts', 'ada', hint));
+    await settle();
+    expect(bo.finished, isEmpty);
+  });
+
+  test('a pen line still down is finished when the eraser is picked', () async {
+    final server = FakeServer('board');
+    final (ada, _, _) = await device(server, 'ada');
+    ada
+      ..down(0.1, 0.5)
+      ..move(0.5, 0.5)
+      ..pickEraser(Tool.eraseLine);
+    expect(ada.live, isNull);
+    expect(ada.finished, hasLength(1));
+  });
+
+  test('each user has their own outbox folder', () {
+    final root = Directory('outbox');
+    expect(userFolder(root, 'ada').path, isNot(userFolder(root, 'bo').path));
   });
 
   test(

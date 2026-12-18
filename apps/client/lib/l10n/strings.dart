@@ -71,6 +71,8 @@ class Strings {
   String get menuClearBoard => _he ? 'ניקוי הלוח' : 'Clear the board';
   String get clearNeedsNetwork =>
       _he ? 'אפשר לנקות רק עם חיבור לרשת' : 'Clearing needs a connection';
+  String get clearRefused =>
+      _he ? 'אי אפשר לנקות את הלוח הזה' : 'This board cannot be cleared';
 
   String get lineLabTitle => _he ? 'מעבדת קווים' : 'Line lab';
   String get lineLabHint => _he

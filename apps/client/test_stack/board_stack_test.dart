@@ -60,7 +60,7 @@ void main() {
       // A has no board yet: openMyBoard makes one. Then A invites B.
       final openedA = await openMyBoard(
         clientA,
-        outboxFolder: Directory('${temp.path}/a'),
+        root: Directory('${temp.path}/a'),
         newBoardName: 'Our board',
       );
       final a = BoardModel(withFakeFriend: false);
@@ -78,7 +78,7 @@ void main() {
       // B opens "my board": the one it just joined.
       final openedB = await openMyBoard(
         clientB,
-        outboxFolder: Directory('${temp.path}/b'),
+        root: Directory('${temp.path}/b'),
         newBoardName: 'Other',
       );
       expect(openedB.session.engine.boardId, openedA.session.engine.boardId);
@@ -98,6 +98,7 @@ void main() {
       await _until(() => b.friendsLive.isEmpty);
       expect(b.finished.single.author, openedA.session.engine.me);
 
+      // From here B never polls: erase, undo and clear must reach it live (hints in the batches).
       // A erases the middle: B gets the two pieces.
       a
         ..pickEraser(Tool.erasePart)
@@ -106,20 +107,17 @@ void main() {
         ..up();
       expect(a.finished, hasLength(2));
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      await b.resume(); // the erase sends no live hint of its own until the next batch tick
       await _until(() => b.finished.length == 2);
 
       // A undoes the erase: the whole line is back on both.
       a.undo();
       await _until(() => a.finished.length == 1);
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      await b.resume();
       await _until(() => b.finished.length == 1);
 
       // A clears the board: both move to the new, empty page.
-      expect(await a.clearBoard(), isTrue);
+      expect(await a.clearBoard(), ClearResult.done);
       await _until(() => a.finished.isEmpty);
-      await b.resume();
       await _until(() => b.finished.isEmpty);
 
       await a.detach();

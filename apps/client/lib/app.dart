@@ -100,17 +100,17 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final user = accounts.userId;
     if (user == _boardUser) return;
     _openRetry?.cancel();
-    if (_boardUser != null) await _board.detach();
-    _boardUser = user;
-    if (user == null) return;
+    final hadBoard = _boardUser != null;
+    _boardUser =
+        user; // set before any wait, so a second auth event does not open twice
+    if (hadBoard) await _board.detach();
+    if (user == null || _boardUser != user) return;
     try {
       final support = await getApplicationSupportDirectory();
       final strings = _language == AppLanguage.he ? Strings.he : Strings.en;
       final opened = await openMyBoard(
         accounts.client,
-        outboxFolder: Directory(
-          '${support.path}${Platform.pathSeparator}outbox',
-        ),
+        root: Directory('${support.path}${Platform.pathSeparator}outbox'),
         newBoardName: strings.boardName,
       );
       if (_boardUser != user || !mounted) return;
@@ -133,10 +133,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// The demo board for the chosen start. With a friend, the friend starts
   /// drawing after 3 seconds, so the empty board is seen first.
   BoardModel _makeBoard() {
-    final model = BoardModel(withFakeFriend: false);
     if (widget.accounts != null) {
-      return model; // synced: filled by _followSignIn
+      // Synced: no drawing until _followSignIn has opened the board, so no line lives only in memory.
+      return BoardModel(withFakeFriend: false, waitForBoard: true);
     }
+    final model = BoardModel(withFakeFriend: false);
     switch (widget.start) {
       case DemoStart.boardWithFriend:
         _friendDelay = Timer(const Duration(seconds: 3), model.replayFriend);

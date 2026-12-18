@@ -64,8 +64,16 @@ class _BoardScreenState extends State<BoardScreen> {
 
   /// Clears the synced board; says so when there is no network.
   Future<void> _clearBoard(Strings strings) async {
-    final ok = await widget.model.clearBoard();
-    if (!ok && mounted) _showNotice(strings.clearNeedsNetwork);
+    final result = await widget.model.clearBoard();
+    if (!mounted) return;
+    switch (result) {
+      case ClearResult.offline:
+        _showNotice(strings.clearNeedsNetwork);
+      case ClearResult.refused:
+        _showNotice(strings.clearRefused);
+      case ClearResult.done:
+        break;
+    }
   }
 
   /// Closes the menu if it is open.
