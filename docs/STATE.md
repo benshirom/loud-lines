@@ -6,18 +6,21 @@ Phase 1 so far:
 - S1 spike code: apps/client/lib/spikes/s1_drawing/. Decision 0003 (perfect_freehand + baked image).
   Fake finger draws 10 s per render mode on a 2,000-stroke page; prints S1RESULT JSON.
 - Eval script: evals/perf1_s1_android.ps1 [-Runs N] (terminal panel; profile APK; saves docs/evidence/phase-1/).
+- Windows eval: evals/perf1_s1_windows.ps1 [-Runs N] (writes the result through S1_OUT, app exits by itself).
 - S1 Android result (4 valid runs): vectorPaths FAILS PERF-1 (44 fps, 0% within 16.7 ms);
   bakedImage PASSES PERF-1 (118.8 fps, 100% within 16.7 ms and 8.3 ms, 13-15 dropped refreshes per 10 s,
   max gap 16.65 ms, baking a finished line <= 0.68 ms).
-- Harness problems found and fixed on the way: docs/ATTEMPTS.md (3 rows, 2026-12-18).
+- Harness problems found and fixed on the way: docs/ATTEMPTS.md (4 rows, 2026-12-18).
+- S1 Windows result (3 valid runs, window 1264x605): vectorPaths FAILS (15 fps); bakedImage PASSES
+  (53-61 fps, 100% within 16.7 ms, 0 dropped, p95 <= 4.4 ms).
+- Ben drew with his finger on the phone: touch and look excellent. S Pen line too thick: width is simulated
+  from speed, real pen pressure ignored. Requirement for Phase 4 (decision 0003).
 
 S1 still open:
-- Windows measurement (not run).
-- Ben draws with his own finger and says if it feels smooth (fake finger only so far).
 - Cost of rebuilding the baked image on undo/erase/clear (not measured).
 
 Next 3 steps:
-1. S1 on Windows, then Ben's finger check.
+1. Measure rebuild cost of the baked image (undo/erase/clear) on the phone.
 2. S2 sync spike (Supabase realtime, Windows + phone) and S4 Windows pane spike.
 3. S3 widget on the phone, S5 iOS in CI, S6 guest upgrade.
 

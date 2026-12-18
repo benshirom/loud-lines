@@ -19,6 +19,10 @@ const bool autoRun = bool.fromEnvironment('S1_AUTORUN');
 /// How many random strokes the busy page has (PERF-1 uses 2,000).
 const int seedCount = int.fromEnvironment('S1_STROKES', defaultValue: 2000);
 
+/// When set, the result line is also written to this file and the app exits.
+/// Needed on Windows, where a desktop app has no console to print to.
+const String outFile = String.fromEnvironment('S1_OUT');
+
 /// Starts the spike app.
 void main() => runApp(const S1App());
 
@@ -85,20 +89,22 @@ class _S1ScreenState extends State<S1Screen> with TickerProviderStateMixin {
       await Future<void>.delayed(const Duration(seconds: 2));
       final recorder = FrameRecorder(refreshRate: view.display.refreshRate)
         ..start();
-      await AutoDrawer(
+      final sent = await AutoDrawer(
         vsync: this,
         area: area,
       ).run(const Duration(seconds: 10));
       final stats = await recorder.stop();
-      // Sanity check: the fake finger must really have drawn on the board.
+      // Sanity check: every stroke the fake finger started must be on the board.
+      // A slow device starts fewer strokes; that is a result, not a failure.
       final drawn = _board.finished.length - seedCount;
       results[mode.name] = <String, Object>{
         ...stats.toJson(),
+        'strokesSent': sent,
         'strokesDrawn': drawn,
         'maxStrokeEndMs': _maxRounded(_board.strokeEndMs),
       };
-      if (drawn < 10) {
-        _fail('Only $drawn strokes drawn in ${mode.name}; no result.');
+      if (sent == 0 || drawn != sent) {
+        _fail('Sent $sent strokes, $drawn drawn in ${mode.name}; no result.');
         return;
       }
     }
@@ -111,13 +117,22 @@ class _S1ScreenState extends State<S1Screen> with TickerProviderStateMixin {
       'results': results,
     };
     final line = 'S1RESULT ${jsonEncode(report)}';
-    // print, not debugPrint: it must appear in profile builds (logcat / console).
-    // ignore: avoid_print
-    print(line);
+    _emit(line);
     setState(() {
       _status = const JsonEncoder.withIndent(' ').convert(results);
       _busy = false;
     });
+  }
+
+  /// Prints [line], and when [outFile] is set, also writes it there and exits.
+  void _emit(String line) {
+    // print, not debugPrint: it must appear in profile builds (logcat / console).
+    // ignore: avoid_print
+    print(line);
+    if (outFile.isNotEmpty) {
+      File(outFile).writeAsStringSync(line);
+      exit(0);
+    }
   }
 
   /// Returns the canvas rectangle in global logical pixels once it is not empty,
@@ -142,8 +157,7 @@ class _S1ScreenState extends State<S1Screen> with TickerProviderStateMixin {
 
   /// Prints a failure line instead of a result, so a broken run is never counted.
   void _fail(String reason) {
-    // ignore: avoid_print
-    print('S1FAIL $reason');
+    _emit('S1FAIL $reason');
     setState(() {
       _status = reason;
       _busy = false;

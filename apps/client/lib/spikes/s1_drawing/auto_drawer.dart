@@ -19,8 +19,10 @@ class AutoDrawer {
   static const int _ticksPerStroke = 45;
 
   /// Draws continuous strokes for [total], then lifts the finger.
-  Future<void> run(Duration total) {
-    final done = Completer<void>();
+  /// Returns how many strokes it started, so the caller can check they all arrived.
+  Future<int> run(Duration total) {
+    final done = Completer<int>();
+    var started = 0;
     final random = Random(2);
     var pointer = 1000;
     var tick = 0;
@@ -35,7 +37,7 @@ class AutoDrawer {
           _send(PointerUpEvent(pointer: pointer, position: last!));
         }
         ticker.dispose();
-        done.complete();
+        done.complete(started);
         return;
       }
       if (strokeTick == 0) {
@@ -63,6 +65,7 @@ class AutoDrawer {
       );
       if (strokeTick == 0) {
         _send(PointerDownEvent(pointer: pointer, position: position));
+        started++;
       } else if (strokeTick == _ticksPerStroke - 1) {
         _send(PointerUpEvent(pointer: pointer, position: position));
       } else {

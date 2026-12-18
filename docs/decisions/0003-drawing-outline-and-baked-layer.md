@@ -17,8 +17,22 @@ Date: 2026-12-18. Status: accepted for the spike; confirm at Gate A.
 
 4 runs each. Baking one finished line took at most 0.68 ms. Evidence: `docs/evidence/phase-1/s1-android-*.json`.
 
+Windows (Ben's PC, window 1264 x 605 at pixel ratio 1.0, Flutter reports 50 Hz), 3 runs each:
+| Method | fps | p95 slower thread | Frames within 16.7 ms | Dropped refreshes in 10 s |
+|---|---|---|---|---|
+| Vector paths every frame | 15.2 to 15.3 | 67.2 to 68.1 ms | 0% | 347 to 350 |
+| Baked image | 52.6 to 61.0 | 3.56 to 4.39 ms | 100% | 0 |
+
+The fps above 50 suggests the screen is really 60 Hz; with a 60 Hz period the largest gap
+(21.7 ms) still counts as 0 dropped. Evidence: `docs/evidence/phase-1/s1-windows-*.json`.
+
+Ben drew on the phone with his finger (2026-12-18): "touch and look are excellent".
+
 ## Costs and open points
 - Undo, erase and clear must rebuild the image from the stroke list. That cost is not measured yet.
-- The image uses memory: about 1080 x 1755 x 4 bytes = 7.6 MB on this phone.
-- Windows is not measured yet.
+- The image uses memory: about 1080 x 1755 x 4 bytes = 7.6 MB on this phone. A full-screen pane on a
+  4K screen would be about 33 MB and slower to draw; Windows was measured only in a small window.
+- S Pen: the spike ignores real pen pressure (width is simulated from speed) and uses one base width,
+  so a slow pen gives a thick line (Ben's check). Phase 4 must use real pressure for stylus input
+  and a thinner base width for the pen.
 - The package declares `uses-material-design: true`; Flutter prints a warning only. No Material code is used.
