@@ -1,3 +1,58 @@
+Phase: 3 (foundation), nearly done. Branch phase-3/foundation, PR #13 (draft). Plan: docs/plans/phase-3.md.
+Phase 2 is merged (PR #12, squash 8ec61b1).
+
+Done, with evidence links:
+- Migrations (supabase/migrations/2026121810*): profiles, boards, members, pages, operations, plans and limits,
+  live channel and file policies, feature flags, account deletion and export, GUEST-2 move, nightly guest clean-up.
+  RLS on every table; least-privilege grants. Decision 0010.
+- Checks on the local stack: 65 pgTAP tests; ACCESS-1, PLAN-1 pass; GUEST-1 5/5 and GUEST-2 5/5
+  (docs/EVAL_REPORT.md Phase 3, docs/evidence/phase-3/). Mutation runs make each eval fail.
+- CI job "database tests" runs all of it on every PR.
+- App: AccountService (guest, email code, linking, GUEST-2 move with retry and guest restore, Google native,
+  Apple behind a flag), welcome and account screens (builder), error reports without personal text (Sentry, off
+  without a DSN). Through the app's code against the local stack 4/4; real Windows app end-to-end 1/1.
+- Hosted project: anonymous sign-ins on, manual linking on, 6-digit codes for 10 minutes, app redirect URL.
+  Read back with `supabase config diff`. Old values for rollback: anon off, manual linking off, otp 8 digits /
+  3600 s, no redirect URL (supabase/hosted/supabase/config.jsonc).
+- Reviewer: 0 Critical, 2 Major (GUEST-2 stranding, weak clean-up test), 9 Minor. Both Major fixed;
+  Minors fixed or written below and in decision 0010. Learning note: docs/learning/phase-3.he.md.
+
+In progress: nothing running.
+
+Blocked, and by what:
+- Google sign-in verification: needs Ben to create OAuth clients (web, Android with debug and release SHA-1,
+  iOS) in the Google Cloud project behind Firebase "loud-lines-app"; then set the hosted Google provider and
+  turn on the `google_sign_in` flag.
+- Code-only emails on the hosted project: need an SMTP provider (may cost: Gate B; before Gate C anyway).
+
+Not verified (open):
+- Google sign-in end to end; Apple (Gate B). Real error report sending (no Sentry DSN; creating one is Ben's call).
+- Migrations are not on the hosted project yet (push after PR #13 is merged: `supabase db push`).
+- Android and iOS builds with the new plugins: CI only; not run on Ben's phone.
+- WIN-1: sleep, second monitor, PC restart. S5 widget on a real iPhone (Gate B). iOS store icon alpha (Phase 7).
+
+Next 3 steps:
+1. Ben: review and merge PR #13; then push the migrations to the hosted project and read them back.
+2. Ben: Google OAuth clients (steps in docs/plans/phase-3.md), then verify GUEST-1 for Google on his phone.
+3. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves);
+   save each person's chosen line style on the server (style switch added 2026-12-18, decision 0009).
+
+Open Critical / Major / Minor:
+- Critical 0, Major 0.
+- Minor (Phase 3):
+  - public live channels with a board's name are possible (isolated, no leak): turn off public access in Phase 4;
+  - welcome and account screens not yet in the RTL-1/A11Y-1 screen-reader suite;
+  - SignField has no paste menu on touch (Ctrl+V works); check on the phone;
+  - in the Windows end-to-end test, `showKeyboard` did not focus the code field (a tap does); check keyboard
+    focus and TalkBack activation on the code field;
+  - if the app is killed between the account sign-in and the move, the guest session is not kept;
+  - code guessing: no per-code attempt limit; add captcha or tighter limits before Gate C;
+  - export copies all data to the clipboard (large, readable by other apps): offer a file in Phase 4.
+- Minor (Phase 1, still open): remove the S4 test-only channel methods before Phase 5; limit the S3 push URL
+  to the storage host; revoke the Firebase service account key if not needed until Phase 5.
+- Notes: local Supabase stack for the main project is running (`supabase stop --workdir .` to stop).
+
+----- Phase 2 record below -----
 Phase: 2 (design direction) done; exit met. Next: Phase 3 (foundation).
 Ben chose direction A "sign painter" (decision 0009) and approved it on his phone on 2026-12-18.
 Branch phase-2/direction-a, PR #12.

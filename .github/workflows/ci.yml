@@ -74,6 +74,46 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: flutter test
 
+  database:
+    name: database tests
+    # Local Supabase stack in Docker: migrations, pgTAP tests, then the Phase 3 evals.
+    # Only local demo keys exist here; no secret is used.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_CLI_VERSION: "3.7.0"
+      SUPABASE_CLI: ${{ github.workspace }}/supabase-cli/supabase
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Supabase CLI (checksum verified)
+        run: |
+          base="https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}"
+          file="supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz"
+          mkdir -p supabase-cli && cd supabase-cli
+          curl -sSfL -o "$file" "$base/$file"
+          curl -sSfL -o sums.txt "$base/checksums.txt"
+          grep " $file\$" sums.txt | sha256sum -c -
+          tar -xzf "$file" supabase
+          ./supabase --version
+      - name: Start the local stack
+        run: $SUPABASE_CLI start --workdir . -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
+      - name: Wait until auth sends the code-only email
+        # Right after start, auth may still use its default link email, because it could not yet load
+        # our templates from the gateway (two CI runs, ATTEMPTS.md). Probe until the real email arrives.
+        run: node evals/wait_for_code_email.mjs
+      - name: Database tests (pgTAP)
+        run: $SUPABASE_CLI test db --workdir .
+      - name: ACCESS-1
+        run: node evals/access1.mjs
+      - name: PLAN-1
+        run: node evals/plan1.mjs
+      - name: GUEST-1
+        run: node evals/guest1.mjs --runs 2
+      - name: GUEST-2
+        run: node evals/guest2.mjs --runs 2
+
   android:
     name: build android
     needs: [secrets, checks]

@@ -33,6 +33,59 @@ void main() {
     }
   });
 
+  test(
+    'the line style is picked apart from the color, and old lines keep theirs',
+    () {
+      final model = BoardModel(withFakeFriend: false);
+      model
+        ..down(0.1, 0.1)
+        ..move(0.3, 0.2)
+        ..up();
+      model
+        ..nextStyle()
+        ..pickPen(BoardModel.penColors[1])
+        ..down(0.2, 0.3)
+        ..move(0.4, 0.4)
+        ..up();
+      final lines = model.finished;
+      expect(lines[0].style.name, LineStyles.brush.name);
+      expect(lines[1].style.name, LineStyles.fineLiner.name);
+      expect(
+        lines[1].style.color,
+        BoardModel.penColors[1],
+        reason: 'the pen still sets the color',
+      );
+      model
+        ..nextStyle()
+        ..nextStyle();
+      expect(
+        model.myStyle.name,
+        LineStyles.brush.name,
+        reason: 'three taps go round',
+      );
+    },
+  );
+
+  testWidgets('the style switch in the tool bar changes my line style', (
+    tester,
+  ) async {
+    setView(tester, const Size(412, 915));
+    await tester.pumpWidget(
+      const LoudLinesApp(start: DemoStart.boardEmpty, language: AppLanguage.he),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.he.styleBrush), findsOneWidget);
+    await tester.tap(find.text(Strings.he.styleBrush));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.he.styleFineLiner), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        Strings.he.lineStyleLabel(Strings.he.styleFineLiner),
+      ),
+      findsOneWidget,
+    );
+  });
+
   test('undo after an erase brings the erased line back', () {
     final model = BoardModel(withFakeFriend: false);
     model

@@ -1,11 +1,11 @@
 # Project map
 
 ## Folders
-- `apps/client` - Flutter app for Android, iOS and Windows. Entry: `lib/main.dart`.
+- `apps/client` - Flutter app for Android, iOS and Windows. Entry: `lib/main.dart`. Sign-in and account: `lib/account/`. Error reports: `lib/platform/error_reports.dart`. Tests against the local stack: `test_local/`.
 - `apps/admin` - admin website (Phase 6, not created yet).
 - `packages/core` - shared models (created when first needed).
-- `supabase/` - Supabase CLI config now; migrations, RLS policies, Edge Functions in Phase 3.
-- `evals/` - runnable checks from docs/PLAN.md section 7. Now: `sec1_secret_rules.sh` (SEC-1).
+- `supabase/` - local Supabase config, `migrations/` (schema, RLS, plan limits, account functions), `tests/database/` (pgTAP), `templates/` (code-only emails), `hosted/` (the few auth settings pushed to the hosted project).
+- `evals/` - runnable checks from docs/PLAN.md section 7: SEC-1, the Phase 1 spikes, and Phase 3 `access1.mjs`, `plan1.mjs`, `guest1.mjs`, `guest2.mjs`, `account_client.ps1` (local stack; helpers in `evals/lib/`).
 - `.gitleaks.toml` - secret scanner rules (defaults plus Supabase rules).
 - `docs/` - plan, state, attempts, model log, decisions, learning notes.
 - `.github/` - CI workflow and its scripts.

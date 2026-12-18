@@ -1,0 +1,73 @@
+{
+  "eval": "GUEST-1 (email code, Phase 3 schema)",
+  "runs": 5,
+  "passed": 5,
+  "pass": true,
+  "results": [
+    {
+      "run": 1,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameId": true,
+      "noLongerGuest": true,
+      "boardKept": true,
+      "stillOwner": true,
+      "linesKept": true,
+      "nameKept": true,
+      "sameIdOnNewDevice": true,
+      "boardOnNewDevice": true
+    },
+    {
+      "run": 2,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameId": true,
+      "noLongerGuest": true,
+      "boardKept": true,
+      "stillOwner": true,
+      "linesKept": true,
+      "nameKept": true,
+      "sameIdOnNewDevice": true,
+      "boardOnNewDevice": true
+    },
+    {
+      "run": 3,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameId": true,
+      "noLongerGuest": true,
+      "boardKept": true,
+      "stillOwner": true,
+      "linesKept": true,
+      "nameKept": true,
+      "sameIdOnNewDevice": true,
+      "boardOnNewDevice": true
+    },
+    {
+      "run": 4,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameId": true,
+      "noLongerGuest": true,
+      "boardKept": true,
+      "stillOwner": true,
+      "linesKept": true,
+      "nameKept": true,
+      "sameIdOnNewDevice": true,
+      "boardOnNewDevice": true
+    },
+    {
+      "run": 5,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameId": true,
+      "noLongerGuest": true,
+      "boardKept": true,
+      "stillOwner": true,
+      "linesKept": true,
+      "nameKept": true,
+      "sameIdOnNewDevice": true,
+      "boardOnNewDevice": true
+    }
+  ]
+}
