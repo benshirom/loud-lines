@@ -102,11 +102,11 @@ If any of them fails, do not ask for the payment.
 |---|---|---|
 | Flutter platforms | Android, iOS and Windows 10/11 are officially supported **[checked]** | One app codebase |
 | Drawing speed | A Flutter canvas package claims 60 FPS with thousands of strokes on mid-range Android. This is the author's own claim **[checked]** | Measure it ourselves in spike S1 |
-| Realtime cost | Supabase counts one message sent **plus one per receiver**. Free: 2 million per month, 100 per second, 200 connections, 256 KB per message. Pro: 5 million, then 2.50 USD per million **[checked]** | Naive streaming is too expensive. See section 5 |
+| Realtime cost | Supabase counts one message sent **plus one per receiver**. Free: 2 million per month, 100 per second, 200 connections, 256 KB per message. Pro: 5 million, then 2.50 USD per million **[checked]** | Naive streaming is too expensive. See section 5. **Measured in S2:** the 100 per second limit allows about 3 pairs drawing at the same second on Free at the spike rate, about 5 at the COST-2 budget, if received messages count toward it [not checked] (decision 0004) |
 | Free project pausing | A free Supabase project pauses after a week of low activity. Limit of 2 active projects; paused ones do not count **[checked]** | Move to Pro (from 25 USD per month) before public release. Gate B |
 | Android widget | Normal-priority push arrives at once when the phone is awake, and may wait while it sleeps **[checked]** | Use normal priority for silent widget updates |
 | iOS widget | About 40 to 70 background refreshes per day. iOS 26 adds widget push, which is also budgeted and not guaranteed on time **[checked]** | Never promise a live widget on iOS. Update after a drawing pause |
-| Windows desktop | No official way to keep a window visible after "Show desktop" (Win+D). Workarounds exist and may break **[checked]** | Highest risk. Spike S4, with a fallback |
+| Windows desktop | No official way to keep a window visible after "Show desktop" (Win+D). Workarounds exist and may break **[checked]** | Highest risk. Spike S4, with a fallback. **Measured in S4:** a pane owned by the desktop window (Progman) survives Win+D and Explorer restarts (decision 0006) |
 | iOS builds without a Mac | GitHub-hosted macOS runners are free for public repos. In private repos they use the quota 10 times faster **[checked]** | Build iOS there. Reduce macOS runs before going private |
 | xtool | Builds iOS apps from Windows through WSL. No App Store upload documented **[checked]** | Optional helper only, never required |
 | Free Apple account | Apps expire after 7 days. No remote push, no Sign in with Apple, no TestFlight **[checked]** | Those features wait for the payment |
@@ -146,7 +146,7 @@ Choose packages in Phase 1 by maintenance, platform support, license and measure
 3. Draw locally first. The user never waits for the network.
 4. Finished strokes are saved to the database. That is the source of truth.
 5. Live points are streamed **only while another person has this board open**. Otherwise send nothing live.
-6. Batch live points. Start with 5 batches per second and tune it in spike S2. Presence events count too, so include them in measurements.
+6. Batch live points, 5 batches per second (S2 measured p95 round trip under 190 ms). A new line must not cause an extra batch: one batch may carry the end of one line and the start of the next. Presence events count too, so include them in measurements.
 7. After a reconnect, fetch everything after the last known order number.
 8. Put the live transport behind one small interface, so it can be replaced if cost or limits demand it.
 9. Realtime channels are private and authorized per board member.
@@ -236,8 +236,9 @@ Write these as runnable scripts in `evals/` where possible. Thresholds are start
 | PLAN-1 | Direct API calls cannot pass any plan or member limit, including two requests at once |
 | PLAN-2 | Downgrade makes extra boards view-only and deletes nothing |
 | COST-1 | Drawing alone sends 0 live point messages |
-| COST-2 | Measured messages per drawing minute stay within the budget written in spike S2 |
+| COST-2 | At most 300 live batches per drawing minute per device (budget from spike S2, decision 0004) |
 | PERF-1 | On Ben's phone, a page with 2,000 strokes: 95% of frames within 16.7 ms while drawing |
+| PERF-3 | On Ben's phone, undo or erase on a 2,000-stroke page drops at most 2 screen refreshes while drawing (S1 found 75-83 ms freezes with a full rebuild, decision 0003) |
 | PERF-2 | Cold start to usable board under 2.5 s on Ben's phone |
 | WIDGET-1 | Android, awake and online: widget updated within 60 s after a drawing pause, in 19 of 20 runs |
 | WIDGET-2 | Two widgets with different boards never mix |
@@ -517,6 +518,7 @@ Every phase ends with: evals run, reviewer passed, Minor items closed, learning 
 ### Phase 3: foundation
 - [ ] Database, RLS, migrations, local database.
 - [ ] Guest entry, email code, Google sign-in. Prepare Apple sign-in behind a flag.
+- [ ] "Confirm email" stays on in every environment; emails carry only a code (S6: with it off, an email is linked with no code). A guest whose email already has an account gets a clear path: sign in, then move the guest's boards in one server transaction (GUEST-2).
 - [ ] Account deletion and data export from the first version.
 - [ ] Plans table with server enforcement.
 - [ ] Error tracking without drawing content or personal text.
@@ -524,17 +526,18 @@ Every phase ends with: evals run, reviewer passed, Minor items closed, learning 
 **Exit:** ACCESS-1, PLAN-1, GUEST-1, GUEST-2.
 
 ### Phase 4: the live board
-- [ ] Pen, eraser, undo, clear to history, text, photos.
+- [ ] Pen, eraser, undo, clear to history, text, photos. Finished strokes in a baked image split into tiles, so undo and erase rebuild only what changed (S1). Real pen pressure and a thinner base width for a stylus (Ben's S Pen check in S1).
 - [ ] Outbox, live channel, catch-up, snapshots.
 - [ ] See who is here and watch their line move.
 - [ ] Invite by link and code. Join, leave, remove a member.
 - [ ] Several boards and plan limits in the UI.
 
-**Exit:** SYNC-1, SYNC-2, SYNC-3, UNDO-1, CLEAR-1, COST-1, COST-2, PERF-1, PERF-2, PLAN-2.
+**Exit:** SYNC-1, SYNC-2, SYNC-3, UNDO-1, CLEAR-1, COST-1, COST-2, PERF-1, PERF-2, PERF-3, PLAN-2.
 
 ### Phase 5: widget and Windows pane
 - [ ] Android widget: choose a board, sizes, offline image, tap to open, hide option.
-- [ ] Windows: desktop pane, pin, move, resize, remember position, start with Windows (opt-in), tray menu, single instance.
+- [ ] Windows: desktop pane, pin, move, resize, remember position, start with Windows (opt-in), tray menu, single instance. No title bar; keep its own size after a scale change (S4). Still to test for WIN-1: sleep, second monitor, PC restart.
+- [ ] Android widget: check Samsung "sleeping apps" and a sleeping phone on battery (S3 tested only awake and charging).
 - [ ] Windows installer. Check signing and warning screens **[verify]**. Any certificate cost goes through Gate B.
 
 **Exit:** WIDGET-1, WIDGET-2, WIN-1, WIN-2, plus Ben's check on his own phone and computer.
