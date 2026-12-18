@@ -1,0 +1,53 @@
+{
+  "eval": "GUEST-2",
+  "runs": 3,
+  "passed": 3,
+  "pass": true,
+  "results": [
+    {
+      "run": 1,
+      "pass": true,
+      "clashRefused": true,
+      "clashCode": "email_exists",
+      "clashIsClear": true,
+      "claimOk": true,
+      "accountBoardKept": true,
+      "guestBoardMoved": true,
+      "friendBoardMembershipMoved": true,
+      "linesMoved": true,
+      "friendStillSeesLine": true,
+      "codeSingleUse": true,
+      "oldGuestSeesNothing": true
+    },
+    {
+      "run": 2,
+      "pass": true,
+      "clashRefused": true,
+      "clashCode": "email_exists",
+      "clashIsClear": true,
+      "claimOk": true,
+      "accountBoardKept": true,
+      "guestBoardMoved": true,
+      "friendBoardMembershipMoved": true,
+      "linesMoved": true,
+      "friendStillSeesLine": true,
+      "codeSingleUse": true,
+      "oldGuestSeesNothing": true
+    },
+    {
+      "run": 3,
+      "pass": true,
+      "clashRefused": true,
+      "clashCode": "email_exists",
+      "clashIsClear": true,
+      "claimOk": true,
+      "accountBoardKept": true,
+      "guestBoardMoved": true,
+      "friendBoardMembershipMoved": true,
+      "linesMoved": true,
+      "friendStillSeesLine": true,
+      "codeSingleUse": true,
+      "oldGuestSeesNothing": true
+    }
+  ]
+}
