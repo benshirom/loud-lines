@@ -1,3 +1,7 @@
+// Declares FlutterWindow: the main app window that hosts the Flutter view.
+// Owns the Flutter controller and, for spike S4, the desktop pane and its channel.
+// Created by main.cpp.
+
 #ifndef RUNNER_FLUTTER_WINDOW_H_
 #define RUNNER_FLUTTER_WINDOW_H_
 
@@ -10,7 +14,7 @@
 #include "desktop_pane.h"
 #include "win32_window.h"
 
-// A window that does nothing but host a Flutter view.
+// A window that hosts the Flutter view and, for spike S4, the desktop pane behavior.
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.

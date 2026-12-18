@@ -30,8 +30,8 @@ code is already in place.
 | Win+D, pinned mode | 5 of 5, click 5 of 5 | same |
 | Win+D, normal mode (control) | 0 of 5: the check does catch a hidden window | same |
 | Explorer restart | Re-attached by itself, still on screen after Win+D | `evals/win1_s4_explorer.ps1` (automatic, with Ben's OK) |
-| Scale change 100% -> 125% -> 150% | Survived, still on screen after Win+D, Ben drew on it | Ben, with the pane's event log (dpi 120, 144) |
-| Sleep and wake | **Not verified.** Not done yet; Ben will test it later. The log path works (a test message was recorded). | - |
+| Scale change 100% -> 125% -> 150% | Survived: the log has the dpi changes (120, 144) and Ben drew on it (63 touches). "Still there after Win+D" is Ben's report, plus one scripted Win+D after the changes (visible) | Ben, with the pane's event log |
+| Sleep and wake | **Not verified.** Not done yet; Ben will test it later. The "going to sleep" line in `s4-win1-manual-*.json` is a message I posted to the pane by hand to check the log path, not a real sleep, so the wake-up code has never run | - |
 | Second monitor added or removed | Not verified: only one screen | - |
 | PC restart | Not verified: needs autostart and a saved position (Phase 5) | - |
 
@@ -42,3 +42,4 @@ Evidence: `docs/evidence/phase-1/s4-*.json`.
   The runner takes the size Windows suggests. The pane should keep its own logical size and place.
 - The pane has a normal title bar. A real pane needs no frame and its own move and resize handles.
 - Autostart, saved position and mode, and sleep must be tested before WIN-1 can pass in full.
+- `pressShowDesktop` and `clickCenter` on the `loudlines/pane` channel exist only for the automatic test. Remove them, or build them only into test builds, before Phase 5.
