@@ -37,7 +37,9 @@ The acks in the spike are for measuring only and are not counted.
 
 **Peak limit matters more than the monthly quota.** Free allows 100 messages per second for the whole
 project **[checked]**. One pair drawing at the same moment uses about 4 x 7.6 = 30 per second
-(2 senders, each also received once). So only about 3 pairs can draw at the same second on Free.
+(2 senders, each also received once), using the spike's 455 batches per minute. So only about 3 pairs can draw
+at the same second on Free. At the 300-per-minute budget (COST-2) it is 4 x 5 = 20 per second, about 5 pairs.
+Both figures assume received messages count toward the 100 per second limit; that is **[not checked]**.
 Pro raises the limit **[verify the exact number before Gate B]**.
 
 ## Why the phone sent more than 5 per second

@@ -93,6 +93,7 @@ class LiveSession {
   /// The local line ends.
   void localUp() => _strokeEnded = true;
 
+  /// Adds one local point, scaled to the shared 0..10000 grid, to the next batch.
   void _add(Offset point) {
     // 0..10000 integers keep the message small and are precise to 0.01%.
     _pending
@@ -125,6 +126,7 @@ class LiveSession {
     if (_strokeEnded) _strokeEnded = false;
   }
 
+  /// Handles one message from the channel: a peer's batch (answered with an ack) or an ack for us.
   void _onEvent(LiveEvent event) {
     final data = event.payload;
     if (event.event == 'batch' && data['from'] != deviceId) {
@@ -144,6 +146,7 @@ class LiveSession {
     }
   }
 
+  /// Turns a received batch message back into points and stroke ends.
   RemoteBatch _decode(Map<String, dynamic> data) {
     final raw = (data['p'] as List).cast<num>();
     return RemoteBatch(

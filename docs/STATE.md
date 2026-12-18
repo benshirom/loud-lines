@@ -21,7 +21,8 @@ Phase 1 so far:
 - S2 sync (decision 0004): Supabase Broadcast + Presence behind LiveTransport. eval evals/sync1_s2.ps1.
   SYNC-1 passes both ways (round trip p95 188 ms Windows->phone, 179 ms phone->Windows, 0 lost).
   COST-1 passes (0 sent alone). Cost: 360k-546k messages per pair per month; Free fits 3-5 pairs.
-  Peak limit (100/s on Free) allows only ~3 pairs drawing at the same second. Public channel used (spike only).
+  Peak limit (100/s on Free): about 3 pairs drawing at the same second at the spike rate, about 5 at the
+  COST-2 budget (if received messages count toward it, not checked). Public channel used (spike only).
   Client key: C:\dev\secrets\supabase-client.json (publishable key, outside the repo).
 
 S1 still open:
