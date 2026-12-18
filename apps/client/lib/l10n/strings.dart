@@ -78,6 +78,69 @@ class Strings {
   String get styleFineLiner => _he ? 'עט דק' : 'Fine liner';
   String get styleMarker => _he ? 'טוש' : 'Marker';
 
+  // Welcome and account screens.
+  String get welcomeSign => _he ? 'בואו\nלצייר' : 'Come\ndraw';
+  String get nameLabel => _he ? 'איך קוראים לך?' : 'Your name';
+  String get startDrawing => _he ? 'מתחילים לצייר' : 'Start drawing';
+  String get nameNeeded => _he ? 'כתבו שם כדי להתחיל' : 'Write a name to start';
+  String get haveAccount =>
+      _he ? 'כבר יש לי חשבון' : 'I already have an account';
+  String get back => _he ? 'חזרה' : 'Back';
+  String get emailLabel => _he ? 'אימייל' : 'Email';
+  String get emailNeeded =>
+      _he ? 'כתבו כתובת אימייל' : 'Write an email address';
+  String get sendCode => _he ? 'שלחו לי קוד' : 'Send me a code';
+  String get codeLabel => _he ? 'קוד בן 6 ספרות' : '6-digit code';
+  String get codeNeeded =>
+      _he ? 'כתבו את הקוד מהאימייל' : 'Write the code from the email';
+  String get codeSentNote =>
+      _he ? 'שלחנו קוד לאימייל שלכם' : 'We sent a code to your email';
+  String get signIn => _he ? 'כניסה' : 'Sign in';
+  String get errBadCode => _he
+      ? 'הקוד שגוי או שפג תוקפו. נסו שוב או בקשו קוד חדש.'
+      : 'The code is wrong or has expired. Try again or ask for a new one.';
+  String get errNoAccount =>
+      _he ? 'אין חשבון עם האימייל הזה.' : 'There is no account for that email.';
+  String get errNetwork => _he
+      ? 'אין חיבור לרשת. בדקו את החיבור ונסו שוב.'
+      : 'No connection. Check your network and try again.';
+  String get errGeneric =>
+      _he ? 'משהו השתבש. נסו שוב.' : 'Something went wrong. Try again.';
+
+  String get accountTitle => _he ? 'החשבון שלי' : 'My account';
+  // The boards are on the server; what only this device has is the guest's sign-in.
+  String get guestNote => _he
+      ? 'כאורח, רק המכשיר הזה פותח את הלוחות שלכם. חברו חשבון כדי לא לאבד אותם.'
+      : 'As a guest, only this device can open your boards. Link an account to keep them.';
+  String get keepBoards => _he ? 'לשמור את הלוחות שלי' : 'Keep my boards';
+  String get linked => _he ? 'החשבון חובר' : 'Account linked';
+  String get emailHasAccountNote => _he
+      ? 'לאימייל הזה כבר יש חשבון. הלוחות שלכם יכולים לעבור אליו, שום דבר לא נמחק.'
+      : 'This email already has an account. Your boards can move there; nothing is deleted.';
+  String get moveBoards =>
+      _he ? 'להעביר את הלוחות שלי לשם' : 'Move my boards there';
+  String get confirmCode => _he ? 'אישור' : 'Confirm';
+  String boardsMoved(int n) => _he
+      ? (n == 1 ? 'לוח אחד הועבר' : 'הועברו $n לוחות')
+      : (n == 1 ? '1 board moved' : '$n boards moved');
+  String get continueGoogle => _he ? 'המשך עם Google' : 'Continue with Google';
+  String get continueApple => _he ? 'המשך עם Apple' : 'Continue with Apple';
+  // Hebrew without gender: "the account" instead of "signed in as".
+  String get signedInAs => _he ? 'החשבון' : 'Signed in as';
+  String get menuAccount => _he ? 'החשבון שלי' : 'My account';
+  String get exportData => _he ? 'ייצוא הנתונים שלי' : 'Export my data';
+  String get copied => _he ? 'הועתק' : 'Copied';
+  String get signOut => _he ? 'יציאה' : 'Sign out';
+  String get signOutGuestWarn => _he
+      ? 'אורח שיוצא מאבד את הגישה ללוחות שלו. לצאת?'
+      : 'A guest who signs out loses access to their boards. Sign out?';
+  String get deleteAccount => _he ? 'מחיקת החשבון שלי' : 'Delete my account';
+  String get deleteWarn => _he
+      ? 'זה מוחק את החשבון. לוחות משותפים עוברים לחבר הוותיק ביותר בהם; לוחות שרק אתם משתמשים בהם נמחקים. אי אפשר לבטל.'
+      : 'This deletes your account. Boards you share go to the longest-standing member; boards only you use are deleted. This cannot be undone.';
+  String get yes => _he ? 'כן' : 'Yes';
+  String get no => _he ? 'לא' : 'No';
+
   /// Fake names for the Phase 2 demo board.
   String get friendName => _he ? 'עומר' : 'Omer';
 }

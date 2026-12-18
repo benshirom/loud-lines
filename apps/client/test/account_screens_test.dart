@@ -1,0 +1,499 @@
+// Tests for the welcome and account screens: flows, error texts, layout, touch size, direction.
+// Owns a fake AccountService that records calls; no network is used.
+// Run with: flutter test test/account_screens_test.dart
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase/supabase.dart';
+
+import 'package:loudlines/account/account_service.dart';
+import 'package:loudlines/design/components.dart';
+import 'package:loudlines/design/tokens.dart';
+import 'package:loudlines/l10n/strings.dart';
+import 'package:loudlines/screens/account_screen.dart';
+import 'package:loudlines/screens/welcome_screen.dart';
+
+/// One client for all tests, made outside the fake-async zone so its refresh timer does not leak.
+late final SupabaseClient testClient;
+
+/// A sign-in source that is only there so the Google button can show.
+class StubSource implements IdTokenSource {
+  @override
+  Future<IdTokenResult?> getIdToken() async => null;
+}
+
+/// An AccountService that records calls and never touches the network.
+class FakeAccounts extends AccountService {
+  FakeAccounts({
+    this.fakeState = AccountState.guest,
+    this.linkResult = LinkEmailResult.codeSent,
+    this.codeError,
+    super.google,
+  }) : super(testClient);
+
+  final AccountState fakeState;
+  final LinkEmailResult linkResult;
+
+  /// Thrown by every call that takes a code.
+  final Object? codeError;
+  final List<String> calls = <String>[];
+
+  @override
+  AccountState get state => fakeState;
+
+  @override
+  Future<void> enterAsGuest(String name) async => calls.add('guest:$name');
+
+  @override
+  Future<void> sendSignInCode(String email) async => calls.add('send:$email');
+
+  @override
+  Future<void> verifySignInCode(String email, String code) async {
+    calls.add('verify:$email:$code');
+    if (codeError != null) throw codeError!;
+  }
+
+  @override
+  Future<LinkEmailResult> linkEmail(String email) async {
+    calls.add('link:$email');
+    return linkResult;
+  }
+
+  @override
+  Future<void> confirmLinkCode(String email, String code) async {
+    calls.add('confirm:$email:$code');
+    if (codeError != null) throw codeError!;
+  }
+
+  @override
+  Future<PendingMove> startMoveToAccount({String? email}) async {
+    calls.add('startMove:$email');
+    return PendingMove('transfer', email);
+  }
+
+  @override
+  Future<int> finishMoveWithEmailCode(PendingMove move, String code) async {
+    calls.add('finishMove:$code');
+    if (codeError != null) throw codeError!;
+    return 3;
+  }
+
+  @override
+  Future<int> signInWithGoogle() async {
+    calls.add('google');
+    return 0;
+  }
+
+  @override
+  Future<void> signOut() async => calls.add('signOut');
+
+  @override
+  Future<void> deleteAccount() async => calls.add('delete');
+
+  @override
+  Future<Map<String, dynamic>> exportData() async {
+    calls.add('export');
+    return <String, dynamic>{'boards': <String>[]};
+  }
+}
+
+/// Pumps a screen inside the same scaffolding as the app.
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen,
+  AppLanguage language, {
+  Size size = const Size(412, 915),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: Ink.black,
+      debugShowCheckedModeBanner: false,
+      pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
+          PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+      locale: language.locale,
+      supportedLocales: <Locale>[for (final l in AppLanguage.values) l.locale],
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppWidgetsLocalizations.delegate,
+      ],
+      builder: (context, child) => StringsScope(
+        strings: language == AppLanguage.he ? Strings.he : Strings.en,
+        child: Directionality(
+          textDirection: language.direction,
+          child: DefaultTextStyle(
+            style: const TextStyle(color: Ink.black),
+            child: child!,
+          ),
+        ),
+      ),
+      home: screen,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Types into the n-th text field on the page.
+Future<void> typeInto(WidgetTester tester, int index, String text) async {
+  await tester.enterText(find.byType(EditableText).at(index), text);
+  await tester.pump();
+}
+
+/// Taps something by its visible text and lets the call finish.
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() => testClient = SupabaseClient('http://127.0.0.1:1', 'test'));
+  tearDownAll(() => testClient.dispose());
+
+  setUp(() {
+    // Clipboard.setData needs a platform answer; nothing real is touched.
+    final messenger =
+        TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      return null;
+    });
+  });
+
+  const en = Strings.en;
+
+  group('WelcomeScreen', () {
+    testWidgets('guest name is trimmed, then onSignedIn is called', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts(fakeState: AccountState.signedOut);
+      var signedIn = 0;
+      await pumpScreen(
+        tester,
+        WelcomeScreen(accounts: accounts, onSignedIn: () => signedIn++),
+        AppLanguage.en,
+      );
+      await typeInto(tester, 0, '  Dana  ');
+      await tapText(tester, en.startDrawing);
+      expect(accounts.calls, <String>['guest:Dana']);
+      expect(signedIn, 1);
+    });
+
+    testWidgets('an empty name calls nothing and shows a message', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts(fakeState: AccountState.signedOut);
+      var signedIn = 0;
+      await pumpScreen(
+        tester,
+        WelcomeScreen(accounts: accounts, onSignedIn: () => signedIn++),
+        AppLanguage.en,
+      );
+      await typeInto(tester, 0, '   ');
+      await tapText(tester, en.startDrawing);
+      expect(accounts.calls, isEmpty);
+      expect(signedIn, 0);
+      expect(find.text(en.nameNeeded), findsOneWidget);
+    });
+
+    testWidgets('email code sign-in sends the code, then verifies it', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts(fakeState: AccountState.signedOut);
+      var signedIn = 0;
+      await pumpScreen(
+        tester,
+        WelcomeScreen(accounts: accounts, onSignedIn: () => signedIn++),
+        AppLanguage.en,
+      );
+      await tapText(tester, en.haveAccount);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.sendCode);
+      await typeInto(tester, 0, '123456');
+      await tapText(tester, en.signIn);
+      expect(accounts.calls, <String>['send:a@b.co', 'verify:a@b.co:123456']);
+      expect(signedIn, 1);
+    });
+
+    testWidgets('a wrong code shows a human message, not the raw text', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts(
+        fakeState: AccountState.signedOut,
+        codeError: AuthException(
+          'Token has expired or is invalid',
+          code: 'otp_expired',
+        ),
+      );
+      var signedIn = 0;
+      await pumpScreen(
+        tester,
+        WelcomeScreen(accounts: accounts, onSignedIn: () => signedIn++),
+        AppLanguage.en,
+      );
+      await tapText(tester, en.haveAccount);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.sendCode);
+      await typeInto(tester, 0, '000000');
+      await tapText(tester, en.signIn);
+      expect(signedIn, 0);
+      expect(find.text(en.errBadCode), findsOneWidget);
+      expect(find.textContaining('Token has expired'), findsNothing);
+    });
+
+    testWidgets('Back returns to the name step', (tester) async {
+      final accounts = FakeAccounts(fakeState: AccountState.signedOut);
+      await pumpScreen(
+        tester,
+        WelcomeScreen(accounts: accounts, onSignedIn: () {}),
+        AppLanguage.en,
+      );
+      await tapText(tester, en.haveAccount);
+      await tapText(tester, en.back);
+      expect(find.text(en.startDrawing), findsOneWidget);
+    });
+  });
+
+  group('AccountScreen', () {
+    Widget screen(
+      FakeAccounts accounts, {
+      Map<String, bool> flags = const <String, bool>{},
+      VoidCallback? onSignedOut,
+    }) => AccountScreen(
+      accounts: accounts,
+      flags: flags,
+      onClose: () {},
+      onSignedOut: onSignedOut ?? () {},
+    );
+
+    testWidgets('linkEmail codeSent leads to confirmLinkCode', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.keepBoards);
+      await typeInto(tester, 0, '654321');
+      await tapText(tester, en.confirmCode);
+      expect(accounts.calls, <String>['link:a@b.co', 'confirm:a@b.co:654321']);
+      expect(find.text(en.linked), findsOneWidget);
+    });
+
+    testWidgets('emailHasAccount says so, then moves in order', (tester) async {
+      final accounts = FakeAccounts(
+        linkResult: LinkEmailResult.emailHasAccount,
+      );
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.keepBoards);
+      expect(find.text(en.emailHasAccountNote), findsOneWidget);
+      await tapText(tester, en.moveBoards);
+      await typeInto(tester, 0, '111222');
+      await tapText(tester, en.moveBoards);
+      expect(accounts.calls, <String>[
+        'link:a@b.co',
+        'startMove:a@b.co',
+        'finishMove:111222',
+      ]);
+      expect(find.text(en.boardsMoved(3)), findsOneWidget);
+    });
+
+    testWidgets('a wrong move code shows a human message', (tester) async {
+      final accounts = FakeAccounts(
+        linkResult: LinkEmailResult.emailHasAccount,
+        codeError: AuthException(
+          'Token has expired or is invalid',
+          code: 'otp_expired',
+        ),
+      );
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.keepBoards);
+      await tapText(tester, en.moveBoards);
+      await typeInto(tester, 0, '111222');
+      await tapText(tester, en.moveBoards);
+      expect(find.text(en.errBadCode), findsOneWidget);
+      expect(find.textContaining('Token has expired'), findsNothing);
+    });
+
+    testWidgets('Google button needs both the source and the flag', (
+      tester,
+    ) async {
+      final flagsOn = <String, bool>{'google_sign_in': true};
+      await pumpScreen(
+        tester,
+        screen(FakeAccounts(), flags: flagsOn),
+        AppLanguage.en,
+      );
+      expect(find.text(en.continueGoogle), findsNothing);
+
+      await pumpScreen(
+        tester,
+        screen(
+          FakeAccounts(google: StubSource()),
+          flags: const <String, bool>{'google_sign_in': false},
+        ),
+        AppLanguage.en,
+      );
+      expect(find.text(en.continueGoogle), findsNothing);
+
+      final accounts = FakeAccounts(google: StubSource());
+      await pumpScreen(
+        tester,
+        screen(accounts, flags: flagsOn),
+        AppLanguage.en,
+      );
+      expect(find.text(en.continueGoogle), findsOneWidget);
+      await tapText(tester, en.continueGoogle);
+      expect(accounts.calls, <String>['google']);
+    });
+
+    testWidgets('a guest must confirm before signing out', (tester) async {
+      final accounts = FakeAccounts();
+      var out = 0;
+      await pumpScreen(
+        tester,
+        screen(accounts, onSignedOut: () => out++),
+        AppLanguage.en,
+      );
+      await tapText(tester, en.signOut);
+      expect(accounts.calls, isEmpty);
+      expect(find.text(en.signOutGuestWarn), findsOneWidget);
+      await tapText(tester, en.no);
+      expect(accounts.calls, isEmpty);
+      await tapText(tester, en.signOut);
+      await tapText(tester, en.yes);
+      expect(accounts.calls, <String>['signOut']);
+      expect(out, 1);
+    });
+
+    testWidgets('delete needs the confirm step', (tester) async {
+      final accounts = FakeAccounts(fakeState: AccountState.account);
+      var out = 0;
+      await pumpScreen(
+        tester,
+        screen(accounts, onSignedOut: () => out++),
+        AppLanguage.en,
+      );
+      await tapText(tester, en.deleteAccount);
+      expect(accounts.calls, isEmpty);
+      expect(find.text(en.deleteWarn), findsOneWidget);
+      await tapText(tester, en.yes);
+      expect(accounts.calls, <String>['delete']);
+      expect(out, 1);
+    });
+
+    testWidgets('an account signs out at once and shows its email', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts(fakeState: AccountState.account);
+      var out = 0;
+      await pumpScreen(
+        tester,
+        AccountScreen(
+          accounts: accounts,
+          flags: const <String, bool>{},
+          onClose: () {},
+          onSignedOut: () => out++,
+          email: 'me@b.co',
+        ),
+        AppLanguage.en,
+      );
+      expect(find.text('me@b.co'), findsOneWidget);
+      await tapText(tester, en.signOut);
+      expect(accounts.calls, <String>['signOut']);
+      expect(out, 1);
+    });
+
+    testWidgets('export copies the data and says Copied', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await tapText(tester, en.exportData);
+      expect(accounts.calls, <String>['export']);
+      expect(find.text(en.copied), findsOneWidget);
+    });
+  });
+
+  group('layout', () {
+    const sizes = <Size>[Size(412, 915), Size(320, 640), Size(1280, 800)];
+    final builders = <String, Widget Function()>{
+      'welcome': () => WelcomeScreen(
+        accounts: FakeAccounts(fakeState: AccountState.signedOut),
+        onSignedIn: () {},
+      ),
+      'account': () => AccountScreen(
+        accounts: FakeAccounts(google: StubSource()),
+        flags: const <String, bool>{'google_sign_in': true},
+        onClose: () {},
+        onSignedOut: () {},
+      ),
+    };
+
+    /// Checks that nothing overflowed and every control is at least 48x48.
+    void expectGoodLayout(WidgetTester tester) {
+      expect(tester.takeException(), isNull);
+      for (final element in find.byType(Pressable).evaluate()) {
+        final size = tester.getSize(find.byWidget(element.widget));
+        expect(size.width, greaterThanOrEqualTo(Sizes.touch));
+        expect(size.height, greaterThanOrEqualTo(Sizes.touch));
+      }
+      for (final element in find.byType(ActionBar).evaluate()) {
+        final size = tester.getSize(find.byWidget(element.widget));
+        expect(size.height, greaterThanOrEqualTo(Sizes.touch));
+      }
+    }
+
+    for (final language in AppLanguage.values) {
+      for (final entry in builders.entries) {
+        for (final size in sizes) {
+          testWidgets(
+            '${entry.key} ${language.name} ${size.width}x${size.height}',
+            (tester) async {
+              await pumpScreen(tester, entry.value(), language, size: size);
+              expectGoodLayout(tester);
+            },
+          );
+        }
+        testWidgets('${entry.key} ${language.name} text scale 2.0', (
+          tester,
+        ) async {
+          await pumpScreen(tester, entry.value(), language, textScale: 2);
+          expectGoodLayout(tester);
+        });
+      }
+    }
+
+    testWidgets('Hebrew email and code fields are left to right', (
+      tester,
+    ) async {
+      const he = Strings.he;
+      await pumpScreen(
+        tester,
+        WelcomeScreen(
+          accounts: FakeAccounts(fakeState: AccountState.signedOut),
+          onSignedIn: () {},
+        ),
+        AppLanguage.he,
+      );
+      // The name field follows the page direction.
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).textDirection,
+        isNull,
+      );
+      await tapText(tester, he.haveAccount);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).textDirection,
+        TextDirection.ltr,
+      );
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, he.sendCode);
+      final code = tester.widget<EditableText>(find.byType(EditableText));
+      expect(code.textDirection, TextDirection.ltr);
+      expect(code.keyboardType, TextInputType.number);
+    });
+  });
+}

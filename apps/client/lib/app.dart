@@ -1,17 +1,20 @@
-// The app shell: language, text direction, and moving between the Phase 2 demo screens.
-// Owns app-wide state (language, the demo board) and the start screen chosen for screenshots.
+// The app shell: language, text direction, sign-in, and moving between screens.
+// Owns app-wide state (language, the demo board, who is signed in) and the start screen for screenshots.
 // Used by main.dart and the widget tests.
 
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'account/account_service.dart';
 import 'board/board_model.dart';
 import 'design/tokens.dart';
 import 'l10n/strings.dart';
+import 'screens/account_screen.dart';
 import 'screens/board_screen.dart';
 import 'screens/invite_screen.dart';
 import 'screens/line_lab_screen.dart';
+import 'screens/welcome_screen.dart';
 
 /// Which demo state the app opens in. Screenshots and tests pick one;
 /// a normal start uses [boardWithFriend].
@@ -23,9 +26,13 @@ class LoudLinesApp extends StatefulWidget {
     super.key,
     this.start = DemoStart.boardWithFriend,
     this.language,
+    this.accounts,
   });
 
   final DemoStart start;
+
+  /// Sign-in and account actions; null in the Phase 2 demo with no server.
+  final AccountService? accounts;
 
   /// Null means: follow the phone or PC language (Hebrew if it is Hebrew, else English).
   final AppLanguage? language;
@@ -40,11 +47,16 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
   late AppLanguage _language = widget.language ?? _systemLanguage();
   late final BoardModel _board = _makeBoard();
   Timer? _friendDelay;
+  StreamSubscription<Object?>? _authChanges;
 
   /// Opens the invite or lab screen right away when the demo start asks for it.
   @override
   void initState() {
     super.initState();
+    // Rebuild when the session changes (signed in, signed out, or expired).
+    _authChanges = widget.accounts?.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
     if (widget.start == DemoStart.invite || widget.start == DemoStart.lineLab) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.start == DemoStart.invite ? _openInvite() : _openLineLab();
@@ -55,6 +67,7 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
   @override
   void dispose() {
     _friendDelay?.cancel();
+    _authChanges?.cancel();
     _board.dispose();
     super.dispose();
   }
@@ -85,6 +98,26 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
 
   /// Opens the invite page over the board.
   void _openInvite() => _push((close) => InviteScreen(onClose: close));
+
+  /// Opens the account page, with the server's feature flags (all off if they cannot be read).
+  Future<void> _openAccount() async {
+    final accounts = widget.accounts!;
+    final flags = await accounts.featureFlags().catchError(
+      (Object _) => <String, bool>{},
+    );
+    if (!mounted) return;
+    _push(
+      (close) => AccountScreen(
+        accounts: accounts,
+        flags: flags,
+        onClose: close,
+        onSignedOut: () {
+          close();
+          setState(() {});
+        },
+      ),
+    );
+  }
 
   /// Opens the line lab (a Phase 2 tool, not part of the shipped app).
   void _openLineLab() => _push((close) => LineLabScreen(onClose: close));
@@ -148,15 +181,28 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
           ),
         ),
       ),
-      home: BoardScreen(
-        model: _board,
-        onInvite: _openInvite,
-        onLineLab: _openLineLab,
-        onSwitchLanguage: () => setState(
-          () => _language = _language == AppLanguage.he
-              ? AppLanguage.en
-              : AppLanguage.he,
-        ),
+      home: _home(),
+    );
+  }
+
+  /// The welcome page while nobody is signed in to the server, otherwise the board.
+  Widget _home() {
+    final accounts = widget.accounts;
+    if (accounts != null && accounts.state == AccountState.signedOut) {
+      return WelcomeScreen(
+        accounts: accounts,
+        onSignedIn: () => setState(() {}),
+      );
+    }
+    return BoardScreen(
+      model: _board,
+      onInvite: _openInvite,
+      onLineLab: _openLineLab,
+      onAccount: accounts == null ? null : _openAccount,
+      onSwitchLanguage: () => setState(
+        () => _language = _language == AppLanguage.he
+            ? AppLanguage.en
+            : AppLanguage.he,
       ),
     );
   }

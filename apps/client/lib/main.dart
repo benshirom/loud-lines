@@ -1,4 +1,4 @@
-// Entry point of the Loud Lines app: reads the demo start options and runs the app shell.
+// Entry point of the Loud Lines app: error reports, the server connection, then the app shell.
 // Owns startup only; the shell and screens live in app.dart and lib/screens.
 // Used by the Flutter runner on every platform.
 
@@ -6,14 +6,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'account/backend.dart';
 import 'app.dart';
 import 'l10n/strings.dart';
+import 'platform/error_reports.dart';
 
 /// Starts the app. For screenshots, pick the demo state and language with
 /// --dart-define=LL_START=invite and LL_LANG=he, or on Windows with the
 /// program arguments --start=invite --lang=he.
-void main(List<String> args) {
+/// With --dart-define=LL_SUPABASE_URL=... and LL_SUPABASE_KEY=... the app signs in to that server;
+/// without them it is the Phase 2 demo with fake data.
+Future<void> main(List<String> args) => runWithErrorReports(() => _start(args));
+
+/// Connects to the server (if set) and runs the app.
+Future<void> _start(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
   _registerFontLicenses();
+  final accounts = await connectBackend(BackendSettings.fromEnvironment());
   final start = _arg(args, 'start') ?? const String.fromEnvironment('LL_START');
   final lang = _arg(args, 'lang') ?? const String.fromEnvironment('LL_LANG');
   runApp(
@@ -27,6 +36,7 @@ void main(List<String> args) {
         'en' => AppLanguage.en,
         _ => null,
       },
+      accounts: accounts,
     ),
   );
 }

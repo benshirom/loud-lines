@@ -21,12 +21,16 @@ class BoardScreen extends StatefulWidget {
     required this.onInvite,
     required this.onLineLab,
     required this.onSwitchLanguage,
+    this.onAccount,
   });
 
   final BoardModel model;
   final VoidCallback onInvite;
   final VoidCallback onLineLab;
   final VoidCallback onSwitchLanguage;
+
+  /// Opens the account page; null in the demo without a server (no menu item then).
+  final VoidCallback? onAccount;
 
   @override
   State<BoardScreen> createState() => _BoardScreenState();
@@ -233,6 +237,8 @@ class _BoardScreenState extends State<BoardScreen> {
     }
 
     final items = <(String, VoidCallback)>[
+      if (widget.onAccount case final onAccount?)
+        (strings.menuAccount, onAccount),
       (strings.menuInvite, widget.onInvite),
       (strings.menuLineLab, widget.onLineLab),
       (strings.menuReplayFake, widget.model.replayFriend),
