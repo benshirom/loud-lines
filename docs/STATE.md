@@ -16,6 +16,7 @@ Next 3 steps:
 2. S5 iOS app + widget extension in CI.
 3. S6 guest upgrade with email code. Then Gate A report.
 Phase: 1 (feasibility spike), started 2026-12-18 on branch phase-1/s1-drawing.
+Phase: 1 (feasibility spike), started 2026-12-18. S1 on branch phase-1/s1-drawing (PR #5), S2 on phase-1/s2-sync (built on S1).
 
 Phase 1 so far:
 - Ben's phone connected: SM-S938B (S25 Ultra), adb serial R5CY52PQS0A, 120 Hz, pixel ratio 3.0.
@@ -26,7 +27,7 @@ Phase 1 so far:
 - Windows eval: evals/perf1_s1_windows.ps1 [-Runs N] (writes the result through S1_OUT, app exits by itself).
 - S1 Android result (4 valid runs): vectorPaths FAILS PERF-1 (44 fps, 0% within 16.7 ms);
   bakedImage PASSES PERF-1 (118.8 fps, 100% within 16.7 ms and 8.3 ms, 13-15 dropped refreshes per 10 s,
-  max gap 16.65 ms, baking a finished line <= 1.07 ms of UI-thread time; GPU part not counted).
+  max gap 16.65 ms, baking a finished line <= 0.68 ms).
 - Harness problems found and fixed on the way: docs/ATTEMPTS.md (5 rows, 2026-12-18).
 - S1 Windows result (3 valid runs, window 1264x605): vectorPaths FAILS (15 fps); bakedImage PASSES
   (53-61 fps, 100% within 16.7 ms, 0 dropped, p95 <= 4.4 ms).
@@ -34,15 +35,21 @@ Phase 1 so far:
   from speed, real pen pressure ignored. Requirement for Phase 4 (decision 0003).
 - S1 rebuild cost (undo/erase redraws all ~2,030 strokes): phone gap 75-83 ms, Windows 104-120 ms.
   Design consequence in decision 0003 (tiles or a recent layer, rebuild off the frame path, PERF-3 proposed).
-- S1 DONE: PERF-1 passes with the baked image on phone and Windows. Branch phase-1/s1-drawing, not pushed.
+- S1 DONE: PERF-1 passes with the baked image on phone and Windows. Branch phase-1/s1-drawing, PR #5.
+- S2 sync (decision 0004): Supabase Broadcast + Presence behind LiveTransport. eval evals/sync1_s2.ps1.
+  SYNC-1 passes both ways (round trip p95 188 ms Windows->phone, 179 ms phone->Windows, 0 lost).
+  COST-1 passes (0 sent alone). Cost: 360k-546k messages per pair per month; Free fits 3-5 pairs.
+  Peak limit (100/s on Free): about 3 pairs drawing at the same second at the spike rate, about 5 at the
+  COST-2 budget (if received messages count toward it, not checked). Public channel used (spike only).
+  Client key: C:\dev\secrets\supabase-client.json (publishable key, outside the repo).
 
 S1 still open:
 - Nothing blocking. Windows full-screen and 4K not measured (check in S4).
 
 Next 3 steps:
-1. Push phase-1/s1-drawing and open a PR (spike code + evidence).
-2. S2 sync spike (Supabase realtime, Windows + phone) and S4 Windows pane spike.
-3. S3 widget on the phone, S5 iOS in CI, S6 guest upgrade.
+1. S4 Windows pane spike (no phone needed).
+2. S3 widget on the phone (needs a Firebase app registration: ask Ben first).
+3. S5 iOS widget extension in CI, S6 guest upgrade with email code.
 
 ----- Phase 0 record below -----
 Phase: 0 (preparation)
