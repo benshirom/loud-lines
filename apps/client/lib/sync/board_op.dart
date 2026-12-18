@@ -134,6 +134,55 @@ class BoardOp {
     },
   );
 
+  /// A text on the board at [x], [y] (its top-left corner, board space); [size] in board widths.
+  static BoardOp text({
+    required String id,
+    required String pageId,
+    required String authorId,
+    required String text,
+    required double x,
+    required double y,
+    required double size,
+    required int color,
+  }) => BoardOp(
+    id: id,
+    pageId: pageId,
+    authorId: authorId,
+    kind: OpKind.text,
+    payload: <String, Object?>{
+      'text': text,
+      'x': OpPoint._round(x),
+      'y': OpPoint._round(y),
+      'size': OpPoint._round(size),
+      'color': color,
+    },
+  );
+
+  /// A photo on the board: [path] in the board-files bucket (it must start with the board id),
+  /// placed at [x], [y] with width [w] and height [h], all in board space.
+  static BoardOp photo({
+    required String id,
+    required String pageId,
+    required String authorId,
+    required String path,
+    required double x,
+    required double y,
+    required double w,
+    required double h,
+  }) => BoardOp(
+    id: id,
+    pageId: pageId,
+    authorId: authorId,
+    kind: OpKind.photo,
+    payload: <String, Object?>{
+      'path': path,
+      'x': OpPoint._round(x),
+      'y': OpPoint._round(y),
+      'w': OpPoint._round(w),
+      'h': OpPoint._round(h),
+    },
+  );
+
   /// Takes back the author's own operation [target].
   static BoardOp undo({
     required String id,

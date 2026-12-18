@@ -18,9 +18,11 @@ dependencies:
   # Already used by supabase; direct so the sync server can catch its network error (decision 0011).
   http: ^1.7.0
   # The app support folder for the board outbox (decision 0012).
+  image_picker: ^1.2.4
   path_provider: ^2.1.7
   perfect_freehand: ^2.5.2+1
   sentry_flutter: ^10.8.0
+  share_plus: ^13.3.1
   sign_in_with_apple: ^8.2.0
   supabase: ^2.16.6
   supabase_flutter: ^2.18.5

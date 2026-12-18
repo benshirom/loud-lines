@@ -279,6 +279,42 @@ class SyncEngine {
     pieces: pieces,
   );
 
+  /// A text of mine on the live page.
+  BoardOp newText({
+    required String text,
+    required double x,
+    required double y,
+    required double size,
+    required int color,
+  }) => BoardOp.text(
+    id: ids.next(),
+    pageId: _requirePage(),
+    authorId: me,
+    text: text,
+    x: x,
+    y: y,
+    size: size,
+    color: color,
+  );
+
+  /// A photo of mine on the live page; [path] is already uploaded to the board's folder.
+  BoardOp newPhoto({
+    required String path,
+    required double x,
+    required double y,
+    required double w,
+    required double h,
+  }) => BoardOp.photo(
+    id: ids.next(),
+    pageId: _requirePage(),
+    authorId: me,
+    path: path,
+    x: x,
+    y: y,
+    w: w,
+    h: h,
+  );
+
   /// The operation [undo] would take back now, or null (BoardModel.canUndo).
   String? get undoTarget {
     final present = <String>{for (final op in all) op.id};
