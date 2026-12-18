@@ -14,7 +14,9 @@ Done, with evidence links:
 - WIDGET-1 re-run with the S3 fix on Ben's phone: 20/20, p50 490 ms, widgets=1 logged.
 - Reviewer: 0 Critical, 2 Major, 12 Minor, all fixed. Learning note: docs/learning/phase-2.he.md.
 
-In progress: nothing (PR #12 waits for merge).
+In progress: nothing. PR #12 waits for its required checks (build android, build windows), then merge.
+Ben's phone is no longer needed and may be unplugged (all phone checks for Phase 2 are done).
+Phase 3 continues in a new session (Ben's request, 2026-12-18).
 
 Blocked, and by what: nothing.
 
@@ -23,7 +25,7 @@ Not verified (open):
 - iOS store icon has an alpha channel (fix before Phase 7).
 
 Next 3 steps:
-1. Merge PR #12.
+1. When build android and build windows pass on PR #12, squash-merge it (Ben approved the merge).
 2. Phase 3 foundation: database, RLS, migrations, local database; guest entry, email code, Google sign-in
    (decision 0007 open points: GUEST-2 path, otp_expiry, code-only templates, anonymous sign-ins on hosted).
 3. Phase 4: remove the fake friend, demo menu items and line lab when real boards arrive.
