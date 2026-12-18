@@ -1,3 +1,47 @@
+Phase: 1 (feasibility spike) DONE. Waiting at Gate A for Ben's decision. Do not start Phase 2 before it.
+
+Done, with evidence links (each spike on its own branch and PR; decisions 0003-0008; EVAL_REPORT.md Phase 1):
+- S1 drawing (PR #5): PERF-1 PASS with a baked image layer (phone 118.6-118.9 fps, 100% within 16.7 ms).
+  Vector paths fail (44 fps). Undo rebuild freezes 75-83 ms -> new PERF-3 and tiles in Phase 4.
+- S2 sync (PR #6): SYNC-1 PASS (all batches arrived, round trip p95 170-188 ms), COST-1 PASS (0 sent alone).
+  Recording: s2-WindowsDraws-*.mp4. Cost 360k-546k messages per pair per month; COST-2 budget 300/min.
+- S3 Android widget (PR #7): WIDGET-1 PASS 20/20 with the app closed, p50 430 ms (awake, charging).
+- S4 Windows pane (PR #8): WIN-2 PASS 5/5 after Win+D. WIN-1 partial (Explorer restart, scale change pass).
+- S5 iOS (PR #9): builds in CI, runs in simulator, widget registered and drawn by iOS in the gallery.
+  Widget on the home screen not verified (UI test stopped after 3 attempts; snapshot test chosen).
+- S6 guest (PR #10): GUEST-1 PASS 5/5 with email code on a local stack. Hosted Supabase not changed.
+- Reviewer: 0 Critical, 3 Major (all fixed), 10 Minor (fixed or written below).
+- Plan changes from the spikes: this branch (phase-1/gate-a), PLAN.md sections 4, 5, 7, 10.
+
+In progress: nothing.
+
+Blocked, and by what:
+- Gate A: Ben's decision.
+
+Not verified (open):
+- WIN-1: sleep, second monitor, PC restart (Ben will test sleep later).
+- S3 fix (log "shown" only when a widget exists) builds, not re-run on the phone.
+- S5 widget placed on a home screen (needs a real iPhone, Gate B).
+- Supabase Pro peak limit; whether received messages count toward 100/s.
+
+Next 3 steps (after Gate A):
+1. Merge PRs #5 then #6, #7, #8, #9, #10 (STATE.md will conflict: keep this file).
+2. Phase 2 (visual direction).
+3. Re-run WIDGET-1 once with the S3 fix on Ben's phone.
+
+Open Critical / Major / Minor:
+- Critical 0, Major 0.
+- Minor:
+  - remove the S4 test-only channel methods before Phase 5;
+  - limit the S3 push URL to the storage host;
+  - shorten otp_expiry and make all email templates code-only (Phase 3);
+  - revoke the Firebase service account key if it is not needed until Phase 5.
+- Notes:
+  - Ben's display may still be at 150% scale.
+  - Local S6 stack stopped.
+  - Android emulator emulator-5554 left running.
+
+----- Phase 0 record below -----
 Phase: 0 (preparation)
 
 Done, with evidence links:

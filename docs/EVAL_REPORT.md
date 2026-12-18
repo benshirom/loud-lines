@@ -39,6 +39,6 @@ Spike code and evidence live on branches `phase-1/s1-drawing` ... `phase-1/s6-gu
 | WIDGET-1 (S3) | **pass**: 20/20 with app closed, p50 430 ms, max 493 ms (awake, charging) | 19 of 20 within 60 s | `evals/widget1_s3.mjs`, `s3-widget1-*.json`, decision 0005 | first run |
 | WIN-2 (S4) | **pass**: 5/5 visible and clickable after Win+D; control 0/5 | defined Win+D behavior holds | `evals/win2_s4.ps1`, `s4-win2-*.json`, decision 0006 | first run |
 | WIN-1 (S4) | **partial**: Explorer restart pass, scale change pass; sleep, second monitor, PC restart not verified | survives all listed events | `evals/win1_s4_explorer.ps1`, `s4-win1-*.json` | first run |
-| iOS build + widget (S5) | see S5 row below | builds in CI, runs in simulator, screenshots | workflow `s5-ios-widget`, decision 0008 | first run |
+| iOS build + widget (S5) | **partial**: builds in CI, app runs in simulator (screenshot), iOS registers the widget and draws it in the gallery (screenshot). Widget on the home screen **not verified** (UI test stopped after 3 attempts) | builds in CI, runs in simulator, screenshots of app and widget | workflow `s5-ios-widget`, `s5-ios-*.png`, decision 0008 | first run |
 | GUEST-1 (S6) | **pass** for email code: 5/5 (same id, data kept, wrong code refused, stranger sees nothing) | guest keeps data after upgrade | `evals/guest1_s6.mjs`, `s6-guest1-*.json`, decision 0007 | first run |
 | GUEST-2 (S6, info) | safe, not solved: second guest with the same email gets `email_exists`, nothing lost | Phase 3 | decision 0007 | first run |
