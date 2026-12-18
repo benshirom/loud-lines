@@ -169,6 +169,7 @@ async function waitForWidget(seq, timeoutMs) {
   return null;
 }
 
+/** Reads the push token, then runs every closed-app push and writes the summary. */
 async function main() {
   const key = JSON.parse(readFileSync(KEY_FILE, 'utf8'));
   const token = await accessToken(key);

@@ -39,12 +39,13 @@ object BoardWidget {
             .apply()
     }
 
-    /** Redraws all widgets from the saved image. */
-    fun renderAll(context: Context) {
+    /** Redraws all widgets from the saved image. Returns how many widgets were updated. */
+    fun renderAll(context: Context): Int {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, BoardWidgetProvider::class.java))
-        if (ids.isEmpty()) return
+        if (ids.isEmpty()) return 0
         manager.updateAppWidget(ids, buildViews(context))
+        return ids.size
     }
 
     private fun buildViews(context: Context): RemoteViews {

@@ -34,9 +34,14 @@ class BoardMessagingService : FirebaseMessagingService() {
             return
         }
         BoardWidget.markShown(this, seq)
-        BoardWidget.renderAll(this)
+        // The eval counts a run only when a widget on screen was really updated (reviewer finding).
+        val widgets = BoardWidget.renderAll(this)
+        if (widgets == 0) {
+            Log.w(TAG, "S3NOWIDGET seq=$seq image saved but no widget is placed")
+            return
+        }
         val shownAt = System.currentTimeMillis()
-        Log.i(TAG, "S3WIDGET seq=$seq sentAt=$sentAt receivedAt=$receivedAt shownAt=$shownAt")
+        Log.i(TAG, "S3WIDGET seq=$seq widgets=$widgets sentAt=$sentAt receivedAt=$receivedAt shownAt=$shownAt")
     }
 
     override fun onNewToken(token: String) {

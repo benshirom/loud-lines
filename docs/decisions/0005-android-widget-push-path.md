@@ -38,3 +38,9 @@ Phone and PC clocks are compared over adb before each run.
 - Real users swipe the app away from recent apps; `am kill` was used instead (same effect: process gone,
   app not stopped). A force-stopped app gets no pushes at all; that is Android's rule.
 - The push token was read from logcat. The real app stores it in the `devices` table.
+
+## Reviewer fix (2026-12-18, after the 20 runs)
+The service logged "shown" even when no widget was on the home screen, so the eval could pass without a widget.
+Now `renderAll` returns how many widgets it updated, and `S3WIDGET` is logged only when that is above 0
+(otherwise `S3NOWIDGET`). The 20 runs above were made with the widget placed (`s3-widget-home.png`, taken just
+before), so the result stands, but **the fixed code has not been re-run on the phone yet** (it builds; not verified).
