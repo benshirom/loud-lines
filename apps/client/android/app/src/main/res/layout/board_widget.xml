@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spike S3 widget: the board image with a small status line (order number and time). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/board_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFFFF">
+
+    <ImageView
+        android:id="@+id/board_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Board"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/board_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:background="#CC111111"
+        android:padding="4dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="11sp" />
+</FrameLayout>

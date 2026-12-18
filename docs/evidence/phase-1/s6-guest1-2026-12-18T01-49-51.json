@@ -1,0 +1,78 @@
+{
+  "eval": "GUEST-1 (email code)",
+  "runs": 5,
+  "passed": 5,
+  "passesGuest1": true,
+  "results": [
+    {
+      "run": 1,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameIdAfterLinking": true,
+      "noLongerGuest": true,
+      "boardAfterLinking": true,
+      "sameIdAfterNewSignIn": true,
+      "boardAfterNewSignIn": true,
+      "strangerSeesNothing": true,
+      "clashRefused": true,
+      "clashMessage": "email_exists",
+      "firstAccountStillHasBoard": true
+    },
+    {
+      "run": 2,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameIdAfterLinking": true,
+      "noLongerGuest": true,
+      "boardAfterLinking": true,
+      "sameIdAfterNewSignIn": true,
+      "boardAfterNewSignIn": true,
+      "strangerSeesNothing": true,
+      "clashRefused": true,
+      "clashMessage": "email_exists",
+      "firstAccountStillHasBoard": true
+    },
+    {
+      "run": 3,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameIdAfterLinking": true,
+      "noLongerGuest": true,
+      "boardAfterLinking": true,
+      "sameIdAfterNewSignIn": true,
+      "boardAfterNewSignIn": true,
+      "strangerSeesNothing": true,
+      "clashRefused": true,
+      "clashMessage": "email_exists",
+      "firstAccountStillHasBoard": true
+    },
+    {
+      "run": 4,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameIdAfterLinking": true,
+      "noLongerGuest": true,
+      "boardAfterLinking": true,
+      "sameIdAfterNewSignIn": true,
+      "boardAfterNewSignIn": true,
+      "strangerSeesNothing": true,
+      "clashRefused": true,
+      "clashMessage": "email_exists",
+      "firstAccountStillHasBoard": true
+    },
+    {
+      "run": 5,
+      "pass": true,
+      "wrongCodeRefused": true,
+      "sameIdAfterLinking": true,
+      "noLongerGuest": true,
+      "boardAfterLinking": true,
+      "sameIdAfterNewSignIn": true,
+      "boardAfterNewSignIn": true,
+      "strangerSeesNothing": true,
+      "clashRefused": true,
+      "clashMessage": "email_exists",
+      "firstAccountStillHasBoard": true
+    }
+  ]
+}
