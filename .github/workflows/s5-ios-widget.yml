@@ -38,7 +38,7 @@ jobs:
         run: .github/scripts/install-flutter.sh
       - name: Add the widget target (once; keeps the result as an artifact)
         run: |
-          gem list xcodeproj -i || gem install xcodeproj --user-install
+          gem install xcodeproj -v 1.28.1 --user-install --no-document
           ruby .github/scripts/add_ios_widget_target.rb apps/client/ios
           mkdir -p evidence
           cp apps/client/ios/Runner.xcodeproj/project.pbxproj evidence/project.pbxproj
