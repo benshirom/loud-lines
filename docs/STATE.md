@@ -9,7 +9,7 @@ Phase 1 so far:
 - Windows eval: evals/perf1_s1_windows.ps1 [-Runs N] (writes the result through S1_OUT, app exits by itself).
 - S1 Android result (4 valid runs): vectorPaths FAILS PERF-1 (44 fps, 0% within 16.7 ms);
   bakedImage PASSES PERF-1 (118.8 fps, 100% within 16.7 ms and 8.3 ms, 13-15 dropped refreshes per 10 s,
-  max gap 16.65 ms, baking a finished line <= 0.68 ms).
+  max gap 16.65 ms, baking a finished line <= 1.07 ms of UI-thread time; GPU part not counted).
 - Harness problems found and fixed on the way: docs/ATTEMPTS.md (5 rows, 2026-12-18).
 - S1 Windows result (3 valid runs, window 1264x605): vectorPaths FAILS (15 fps); bakedImage PASSES
   (53-61 fps, 100% within 16.7 ms, 0 dropped, p95 <= 4.4 ms).
