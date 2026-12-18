@@ -28,8 +28,29 @@ The fps above 50 suggests the screen is really 60 Hz; with a 60 Hz period the la
 
 Ben drew on the phone with his finger (2026-12-18): "touch and look are excellent".
 
+## Rebuild cost (measured 2026-12-18)
+Undo, erase and a friend's change to an old stroke mean rebuilding the image from all strokes.
+Measured: 5 full rebuilds of a ~2,030-stroke page, 0.5 s apart, while the fake finger keeps drawing.
+
+| Device | UI thread per rebuild | Longest gap between frames | Dropped refreshes (5 rebuilds) |
+|---|---|---|---|
+| Phone (3 runs) | 8.9 to 9.5 ms | 74.9 to 83.2 ms | 43 to 51 |
+| Windows (2 runs) | 8.1 to 8.4 ms | 104 to 120 ms | 18 to 20 |
+
+So one full rebuild freezes the line for about 80 ms on the phone and 100+ ms on Windows. Most of it
+is raster work outside the frame timings, which is why it shows only as dropped refreshes.
+PERF-1 (drawing) still passes; this is a separate cost, and on a shared board a friend's undo would
+make my own line stutter.
+
+Consequence for Phase 4 (to prove there, with a new eval):
+- Never rebuild the whole board in one go. Split the board into tiles and rebuild only the tiles a
+  changed stroke touches, or keep the newest strokes in a separate small layer so that undo of your
+  own last action does not touch the big image.
+- Any rebuild that is still large runs off the frame path: keep showing the old image and swap when
+  the new one is ready.
+- Proposed eval PERF-3: undo or erase on a 2,000-stroke page drops at most 2 refreshes while drawing.
+
 ## Costs and open points
-- Undo, erase and clear must rebuild the image from the stroke list. That cost is not measured yet.
 - The image uses memory: about 1080 x 1755 x 4 bytes = 7.6 MB on this phone. A full-screen pane on a
   4K screen would be about 33 MB and slower to draw; Windows was measured only in a small window.
 - S Pen: the spike ignores real pen pressure (width is simulated from speed) and uses one base width,

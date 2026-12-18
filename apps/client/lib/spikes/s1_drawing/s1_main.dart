@@ -108,6 +108,8 @@ class _S1ScreenState extends State<S1Screen> with TickerProviderStateMixin {
         return;
       }
     }
+    // The loop ends in bakedImage mode with the busy page still on the board.
+    results['rebuild'] = await _measureRebuild(view.display.refreshRate, area);
     final report = <String, Object>{
       'platform': Platform.operatingSystem,
       'strokes': seedCount,
@@ -148,6 +150,36 @@ class _S1ScreenState extends State<S1Screen> with TickerProviderStateMixin {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     return null;
+  }
+
+  /// Rebuilds the baked image 5 times, half a second apart, while the fake
+  /// finger keeps drawing. Part of the work runs on the raster thread outside
+  /// frame timings, so the honest number is the dropped refreshes around it.
+  Future<Map<String, Object>> _measureRebuild(
+    double refreshRate,
+    Rect area,
+  ) async {
+    setState(() => _status = 'Measuring rebuild...');
+    final uiMs = <double>[];
+    final recorder = FrameRecorder(refreshRate: refreshRate)..start();
+    final drawing = AutoDrawer(
+      vsync: this,
+      area: area,
+    ).run(const Duration(seconds: 3));
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      uiMs.add(_board.rebuildBaked());
+    }
+    await drawing;
+    final stats = (await recorder.stop()).toJson();
+    return <String, Object>{
+      'rebuilds': uiMs.length,
+      'strokesOnPage': _board.finished.length,
+      'maxUiMs': _maxRounded(uiMs),
+      'maxFrameMs': stats['maxWorstMs']!,
+      'droppedFrames': stats['droppedFrames']!,
+      'maxGapMs': stats['maxGapMs']!,
+    };
   }
 
   /// Largest value of [values], rounded to 0.01, or 0 when empty.

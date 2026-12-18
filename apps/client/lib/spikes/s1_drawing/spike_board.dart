@@ -120,6 +120,17 @@ class SpikeBoard {
     finishedVersion.value++;
   }
 
+  /// Rebuilds the baked image from all strokes, as undo, erase or clear will,
+  /// and returns the time it took on the UI thread in ms.
+  double rebuildBaked() {
+    final watch = Stopwatch()..start();
+    _disposeBaked();
+    _bakeAll();
+    final ms = watch.elapsedMicroseconds / 1000;
+    finishedVersion.value++;
+    return ms;
+  }
+
   /// Draws every finished stroke into a fresh image.
   void _bakeAll() {
     baked = _renderImage((canvas) {

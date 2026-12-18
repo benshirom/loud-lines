@@ -12,6 +12,7 @@ class FrameStats {
   FrameStats({
     required this.droppedFrames,
     required this.maxGapMs,
+    required this.maxWorstMs,
     required this.frames,
     required this.seconds,
     required this.p50WorstMs,
@@ -27,6 +28,9 @@ class FrameStats {
 
   /// Longest time between two frames, in ms.
   final double maxGapMs;
+
+  /// Slowest frame: max(build, raster) of the worst frame, in ms.
+  final double maxWorstMs;
 
   final int frames;
   final double seconds;
@@ -58,6 +62,7 @@ class FrameStats {
     'passesPerf1': passesPerf1,
     'droppedFrames': droppedFrames,
     'maxGapMs': _round(maxGapMs),
+    'maxWorstMs': _round(maxWorstMs),
   };
 }
 
@@ -112,6 +117,7 @@ class FrameRecorder {
     return FrameStats(
       droppedFrames: dropped,
       maxGapMs: gaps.isEmpty ? 0 : gaps.reduce(max),
+      maxWorstMs: worst.isEmpty ? 0 : worst.last,
       frames: _timings.length,
       seconds: _clock.elapsedMicroseconds / 1e6,
       p50WorstMs: _percentile(worst, 0.50),
