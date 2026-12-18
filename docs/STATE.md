@@ -1,5 +1,24 @@
-Phase: 3 (foundation), merged (PR #13, squash ee35b24). Plan: docs/plans/phase-3.md.
+Phase: 3 (foundation), merged (PR #13, squash ee35b24; state PR #14). Plan: docs/plans/phase-3.md.
 Open before Phase 3 is fully closed: Google sign-in verification (Ben's OAuth clients). Phase 4 can start.
+
+## Start here (next session)
+- Read this file, docs/ATTEMPTS.md, docs/PLAN.md section 11 "Phase 4", decisions 0003 (drawing, tiles),
+  0004 (live transport), 0009 (look, incl. the line style switch), 0010 (schema, auth, open points).
+- Phase 4 builds the live board on the real schema: operations (table exists, insert-only, seq = server order),
+  pages (one live page; "clear" closes it), the private channel `board:<id>`, files in bucket `board-files/<board id>/`.
+  Write a phase plan in docs/plans/phase-4.md first, like phase-3.md.
+- Today the app is the Phase 2 demo with fake data, unless built with
+  `--dart-define=LL_SUPABASE_URL=... --dart-define=LL_SUPABASE_KEY=<publishable key>`; then it shows the
+  welcome page and real sign-in (AccountService). The board itself is still fake (BoardModel).
+- Local stack: `C:\dev\tools\supabase\supabase.exe start --workdir .` (repo root); `db reset` applies the
+  migrations; `test db` runs pgTAP. Evals: `node evals/access1.mjs`, `plan1.mjs`, `guest1.mjs --runs 5`,
+  `guest2.mjs --runs 5`; app against the stack: `pwsh evals/account_client.ps1`, Windows end-to-end:
+  `pwsh evals/sign_in_app.ps1`. Auth allows about 30 sign-ins per 5 minutes per IP: keep runs small.
+- Hosted project lryqzlblhmaixhgjjmyd: migrations go with `supabase db push --remote=lryqzlblhmaixhgjjmyd`
+  (password from C:\dev\secrets via the SUPABASE_DB_PASSWORD variable, never printed), only after merge;
+  auth settings only through supabase/hosted (a full `config push` would also change MFA, pooler, site URL).
+- New migrations only; never edit the five that are on the hosted project.
+- Google setup for Ben: docs/setup/google-sign-in.md.
 Phase 2 is merged (PR #12, squash 8ec61b1).
 
 Done, with evidence links:
@@ -33,7 +52,7 @@ Not verified (open):
 - WIN-1: sleep, second monitor, PC restart. S5 widget on a real iPhone (Gate B). iOS store icon alpha (Phase 7).
 
 Next 3 steps:
-1. Ben: Google OAuth clients (steps in docs/plans/phase-3.md), then verify GUEST-1 for Google on his phone.
+1. Ben: Google OAuth clients (steps in docs/setup/google-sign-in.md), then verify GUEST-1 for Google on his phone.
 2. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves);
    save each person's chosen line style on the server (style switch added 2026-12-18, decision 0009).
 3. SMTP provider for code-only emails on the hosted project (Gate B if it costs), before Gate C.
