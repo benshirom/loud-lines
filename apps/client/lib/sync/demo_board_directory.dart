@@ -20,7 +20,13 @@ class DemoBoardDirectory implements BoardDirectory {
     this.validCode = 'K7Q4M2HX',
   }) : boards = boards ?? <BoardSummary>[demoBoard],
        plan = plan ?? demoPlan,
-       _members = members ?? <String, List<Member>>{demoBoard.id: demoMembers},
+       // Copies, so removing a member never touches the const demo list.
+       _members = <String, List<Member>>{
+         for (final e
+             in (members ?? <String, List<Member>>{demoBoard.id: demoMembers})
+                 .entries)
+           e.key: List<Member>.of(e.value),
+       },
        _history =
            history ?? <String, List<HistoryPage>>{demoBoard.id: demoHistory};
 

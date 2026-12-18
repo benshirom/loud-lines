@@ -1,0 +1,13 @@
+{
+  "eval": "synced board on the local stack",
+  "pass": true,
+  "tail": [
+    "00:00 +0: loading C:/dev/loud-lines/apps/client/test_stack/board_stack_test.dart",
+    "00:00 +0: two synced boards on the local stack follow each other",
+    "00:02 +1: a snapshot on the local stack: written, kept, and a fresh device opens from it",
+    "00:03 +2: invites, join, members, leave, remove, history, style, text and photo on the local stack",
+    "00:05 +3: All tests passed!",
+    "package:perfect_freehand has `uses-material-design: true` set but the primary pubspec contains `uses-material-design: false`. If the application needs material icons, then `uses-material-design`  must be set to true.",
+    ""
+  ]
+}

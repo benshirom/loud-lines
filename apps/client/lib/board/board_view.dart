@@ -13,6 +13,7 @@ import '../design/components.dart';
 import '../design/tokens.dart';
 import '../l10n/strings.dart';
 import '../line/ink_stroke.dart';
+import 'board_extra.dart';
 import 'board_model.dart';
 
 /// The board surface with its own play-in ticker.
@@ -205,8 +206,15 @@ class _LinesPainter extends CustomPainter {
     canvas.clipRect(board);
     canvas.translate(board.left, board.top);
     final size = frame.size;
+    // Photos under the lines, texts over them (decision 0013).
+    for (final extra in model.extras) {
+      if (extra.kind == ExtraKind.photo) _paintPhoto(canvas, extra);
+    }
     for (final line in model.finished) {
       _fill(canvas, line.fullPath(size), line);
+    }
+    for (final extra in model.extras) {
+      if (extra.kind == ExtraKind.text) _paintText(canvas, extra);
     }
     // Friends' lines still being drawn (synced mode): whole, as far as they arrived.
     for (final line in model.friendsLive) {
@@ -233,6 +241,61 @@ class _LinesPainter extends CustomPainter {
     // Only paint the edge where there is room around the board, so a phone
     // board that fills the width shows its edge only above and below.
     _paintEdge(canvas, board, widgetSize);
+  }
+
+  /// Paints a photo in its box; a photo still loading is an empty painted frame.
+  void _paintPhoto(Canvas canvas, BoardExtra photo) {
+    final unit = frame.unit;
+    final box = Rect.fromLTWH(
+      photo.x * unit,
+      photo.y * unit,
+      photo.w * unit,
+      photo.h * unit,
+    );
+    final image = model.photoImages[photo.path];
+    if (image != null) {
+      paintImage(canvas: canvas, rect: box, image: image, fit: BoxFit.cover);
+    }
+    canvas.drawRect(
+      box,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Sizes.border
+        ..color = Ink.black,
+    );
+  }
+
+  /// Paints a text from its top-left corner, wrapped at the board's right edge. Hebrew text runs
+  /// right to left inside its box.
+  void _paintText(Canvas canvas, BoardExtra text) {
+    final unit = frame.unit;
+    final words = text.text!;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: words,
+        style: TextStyle(
+          fontFamily: 'Rubik',
+          fontWeight: FontWeight.w500,
+          fontSize: text.size! * unit,
+          height: 1.2,
+          color: Color(text.color!),
+        ),
+      ),
+      textDirection: _directionOf(words),
+    )..layout(maxWidth: math.max(1.0, (1 - text.x) * unit));
+    painter.paint(canvas, Offset(text.x * unit, text.y * unit));
+    painter.dispose();
+  }
+
+  /// Right to left when the first letter with a direction is Hebrew or Arabic.
+  static TextDirection _directionOf(String text) {
+    for (final rune in text.runes) {
+      if (rune >= 0x0590 && rune <= 0x08FF) return TextDirection.rtl;
+      final isLatin =
+          (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
+      if (isLatin) return TextDirection.ltr;
+    }
+    return TextDirection.ltr;
   }
 
   /// Fills one line outline in its own color.

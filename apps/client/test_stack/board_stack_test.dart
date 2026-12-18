@@ -1,14 +1,21 @@
-// End-to-end check of the synced board against the local Supabase stack (decision 0012): two guests,
-// each with the app's own BoardModel opened by openMyBoard, draw and erase; the other board follows.
+// End-to-end checks against the local Supabase stack (decisions 0012, 0013): two guests, each with the
+// app's own BoardModel opened by openBoard, draw and erase and the other board follows; invites, join,
+// members, leave and remove, history pages, line style, texts and photos through the BoardDirectory.
 // Runs only when LL_SUPABASE_URL and LL_SUPABASE_KEY are set (evals/board_screen.mjs sets them).
 // Usage: flutter test test_stack   (from apps/client, local stack running)
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loudlines/board/board_model.dart';
+
+import 'dart:typed_data';
+
+import 'package:loudlines/sync/board_directory.dart';
 import 'package:loudlines/sync/board_op.dart';
 import 'package:loudlines/sync/board_opener.dart';
+import 'package:loudlines/sync/photo_store.dart';
 import 'package:loudlines/sync/file_outbox.dart';
 import 'package:loudlines/sync/page_state.dart';
 import 'package:loudlines/sync/supabase_op_server.dart';
@@ -62,31 +69,31 @@ void main() {
       final clientA = await _guest('Ada');
       final clientB = await _guest('Bo');
 
-      // A has no board yet: openMyBoard makes one. Then A invites B.
-      final openedA = await openMyBoard(
+      // A makes a board from the board list's service and invites B with a real code.
+      final dirA = SupabaseBoardDirectory(clientA);
+      final dirB = SupabaseBoardDirectory(clientB);
+      final boardId = await dirA.createBoard('Our board', 'couple');
+      final openedA = await openBoard(
         clientA,
         root: Directory('${temp.path}/a'),
-        newBoardName: 'Our board',
+        boardId: boardId,
+        name: 'Our board',
       );
       final a = BoardModel(withFakeFriend: false);
       await a.attach(openedA.session, title: openedA.name);
-      final invite = await clientA.rpc<List<dynamic>>(
-        'create_invite',
-        params: <String, Object?>{'p_board_id': openedA.session.engine.boardId},
-      );
-      final joined = await clientB.rpc<Map<String, dynamic>>(
-        'join_board',
-        params: <String, Object?>{'p_code': (invite.first as Map)['code']},
-      );
-      expect(joined['status'], 'joined');
+      final invite = await dirA.createInvite(boardId);
+      final joined = await dirB.join(invite.code);
+      expect(joined.status, JoinStatus.joined);
 
-      // B opens "my board": the one it just joined.
-      final openedB = await openMyBoard(
+      // B opens the board it just joined, by its name from B's board list.
+      final listB = await dirB.myBoards();
+      final openedB = await openBoard(
         clientB,
         root: Directory('${temp.path}/b'),
-        newBoardName: 'Other',
+        boardId: joined.boardId!,
+        name: listB.single.name,
       );
-      expect(openedB.session.engine.boardId, openedA.session.engine.boardId);
+      expect(openedB.session.engine.boardId, boardId);
       expect(openedB.name, 'Our board');
       final b = BoardModel(withFakeFriend: false);
       await b.attach(openedB.session, title: openedB.name);
@@ -198,5 +205,144 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(seconds: 60)),
+  );
+
+  test(
+    'invites, join, members, leave, remove, history, style, text and photo on the local stack',
+    () async {
+      HttpOverrides.global = null;
+      final temp = await Directory.systemTemp.createTemp('ll-people-');
+      final clientA = await _guest('Ada');
+      final clientB = await _guest('Bo');
+      final clientC = await _guest('Cy');
+      final dirA = SupabaseBoardDirectory(clientA);
+      final dirB = SupabaseBoardDirectory(clientB);
+      final dirC = SupabaseBoardDirectory(clientC);
+
+      // Plan 1: one couple board. The list's plan line and the server agree.
+      final before = await dirA.myPlan();
+      expect(before.name, 'couple');
+      expect(before.canCreate('couple'), isTrue);
+      final board = await dirA.createBoard('Ours', 'couple');
+      final after = await dirA.myPlan();
+      expect(after.creatableKinds, isEmpty);
+      await expectLater(
+        dirA.createBoard('Second', 'couple'),
+        throwsA(
+          isA<BoardRefused>().having(
+            (e) => e.code,
+            'code',
+            startsWith('plan_limit'),
+          ),
+        ),
+      );
+
+      // Invite: a real code; its link parses back to the code.
+      final invite = await dirA.createInvite(board);
+      expect(invite.code, matches(RegExp(r'^[A-Z2-9]{8}$')));
+      expect(parseInviteCode(invite.link), invite.code);
+      expect(
+        invite.expiresAt.difference(DateTime.now()).inDays,
+        greaterThanOrEqualTo(6),
+      );
+
+      // Join: wrong code, right code, again, and a third person on a full couple board.
+      expect((await dirB.join('AAAAAAAA')).status, JoinStatus.badCode);
+      final joined = await dirB.join(invite.code);
+      expect(joined.status, JoinStatus.joined);
+      expect(joined.boardId, board);
+      expect((await dirB.join(invite.code)).status, JoinStatus.alreadyMember);
+      expect((await dirC.join(invite.code)).status, JoinStatus.boardFull);
+
+      // The board list and the people page.
+      final listA = await dirA.myBoards();
+      expect(listA.single.memberCount, 2);
+      expect(listA.single.isOwner, isTrue);
+      expect(listA.single.writable, isTrue);
+      final people = await dirB.members(board);
+      expect(people.map((m) => m.name), <String>['Ada', 'Bo']);
+      expect(people.first.isOwner, isTrue);
+      expect(people.last.isMe, isTrue);
+      await expectLater(
+        dirB.removeMember(board, clientA.auth.currentUser!.id),
+        throwsA(isA<BoardRefused>()),
+      );
+
+      // Line style is saved on the profile.
+      await dirB.saveLineStyle('marker');
+      expect(await dirB.lineStyle(), 'marker');
+
+      // A puts a text and a photo on the board; B sees both, and downloads the photo.
+      final openedA = await openBoard(
+        clientA,
+        root: Directory('${temp.path}/a'),
+        boardId: board,
+        name: 'Ours',
+      );
+      final a = BoardModel(withFakeFriend: false);
+      await a.attach(
+        openedA.session,
+        title: openedA.name,
+        photos: SupabasePhotoStore(clientA),
+      );
+      final png = Uint8List.fromList(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ),
+      );
+      expect(a.addText('Hello', 0.05), isTrue);
+      expect(await a.addPhoto(png, 1, 1), PhotoResult.done);
+      final openedB = await openBoard(
+        clientB,
+        root: Directory('${temp.path}/b'),
+        boardId: board,
+        name: 'Ours',
+      );
+      final b = BoardModel(withFakeFriend: false);
+      await b.attach(
+        openedB.session,
+        title: openedB.name,
+        photos: SupabasePhotoStore(clientB),
+      );
+      await _until(() => b.extras.length == 2);
+      final photoPath = b.extras.firstWhere((e) => e.path != null).path!;
+      expect(photoPath, startsWith('$board/'));
+      await _until(() => b.photoImages.containsKey(photoPath));
+
+      // A clears: the old page is in history, read-only, with the text and the photo.
+      expect(await a.clearBoard(), ClearResult.done);
+      await _until(() => a.extras.isEmpty);
+      final pages = await dirB.history(board);
+      expect(pages, hasLength(1));
+      final items = await dirB.pageItems(pages.single.id);
+      expect(
+        items.map((i) => i.kind.name).toSet(),
+        containsAll(<String>['text', 'photo']),
+      );
+      await a.detach();
+      await b.detach();
+
+      // The owner removes B: B loses the board, and the old code stops working for everyone.
+      expect(
+        await dirA.removeMember(board, clientB.auth.currentUser!.id),
+        isTrue,
+      );
+      expect(await dirB.myBoards(), isEmpty);
+      expect(await dirB.members(board), isEmpty);
+      expect((await dirC.join(invite.code)).status, JoinStatus.badCode);
+
+      // A new invite: C joins, then leaves. Then A, the last one, leaves: the board is gone.
+      final second = await dirA.createInvite(board);
+      expect((await dirC.join(second.code)).status, JoinStatus.joined);
+      await dirC.leave(board);
+      expect(await dirC.myBoards(), isEmpty);
+      await dirA.leave(board);
+      expect(await dirA.myBoards(), isEmpty);
+      expect((await dirA.myPlan()).canCreate('couple'), isTrue);
+
+      await temp.delete(recursive: true);
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(seconds: 90)),
   );
 }

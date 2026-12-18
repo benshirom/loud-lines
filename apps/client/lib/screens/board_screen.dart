@@ -14,7 +14,11 @@ import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../l10n/strings.dart';
+import '../l10n/strings_board_menu.dart';
 import '../line/line_style.dart';
+import '../platform/photo_picker.dart';
+import 'photo_panel.dart';
+import 'text_panel.dart';
 
 /// The board page. The board is the interface: no welcome, no form.
 class BoardScreen extends StatefulWidget {
@@ -25,6 +29,10 @@ class BoardScreen extends StatefulWidget {
     required this.onLineLab,
     required this.onSwitchLanguage,
     this.onAccount,
+    this.onBoards,
+    this.onMembers,
+    this.onHistory,
+    this.pickPhoto = pickPhotoWithSystem,
   });
 
   final BoardModel model;
@@ -35,13 +43,25 @@ class BoardScreen extends StatefulWidget {
   /// Opens the account page; null in the demo without a server (no menu item then).
   final VoidCallback? onAccount;
 
+  /// Open the board list, the people page and the earlier pages; null hides the menu item.
+  final VoidCallback? onBoards;
+  final VoidCallback? onMembers;
+  final VoidCallback? onHistory;
+
+  /// How the photo panel picks a photo (tests pass a fake).
+  final PickPhoto pickPhoto;
+
   @override
   State<BoardScreen> createState() => _BoardScreenState();
 }
 
-/// Holds whether the menu is open.
+/// Which panel slides over the bottom of the board.
+enum _Panel { none, text, photo }
+
+/// Holds whether the menu or a panel is open.
 class _BoardScreenState extends State<BoardScreen> {
   bool _menuOpen = false;
+  _Panel _panel = _Panel.none;
 
   /// A short note over the board (for example "clearing needs a connection"), or null.
   String? _notice;
@@ -81,15 +101,68 @@ class _BoardScreenState extends State<BoardScreen> {
     if (_menuOpen) setState(() => _menuOpen = false);
   }
 
+  /// Opens a panel (text or photo) over the bottom of the board.
+  void _openPanel(_Panel panel) => setState(() => _panel = panel);
+
+  /// Closes the open panel.
+  void _closePanel() => setState(() => _panel = _Panel.none);
+
+  /// Puts the typed text on the board and closes the panel.
+  void _putText(String text, double size) {
+    widget.model.addText(text, size);
+    _closePanel();
+  }
+
+  /// Puts a picked photo on the board; returns an error text, or null when it is placed.
+  Future<String?> _putPhoto(PickedPhoto photo, Strings strings) async {
+    final result = await widget.model.addPhoto(
+      photo.bytes,
+      photo.width,
+      photo.height,
+    );
+    switch (result) {
+      case PhotoResult.done:
+        if (mounted) _closePanel();
+        return null;
+      case PhotoResult.offline:
+        return strings.photoNeedsNetwork;
+      case PhotoResult.refused:
+        return strings.photoFailed;
+    }
+  }
+
+  /// The open panel, pinned to the bottom of the board area.
+  Widget _panelView(Strings strings) {
+    final panel = switch (_panel) {
+      _Panel.text => TextPanel(
+        color: widget.model.penColor,
+        onDone: _putText,
+        onCancel: _closePanel,
+      ),
+      _Panel.photo => PhotoPanel(
+        pick: widget.pickPhoto,
+        onPicked: (photo) => _putPhoto(photo, strings),
+        onCancel: _closePanel,
+      ),
+      _Panel.none => const SizedBox.shrink(),
+    };
+    return PositionedDirectional(start: 0, end: 0, bottom: 0, child: panel);
+  }
+
   /// Builds header, board and tool bar; the menu slides over the board when open.
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
     // Escape and the Android back button close the menu before anything else.
     return PopScope(
-      canPop: !_menuOpen,
+      canPop: !_menuOpen && _panel == _Panel.none,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _closeMenu();
+        if (didPop) return;
+        if (_menuOpen) {
+          _closeMenu();
+        } else {
+          _closePanel();
+        }
       },
       child: CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
@@ -129,6 +202,28 @@ class _BoardScreenState extends State<BoardScreen> {
                             ),
                           ),
                         if (_menuOpen) _menu(strings),
+                        if (!_menuOpen && _panel != _Panel.none)
+                          _panelView(strings),
+                        // Positioned must be the Stack's own child, so the builder goes inside it.
+                        if (_notice == null)
+                          PositionedDirectional(
+                            top: Space.s,
+                            start: Space.l,
+                            end: Space.l,
+                            child: ListenableBuilder(
+                              listenable: widget.model,
+                              builder: (context, _) => widget.model.viewOnly
+                                  ? Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        strings.viewOnlyNote,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyles.body,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ),
                         if (_notice case final notice?)
                           PositionedDirectional(
                             top: Space.s,
@@ -278,6 +373,7 @@ class _BoardScreenState extends State<BoardScreen> {
                           ToolButton(
                             icon: SignIcon.undo,
                             label: strings.undo,
+                            enabled: model.canUndo,
                             onTap: model.undo,
                           ),
                         ],
@@ -300,14 +396,23 @@ class _BoardScreenState extends State<BoardScreen> {
       action();
     }
 
+    final canAdd = widget.model.canDraw;
     final items = <(String, VoidCallback)>[
+      if (widget.onBoards case final onBoards?) (strings.menuBoards, onBoards),
+      if (!widget.model.viewOnly) (strings.menuInvite, widget.onInvite),
+      if (widget.onMembers case final onMembers?)
+        (strings.menuMembers, onMembers),
+      if (canAdd) (strings.menuAddText, () => _openPanel(_Panel.text)),
+      if (canAdd) (strings.menuAddPhoto, () => _openPanel(_Panel.photo)),
+      if (widget.onHistory case final onHistory?)
+        (strings.menuHistory, onHistory),
       if (widget.onAccount case final onAccount?)
         (strings.menuAccount, onAccount),
-      (strings.menuInvite, widget.onInvite),
       (strings.menuLineLab, widget.onLineLab),
-      if (widget.model.synced)
-        (strings.menuClearBoard, () => _clearBoard(strings))
-      else ...<(String, VoidCallback)>[
+      if (widget.model.synced) ...<(String, VoidCallback)>[
+        // Clearing a view-only board is refused by the server, so it is not offered.
+        if (canAdd) (strings.menuClearBoard, () => _clearBoard(strings)),
+      ] else ...<(String, VoidCallback)>[
         (strings.menuReplayFake, widget.model.replayFriend),
         (strings.menuClearFake, widget.model.clear),
       ],

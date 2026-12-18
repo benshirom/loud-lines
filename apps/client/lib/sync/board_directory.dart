@@ -383,8 +383,9 @@ class SupabaseBoardDirectory implements BoardDirectory {
           isMe: row['user_id'] == me,
         ),
     ];
-    list.sort((a, b) => (b.isOwner ? 1 : 0) - (a.isOwner ? 1 : 0));
-    return list;
+    // Owner first, then by joined time (List.sort is not stable, so no sort here): the people
+    // page names the next one as the heir when the owner leaves.
+    return <Member>[...list.where((m) => m.isOwner), ...list.where((m) => !m.isOwner)];
   });
 
   @override

@@ -15,7 +15,10 @@ import '../line/line_style.dart';
 import '../sync/board_op.dart';
 import '../sync/live_points.dart';
 import '../sync/live_session.dart';
+import '../sync/page_state.dart';
+import '../sync/photo_store.dart';
 import '../sync/sync_engine.dart';
+import 'board_extra.dart';
 
 /// The board's shape: 1 board width wide and this many board widths tall.
 /// Every point on the board has 0 <= x <= 1 and 0 <= y <= boardHeight.
@@ -32,6 +35,9 @@ class Person {
 /// How a clear ended: done, no network, or refused (for example a view-only board).
 enum ClearResult { done, offline, refused }
 
+/// How adding a photo ended: done, no network (the upload needs one), or refused.
+enum PhotoResult { done, offline, refused }
+
 /// What the local person is holding: a pen, an eraser that takes a whole line,
 /// or an eraser that takes only the part of a line it passes over.
 enum Tool { pen, eraseLine, erasePart }
@@ -43,7 +49,15 @@ class _Action {
   final List<InkStroke> added = <InkStroke>[];
   final List<InkStroke> removed = <InkStroke>[];
 
-  bool get isEmpty => added.isEmpty && removed.isEmpty;
+  /// Texts and photos that appeared or went away (demo only).
+  final List<BoardExtra> addedExtras = <BoardExtra>[];
+  final List<BoardExtra> removedExtras = <BoardExtra>[];
+
+  bool get isEmpty =>
+      added.isEmpty &&
+      removed.isEmpty &&
+      addedExtras.isEmpty &&
+      removedExtras.isEmpty;
 
   /// Records that [line] went away. A piece made earlier in the same gesture
   /// is simply forgotten, so undo does not bring back half-erased pieces.
@@ -59,6 +73,14 @@ class BoardModel extends ChangeNotifier {
   BoardModel({bool withFakeFriend = true, bool waitForBoard = false})
     : _waiting = waitForBoard {
     if (withFakeFriend) _friendScript.addAll(fakeFriendLines());
+  }
+
+  /// A read-only board that shows [items] (a page from history). Nothing can be drawn on it.
+  BoardModel.page(List<PageItem> items, {PhotoStore? photos})
+    : _waiting = false,
+      _readOnly = true {
+    _photos = photos;
+    _showItems(items);
   }
 
   /// Me: the first to join, so I get the brush.
@@ -117,15 +139,52 @@ class BoardModel extends ChangeNotifier {
   /// True while a synced board is not open yet (drawing is off then).
   bool _waiting;
 
-  /// True when a finger may draw now: not waiting for the board, and a synced board knows its page.
+  /// True for a page from history: it only shows what was there.
+  bool _readOnly = false;
+
+  /// True when the owner's plan does not cover this board: members read it, nobody adds (PLAN-2).
+  bool _viewOnly = false;
+  bool get viewOnly => _viewOnly;
+  set viewOnly(bool value) {
+    if (value == _viewOnly) return;
+    _viewOnly = value;
+    if (value && live != null) live = null;
+    notifyListeners();
+  }
+
+  /// True for a page from history.
+  bool get readOnly => _readOnly;
+
+  /// Texts and photos, in drawing order. The painter puts photos under the lines and texts over
+  /// them, so a photo never hides a line and a text is always readable (decision 0013).
+  final List<BoardExtra> _extras = <BoardExtra>[];
+  List<BoardExtra> get extras => List<BoardExtra>.unmodifiable(_extras);
+
+  /// Decoded photos by path; a photo not here yet is painted as an empty frame.
+  final Map<String, Image> photoImages = <String, Image>{};
+  final Set<String> _loadingPhotos = <String>{};
+  PhotoStore? _photos;
+  int _demoIds = 0;
+
+  /// Called with the new style key (brush, fineLiner, marker) when I pick another line style,
+  /// so the app can save it on my profile.
+  void Function(String key)? onStyleChanged;
+
+  /// True when a finger may draw now: not waiting for the board, not view-only or history, and a
+  /// synced board knows its page.
   bool get canDraw =>
-      !_waiting && (_session == null || _session!.engine.pageId != null);
+      !_waiting &&
+      !_readOnly &&
+      !_viewOnly &&
+      (_session == null || _session!.engine.pageId != null);
 
   /// True when undo has something to take back.
-  bool get canUndo => switch (_session) {
-    final session? => session.engine.undoTarget != null,
-    null => _history.isNotEmpty,
-  };
+  bool get canUndo =>
+      canDraw &&
+      switch (_session) {
+        final session? => session.engine.undoTarget != null,
+        null => _history.isNotEmpty,
+      };
 
   /// True when the board runs on the sync engine instead of the demo.
   bool get synced => _session != null;
@@ -138,13 +197,21 @@ class BoardModel extends ChangeNotifier {
 
   /// Runs the board on [session]: opens it (sync first, then the live channel) and from then on
   /// paints what the engine and the channel say. The demo friend is stopped.
-  Future<void> attach(LiveSession session, {String? title}) async {
+  Future<void> attach(
+    LiveSession session, {
+    String? title,
+    PhotoStore? photos,
+    bool viewOnly = false,
+  }) async {
     await detach(); // never two sessions at once
     _friendScript.clear();
     arriving = null;
     _finished.clear();
+    _extras.clear();
     _history.clear();
     boardTitle = title;
+    _photos = photos;
+    _viewOnly = viewOnly;
     _session = session;
     session.engine.onChange = _onEngineChange;
     session.onChange = _onLiveChange;
@@ -169,7 +236,12 @@ class BoardModel extends ChangeNotifier {
     _retry?.cancel();
     _retry = null;
     _waiting = true;
+    _viewOnly = false;
     _finished.clear();
+    _extras.clear();
+    photoImages.clear();
+    _loadingPhotos.clear();
+    _photos = null;
     _itemCache.clear();
     _friendsLive = <InkStroke>[];
     _liveCache.clear();
@@ -200,7 +272,8 @@ class BoardModel extends ChangeNotifier {
   bool get friendWaiting => _friendScript.isNotEmpty;
 
   /// True when nothing is drawn and nothing is arriving.
-  bool get isEmpty => _finished.isEmpty && live == null && arriving == null;
+  bool get isEmpty =>
+      _finished.isEmpty && _extras.isEmpty && live == null && arriving == null;
 
   /// True while a friend's line plays in, and for a short hold after it lands.
   bool get friendIsDrawing =>
@@ -250,7 +323,155 @@ class BoardModel extends ChangeNotifier {
     final at = all.indexWhere((s) => s.name == myStyle.name);
     myStyle = all[(at + 1) % all.length];
     tool = Tool.pen;
+    onStyleChanged?.call(LineStyles.keyOf(myStyle));
     notifyListeners();
+  }
+
+  /// Sets my line style from its saved key (brush, fineLiner, marker), without saving it again.
+  void setStyleKey(String key) {
+    myStyle = LineStyles.fromKey(key);
+    notifyListeners();
+  }
+
+  /// Where the next text or photo goes: across the middle, a little lower each time, so new ones
+  /// do not land exactly on top of each other.
+  double _nextExtraY(double height) {
+    final step = (_extras.length % 5) * 0.16;
+    return (0.3 + step).clamp(0.0, boardHeight - height);
+  }
+
+  /// Puts a text on the board in my pen color. [size] is the letter height in board widths.
+  /// Returns false when nothing can be added now (still opening, view-only or history).
+  bool addText(String text, double size) {
+    final words = text.trim();
+    if (!canDraw || words.isEmpty) return false;
+    const x = 0.08;
+    final probe = BoardExtra.text(
+      id: '',
+      author: meId,
+      text: words,
+      x: x,
+      y: 0,
+      size: size,
+      color: penColor.toARGB32(),
+    );
+    final y = _nextExtraY(probe.box.height);
+    final session = _session;
+    if (session != null) {
+      unawaited(
+        session.engine.add(
+          session.engine.newText(
+            text: words,
+            x: x,
+            y: y,
+            size: size,
+            color: penColor.toARGB32(),
+          ),
+        ),
+      );
+      return true;
+    }
+    final item = BoardExtra.text(
+      id: 'demo-text-${_demoIds++}',
+      author: meId,
+      text: words,
+      x: x,
+      y: y,
+      size: size,
+      color: penColor.toARGB32(),
+    );
+    _extras.add(item);
+    _history.add(_Action()..addedExtras.add(item));
+    notifyListeners();
+    return true;
+  }
+
+  /// Puts a photo ([bytes], [width] x [height] pixels) on the board. In synced mode it is uploaded
+  /// to the board's folder first, so it needs a network. Returns how it went.
+  Future<PhotoResult> addPhoto(Uint8List bytes, int width, int height) async {
+    if (!canDraw || width <= 0 || height <= 0) return PhotoResult.refused;
+    // At most 0.7 board widths wide and 0.9 tall, keeping the photo's shape.
+    var w = 0.7;
+    var h = w * height / width;
+    if (h > 0.9) {
+      w = w * 0.9 / h;
+      h = 0.9;
+    }
+    final x = (1 - w) / 2;
+    final y = _nextExtraY(h);
+    final session = _session;
+    if (session == null) {
+      final path = 'demo/${_demoIds++}.jpg';
+      await _decodePhoto(path, bytes);
+      final item = BoardExtra.photo(
+        id: 'demo-photo-${_demoIds++}',
+        author: meId,
+        path: path,
+        x: x,
+        y: y,
+        w: w,
+        h: h,
+      );
+      _extras.add(item);
+      _history.add(_Action()..addedExtras.add(item));
+      notifyListeners();
+      return PhotoResult.done;
+    }
+    final photos = _photos;
+    if (photos == null) return PhotoResult.refused;
+    final String path;
+    try {
+      path = await photos.upload(
+        session.engine.boardId,
+        session.engine.ids.next(),
+        bytes,
+      );
+    } on OfflineException {
+      return PhotoResult.offline;
+    } on Object {
+      return PhotoResult.refused;
+    }
+    if (_session != session || !canDraw) return PhotoResult.refused;
+    await _decodePhoto(path, bytes);
+    unawaited(
+      session.engine.add(
+        session.engine.newPhoto(path: path, x: x, y: y, w: w, h: h),
+      ),
+    );
+    return PhotoResult.done;
+  }
+
+  /// Decodes [bytes] into [photoImages] under [path]; a broken file is left out (empty frame).
+  Future<void> _decodePhoto(String path, Uint8List bytes) async {
+    try {
+      final codec = await instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      photoImages[path] = frame.image;
+    } on Object {
+      // not an image we can show
+    }
+  }
+
+  /// Starts downloading photos that are on the board but not loaded yet.
+  void _loadMissingPhotos() {
+    final photos = _photos;
+    if (photos == null) return;
+    for (final extra in _extras) {
+      final path = extra.path;
+      if (path == null || photoImages.containsKey(path)) continue;
+      if (!_loadingPhotos.add(path)) continue;
+      unawaited(() async {
+        try {
+          final bytes = await photos.download(path);
+          await _decodePhoto(path, bytes);
+          if (photoImages.containsKey(path)) notifyListeners();
+        } on Object {
+          // offline or gone: tried again at the next change of the board
+        } finally {
+          _loadingPhotos.remove(path);
+        }
+      }());
+    }
   }
 
   /// Switches to one of the two erasers. A line still under a finger is finished first.
@@ -328,6 +549,8 @@ class BoardModel extends ChangeNotifier {
     final action = _history.removeLast();
     _finished.removeWhere(action.added.contains);
     _finished.addAll(action.removed);
+    _extras.removeWhere(action.addedExtras.contains);
+    _extras.addAll(action.removedExtras);
     notifyListeners();
   }
 
@@ -352,6 +575,7 @@ class BoardModel extends ChangeNotifier {
   /// Clears everything, for the "empty board" demo.
   void clear() {
     _finished.clear();
+    _extras.clear();
     _history.clear();
     live = null;
     arriving = null;
@@ -421,11 +645,26 @@ class BoardModel extends ChangeNotifier {
     final from = _lastErase ?? to;
     _lastErase = to;
     final action = _erasing ??= _Action();
+    // Both erasers take a text or photo away whole.
+    final hitExtras = _extras
+        .where((e) => e.hitBy(from, to, eraserReach))
+        .toList();
+    for (final extra in hitExtras) {
+      _extras.remove(extra);
+      if (_session != null) {
+        _gestureRemoved.add(extra.id);
+      } else if (!action.addedExtras.remove(extra)) {
+        action.removedExtras.add(extra);
+      }
+    }
     final hit = _finished
         // The eraser works on anyone's lines (PLAN.md section 1; decision 0011).
         .where((s) => _lineNear(s, from, to, eraserReach))
         .toList();
-    if (hit.isEmpty) return;
+    if (hit.isEmpty) {
+      if (hitExtras.isNotEmpty) notifyListeners();
+      return;
+    }
     for (final line in hit) {
       final index = _finished.indexOf(line);
       _finished.removeAt(index);
@@ -510,14 +749,25 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Makes the painted lines from the engine's visible items, reusing unchanged ones.
+  /// Makes the painted lines, texts and photos from the engine's visible items.
   void _rebuildFromEngine() {
     final session = _session;
     if (session == null) return;
+    _showItems(session.engine.visible);
+  }
+
+  /// Shows [items]: lines (reusing unchanged ones from the cache), texts and photos.
+  void _showItems(List<PageItem> items) {
     final next = <InkStroke>[];
     final seen = <String>{};
-    for (final item in session.engine.visible) {
-      if (item.points.isEmpty) continue; // text and photos come in step 10
+    _extras.clear();
+    for (final item in items) {
+      if (item.kind != OpKind.stroke) {
+        final extra = BoardExtra.fromItem(item);
+        if (extra != null) _extras.add(extra);
+        continue;
+      }
+      if (item.points.isEmpty) continue;
       seen.add(item.id);
       next.add(
         _itemCache.putIfAbsent(item.id, () {
@@ -539,6 +789,7 @@ class BoardModel extends ChangeNotifier {
     _finished
       ..clear()
       ..addAll(next);
+    _loadMissingPhotos();
   }
 
   /// Friends' live lines or the people here changed.

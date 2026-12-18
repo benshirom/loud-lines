@@ -146,7 +146,11 @@ class Strings {
   String get signedInAs => _he ? 'החשבון' : 'Signed in as';
   String get menuAccount => _he ? 'החשבון שלי' : 'My account';
   String get exportData => _he ? 'ייצוא הנתונים שלי' : 'Export my data';
-  String get copied => _he ? 'הועתק' : 'Copied';
+  String get exportReady => _he
+      ? 'הנתונים מוכנים לשמירה או לשליחה'
+      : 'Your data is ready to save or send.';
+  String exportSaved(String path) =>
+      _he ? 'נשמר ב-\u2066$path\u2069' : 'Saved to $path';
   String get signOut => _he ? 'יציאה' : 'Sign out';
   String get signOutGuestWarn => _he
       ? 'אורח שיוצא מאבד את הגישה ללוחות שלו. לצאת?'

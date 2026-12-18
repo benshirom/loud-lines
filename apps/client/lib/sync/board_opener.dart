@@ -1,8 +1,7 @@
-// Opens "my board" for the signed-in person: the board they joined last, or a new one when they
-// have none (until the board list screen, Phase 4 step 10; decision 0012). Without a network it
-// opens the board remembered from the last time, so drawing offline works.
+// Opens a board for the signed-in person: the one picked in the board list, or, at start, the board
+// remembered from last time (per user), so the app opens it at once and drawing offline works.
 // Owns the per-user folder (outbox and remembered board) and building the live session.
-// Used by app.dart.
+// Used by app.dart and test_stack.
 
 import 'dart:convert';
 import 'dart:io';
@@ -24,37 +23,55 @@ class OpenedBoard {
   final String name;
 }
 
+/// The board a user had open last time on this device.
+class RememberedBoard {
+  const RememberedBoard(this.id, this.name);
+
+  final String id;
+  final String name;
+}
+
 /// The folder of one user's unsent lines and remembered board. Each user has their own, so a
 /// second person signing in on this device never sends (and loses) the first person's lines.
 Directory userFolder(Directory root, String userId) =>
     Directory('${root.path}${Platform.pathSeparator}$userId');
 
-/// Finds or makes my board and builds its live session (not started yet).
-/// [root] keeps each user's unsent lines across app restarts. Without a network the board from
-/// last time is used; throws only when there is neither a network nor a remembered board.
-Future<OpenedBoard> openMyBoard(
+File _rememberedFile(Directory root, String userId) =>
+    File('${userFolder(root, userId).path}${Platform.pathSeparator}board.json');
+
+/// The board [userId] had open last time, or null (none yet, or the file does not read).
+Future<RememberedBoard?> rememberedBoard(Directory root, String userId) async {
+  final file = _rememberedFile(root, userId);
+  if (!file.existsSync()) return null;
+  try {
+    final saved = jsonDecode(await file.readAsString()) as Map;
+    return RememberedBoard(saved['board'] as String, saved['name'] as String);
+  } on Object {
+    return null;
+  }
+}
+
+/// Forgets the remembered board (after leaving it or being removed), so the next start shows the list.
+Future<void> forgetBoard(Directory root, String userId) async {
+  final file = _rememberedFile(root, userId);
+  if (file.existsSync()) await file.delete();
+}
+
+/// Builds the live session for [boardId] (not started yet) and remembers it as this user's board.
+/// Needs no network: the engine opens from the outbox and catches up when it can.
+Future<OpenedBoard> openBoard(
   SupabaseClient client, {
   required Directory root,
-  required String newBoardName,
+  required String boardId,
+  required String name,
 }) async {
   final me = client.auth.currentUser?.id;
   if (me == null) throw StateError('not signed in');
   final folder = userFolder(root, me);
-  final remembered = File('${folder.path}${Platform.pathSeparator}board.json');
-  String boardId;
-  String name;
-  try {
-    (boardId, name) = await _findOrMakeBoard(client, me, newBoardName);
-    await folder.create(recursive: true);
-    await remembered.writeAsString(
-      jsonEncode(<String, Object?>{'board': boardId, 'name': name}),
-    );
-  } on Object {
-    if (!remembered.existsSync()) rethrow;
-    final saved = jsonDecode(await remembered.readAsString()) as Map;
-    boardId = saved['board'] as String;
-    name = saved['name'] as String;
-  }
+  await folder.create(recursive: true);
+  await _rememberedFile(root, me).writeAsString(
+    jsonEncode(<String, Object?>{'board': boardId, 'name': name}),
+  );
   final engine = SyncEngine(
     boardId: boardId,
     me: me,
@@ -68,32 +85,6 @@ Future<OpenedBoard> openMyBoard(
     deviceId: _deviceId(),
   );
   return OpenedBoard(LiveSession(engine: engine, link: link), name);
-}
-
-/// The board I joined last, or a new one; returns its id and name.
-Future<(String, String)> _findOrMakeBoard(
-  SupabaseClient client,
-  String me,
-  String newBoardName,
-) async {
-  final rows = await client
-      .from('board_members')
-      .select('board_id, joined_at, boards(name)')
-      .eq('user_id', me)
-      .order('joined_at', ascending: false)
-      .limit(1);
-  if (rows.isEmpty) {
-    final id = await client.rpc<String>(
-      'create_board',
-      params: <String, Object?>{'p_name': newBoardName, 'p_kind': 'couple'},
-    );
-    return (id, newBoardName);
-  }
-  final row = rows.first;
-  return (
-    row['board_id'] as String,
-    ((row['boards'] as Map?)?['name'] as String?) ?? newBoardName,
-  );
 }
 
 /// A presence key for this run of the app (a restart simply joins again with a new key).

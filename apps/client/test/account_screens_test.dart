@@ -13,6 +13,7 @@ import 'package:loudlines/account/account_service.dart';
 import 'package:loudlines/design/components.dart';
 import 'package:loudlines/design/tokens.dart';
 import 'package:loudlines/l10n/strings.dart';
+import 'package:loudlines/platform/file_export.dart';
 import 'package:loudlines/screens/account_screen.dart';
 import 'package:loudlines/screens/welcome_screen.dart';
 
@@ -489,12 +490,48 @@ void main() {
       expect(out, 1);
     });
 
-    testWidgets('export copies the data and says Copied', (tester) async {
+    testWidgets('export saves a file and shows where it went', (tester) async {
       final accounts = FakeAccounts();
-      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      Map<String, dynamic>? written;
+      await pumpScreen(
+        tester,
+        AccountScreen(
+          accounts: accounts,
+          flags: const <String, bool>{},
+          onClose: () {},
+          onSignedOut: () {},
+          exportFile: (data) async {
+            written = data;
+            return const ExportResult('C:\\Downloads\\x.json', shared: false);
+          },
+        ),
+        AppLanguage.en,
+      );
       await tapText(tester, en.exportData);
       expect(accounts.calls, <String>['export']);
-      expect(find.text(en.copied), findsOneWidget);
+      expect(written, <String, dynamic>{'boards': <String>[]});
+      expect(
+        find.text(en.exportSaved('C:\\Downloads\\x.json')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('export that was shared says it is ready', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(
+        tester,
+        AccountScreen(
+          accounts: accounts,
+          flags: const <String, bool>{},
+          onClose: () {},
+          onSignedOut: () {},
+          exportFile: (data) async =>
+              const ExportResult('/tmp/x.json', shared: true),
+        ),
+        AppLanguage.he,
+      );
+      await tapText(tester, Strings.he.exportData);
+      expect(find.text(Strings.he.exportReady), findsOneWidget);
     });
   });
 
