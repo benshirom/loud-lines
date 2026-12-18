@@ -1,54 +1,50 @@
-// Entry point of the Loud Lines app: starts it and shows an empty board placeholder.
-// Owns app startup only; the real board arrives in Phase 4 (see docs/PLAN.md).
-// Used by the Flutter runner on every platform, and by test/widget_test.dart.
+// Entry point of the Loud Lines app: reads the demo start options and runs the app shell.
+// Owns startup only; the shell and screens live in app.dart and lib/screens.
+// Used by the Flutter runner on every platform.
 
-// Only the base widgets library is used, not Material: the app gets its own
-// look in Phase 2, and Material now ships as a separate package anyway.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Starts the app.
-void main() {
-  runApp(const LoudLinesApp());
-}
+import 'app.dart';
+import 'l10n/strings.dart';
 
-/// The root widget, which holds app-wide settings such as the title.
-class LoudLinesApp extends StatelessWidget {
-  const LoudLinesApp({super.key});
-
-  /// Builds the app shell with the empty board as its only screen.
-  @override
-  Widget build(BuildContext context) {
-    return WidgetsApp(
-      title: 'Loud Lines',
-      color: const Color(0xFF000000),
-      debugShowCheckedModeBanner: false,
-      // WidgetsApp needs a route builder; we only have one screen for now.
-      pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
-          PageRouteBuilder<T>(
-            settings: settings,
-            pageBuilder: (context, _, _) => builder(context),
-          ),
-      home: const EmptyBoardScreen(),
-    );
-  }
-}
-
-/// A blank board, as a placeholder until the design direction is chosen in Phase 2.
-class EmptyBoardScreen extends StatelessWidget {
-  const EmptyBoardScreen({super.key});
-
-  /// Builds a white surface with the app name in the middle.
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Color(0xFFFFFFFF),
-      child: Center(
-        child: Text(
-          'Loud Lines',
-          key: Key('app-title'),
-          style: TextStyle(color: Color(0xFF000000), fontSize: 32),
-        ),
+/// Starts the app. For screenshots, pick the demo state and language with
+/// --dart-define=LL_START=invite and LL_LANG=he, or on Windows with the
+/// program arguments --start=invite --lang=he.
+void main(List<String> args) {
+  _registerFontLicenses();
+  final start = _arg(args, 'start') ?? const String.fromEnvironment('LL_START');
+  final lang = _arg(args, 'lang') ?? const String.fromEnvironment('LL_LANG');
+  runApp(
+    LoudLinesApp(
+      start: DemoStart.values.firstWhere(
+        (s) => s.name == start,
+        orElse: () => DemoStart.boardWithFriend,
       ),
-    );
+      language: switch (lang) {
+        'he' => AppLanguage.he,
+        'en' => AppLanguage.en,
+        _ => null,
+      },
+    ),
+  );
+}
+
+/// Adds the OFL texts of the bundled fonts to the app's license list, as the OFL asks.
+void _registerFontLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    for (final font in <String>['Karantina', 'Rubik']) {
+      final text = await rootBundle.loadString('assets/fonts/OFL-$font.txt');
+      yield LicenseEntryWithLineBreaks(<String>[font], text);
+    }
+  });
+}
+
+/// The value of a "--name=value" program argument, or null.
+String? _arg(List<String> args, String name) {
+  for (final a in args) {
+    if (a.startsWith('--$name=')) return a.substring(name.length + 3);
   }
+  return null;
 }

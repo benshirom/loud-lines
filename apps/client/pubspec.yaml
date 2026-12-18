@@ -24,3 +24,25 @@ dev_dependencies:
 flutter:
   # No Material icons: the app has its own visual language (Phase 2).
   uses-material-design: false
+
+  # Direction A fonts, OFL 1.1 (docs/decisions/0009-direction-a-sign-painter.md).
+  # The license texts ship with the app and are registered in main.dart.
+  assets:
+    - assets/fonts/OFL-Karantina.txt
+    - assets/fonts/OFL-Rubik.txt
+  fonts:
+    - family: Karantina
+      fonts:
+        - asset: assets/fonts/Karantina-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Karantina-Bold.ttf
+          weight: 700
+    # One variable file, listed once per weight we use, so Flutter never fakes bold.
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-wght.ttf
+          weight: 400
+        - asset: assets/fonts/Rubik-wght.ttf
+          weight: 500
+        - asset: assets/fonts/Rubik-wght.ttf
+          weight: 700

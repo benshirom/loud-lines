@@ -1,7 +1,39 @@
-Phase: 2 (design direction). Gate A approved by Ben on 2026-12-18; PRs #5-#11 merged.
-Phase 2 step 1 done: three directions on the canvas https://claude.ai/artifact/8ZpqZR1sq8nAm21ZRoi81z
-(A sign painter, B marker at night, C screen print). Waiting for Ben to pick one; nothing is built before that.
+Phase: 2 (design direction), built; waiting for Ben's phone check before closing.
+Ben chose direction A "sign painter" on 2026-12-18 (decision 0009). Branch phase-2/direction-a.
 
+Done, with evidence links:
+- Tokens, type (Karantina + Rubik, OFL, downloaded with Ben's OK), own components and icons, motion rules,
+  app icon (Android adaptive, Windows, iOS), paper launch screens. lib/design, decision 0009.
+- Line personalities (brush, fine liner, marker) and the friend's line playing in with ink drop and tag;
+  line lab. lib/line, lib/board, lib/screens.
+- Screens with fake data: board (empty, two people), invite, line lab, menu; Hebrew and English.
+- RTL-1 and A11Y-1 pass (80 tests, real fonts, mutation checks). docs/EVAL_REPORT.md Phase 2.
+- Runs on Windows (release, 4 window sizes) and on the Android emulator (both languages).
+  docs/evidence/phase-2.
+- Reviewer: 0 Critical, 2 Major, 12 Minor. All fixed (ATTEMPTS.md), except the items below.
+- Learning note: docs/learning/phase-2.he.md.
+
+In progress: PR for phase-2/direction-a.
+
+Blocked, and by what:
+- Phase 2 exit "runs on a phone": shown on the emulator only. Needs Ben's Galaxy by USB for one run.
+
+Not verified (open):
+- Ben's real phone run of Phase 2 (and WIDGET-1 re-run with the S3 fix, same USB session).
+- Hebrew sign texts "פשוט לצייר" / "תביאו מישהו לצייר": Ben to confirm they are not slogans.
+- WIN-1: sleep, second monitor, PC restart. S5 widget on a real iPhone (Gate B).
+- iOS store icon has an alpha channel (fix before Phase 7).
+
+Next 3 steps:
+1. Ben connects the phone: install the Phase 2 build, both languages, draw with finger and pen. Close Phase 2.
+2. Phase 3 foundation: database, RLS, migrations, guest entry and email code (decision 0007 open points).
+3. Remove the fake friend, demo menu items and line lab when Phase 4 brings real boards.
+
+Open Critical / Major / Minor:
+- Critical 0, Major 0.
+- Minor: those listed in "Not verified"; the Phase 1 Minor list below still applies.
+
+----- Phase 1 record below -----
 Phase 1 record:
 
 Done, with evidence links (each spike on its own branch and PR; decisions 0003-0008; EVAL_REPORT.md Phase 1):

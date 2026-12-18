@@ -1,0 +1,407 @@
+// The app's own small components for direction A: buttons, swatches, tags and panels.
+// Owns touch size, focus, pressed state and screen reader labels for each of them.
+// Used by every screen. No Material widgets: the look and behavior live here.
+
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../line/ink_stroke.dart';
+import '../line/line_style.dart';
+import 'icons.dart';
+import 'tokens.dart';
+import 'type.dart';
+
+/// Base for everything tappable: 48 px target, keyboard focus, Enter and Space,
+/// a screen reader label, and a short pressed state.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.selected,
+  });
+
+  /// What a screen reader says for this control.
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  /// For toggles such as pen swatches; null when it is a plain button.
+  final bool? selected;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+/// Holds the pressed and keyboard-focus states.
+class _PressableState extends State<Pressable> {
+  bool _pressed = false;
+  bool _focused = false;
+
+  /// Builds the control with its semantics, focus ring and tap handling.
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      excludeSemantics: true,
+      // The child GestureDetector is excluded above, so the tap is given here,
+      // or a screen reader could not press the control.
+      onTap: widget.onTap,
+      child: FocusableActionDetector(
+        onShowFocusHighlight: (on) => setState(() => _focused = on),
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
+        },
+        mouseCursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: Sizes.touch,
+              minHeight: Sizes.touch,
+            ),
+            child: DecoratedBox(
+              // The keyboard focus ring is a plain painted black outline.
+              decoration: BoxDecoration(
+                border: _focused
+                    ? Border.all(color: Ink.black, width: Sizes.border)
+                    : null,
+              ),
+              child: AnimatedOpacity(
+                duration: Motion.quick,
+                opacity: _pressed ? 0.6 : 1,
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: widget.child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A pen in the tool bar, shown as a short stroke of the person's own line in
+/// that color, not as a flat dot. The selected pen gets a painted underline.
+class PenSwatch extends StatelessWidget {
+  const PenSwatch({
+    super.key,
+    required this.style,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// The person's line style, already in this pen's color.
+  final LineStyle style;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Builds the stroke sample and the selection mark inside a full touch target.
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: label,
+      selected: selected,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          CustomPaint(
+            size: const Size(Sizes.swatch, 26),
+            painter: _PenSamplePainter(style),
+          ),
+          _SelectedMark(on: selected),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paints a short tick-shaped stroke with the pen's own line code.
+class _PenSamplePainter extends CustomPainter {
+  _PenSamplePainter(this.style);
+
+  final LineStyle style;
+
+  /// Draws the sample, scaled so a thin pen is still visible at this size.
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sample = InkStroke(
+      style: LineStyle(
+        name: style.name,
+        color: style.color,
+        size: math.max(4, style.size * 0.4),
+        thinning: style.thinning,
+        streamline: 0,
+        taperStart: style.taperStart * 0.25,
+        taperEnd: style.taperEnd * 0.25,
+      ),
+      author: 'sample',
+    );
+    for (var i = 0; i <= 30; i++) {
+      final t = i / 30;
+      // A small wave across the swatch, in pixels turned into board widths.
+      final y = (size.height / 2 + 6 * math.sin(t * math.pi * 2)) / size.width;
+      sample.add(InkPoint(0.08 + 0.84 * t, y, i * 12));
+    }
+    canvas.drawPath(sample.fullPath(size), Paint()..color = style.color);
+  }
+
+  @override
+  bool shouldRepaint(_PenSamplePainter old) => old.style != style;
+}
+
+/// The painted underline that marks the selected pen or tool.
+class _SelectedMark extends StatelessWidget {
+  const _SelectedMark({required this.on});
+
+  final bool on;
+
+  /// Builds the bar; when off it keeps its space so nothing jumps.
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: Motion.quick,
+      margin: const EdgeInsets.only(top: Space.xs),
+      width: 26,
+      height: Sizes.border + 1,
+      color: on ? Ink.black : const Color(0x00000000),
+    );
+  }
+}
+
+/// A painted sign tab with one word, used in place of a hamburger icon.
+class SignTab extends StatelessWidget {
+  const SignTab({
+    super.key,
+    required this.text,
+    required this.onTap,
+    this.open = false,
+  });
+
+  final String text;
+  final VoidCallback onTap;
+
+  /// True while what the tab opens is showing; the tab then turns to paper.
+  final bool open;
+
+  /// Builds a black tab with paper sign letters, inverted while open.
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: text,
+      selected: open,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.s + 2,
+          vertical: 2,
+        ),
+        decoration: BoxDecoration(
+          color: open ? Ink.paper : Ink.black,
+          border: Border.all(color: Ink.black, width: Sizes.border),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: TextStyles.title.copyWith(
+            fontSize: 24,
+            color: open ? Ink.black : Ink.paper,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain icon button, such as undo or eraser.
+class ToolButton extends StatelessWidget {
+  const ToolButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected,
+  });
+
+  final SignIcon icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool? selected;
+
+  /// Builds the icon; a selected tool gets a black underline like a painted mark.
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: label,
+      selected: selected,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          SignIconView(icon),
+          _SelectedMark(on: selected == true),
+        ],
+      ),
+    );
+  }
+}
+
+/// A flat painted label with square corners, like "Omer is drawing".
+class SignTag extends StatelessWidget {
+  const SignTag({
+    super.key,
+    required this.text,
+    this.background = Ink.black,
+    this.foreground = Ink.paper,
+  });
+
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  /// Builds the label; it never wraps into a tall box.
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: background,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyles.label.copyWith(color: foreground),
+        ),
+      ),
+    );
+  }
+}
+
+/// One person shown as a filled dot in their line color.
+class PersonDot extends StatelessWidget {
+  const PersonDot({super.key, required this.color});
+
+  final Color color;
+
+  /// Builds the dot with a paper rim, so overlapping dots stay apart.
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: Sizes.personDot,
+      height: Sizes.personDot,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Ink.paper, width: 2),
+      ),
+    );
+  }
+}
+
+/// The people on a board as a row of overlapping dots, with one spoken label.
+class PresenceDots extends StatelessWidget {
+  const PresenceDots({super.key, required this.colors, required this.label});
+
+  final List<Color> colors;
+
+  /// What a screen reader says, such as "On the board: you and Omer".
+  final String label;
+
+  /// Builds the row; each dot takes 70% of its width, so the next one overlaps it
+  /// in the reading direction (right to left in Hebrew).
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (var i = 0; i < colors.length; i++)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: i == colors.length - 1 ? 1 : 0.7,
+              child: PersonDot(color: colors[i]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The main call to action: a full-width black bar with paper text.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  /// Builds the bar; it grows in height when the user picks larger text.
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: text,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Sizes.actionBar),
+        width: double.infinity,
+        color: Ink.black,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.m,
+          vertical: Space.s,
+        ),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyles.action,
+        ),
+      ),
+    );
+  }
+}
+
+/// A paper panel with a painted black border, for codes and small groups.
+class SignPanel extends StatelessWidget {
+  const SignPanel({super.key, required this.child});
+
+  final Widget child;
+
+  /// Builds the bordered panel.
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Space.m + Space.xs),
+      decoration: BoxDecoration(
+        color: Ink.paper,
+        border: Border.all(color: Ink.black, width: Sizes.border),
+      ),
+      child: child,
+    );
+  }
+}

@@ -11,3 +11,4 @@ Delegated work. See `docs/PLAN.md` section 7A, quality guard 6 and 7.
 | 2026-12-18 | smoke test: worktree (retry after restart) | builder / claude-sonnet-5-5 | yes: ran in .claude/worktrees/agent-*, git status clean | no |
 | 2026-12-18 | expert | expert / fable | not run: may bill usage credits (Gate B). File fields verified only | - |
 | 2026-12-18 | Phase 1 close | reviewer / (agent default) | yes: 0 Critical, 3 Major, 10 Minor; all fixed or written down (STATE.md) | no rework of agent output |
+| 2026-12-18 | Phase 2 review (direction A) | reviewer / (agent default) | yes: 0 Critical, 2 Major (board bounds; generic tool bar and menu), 12 Minor; all fixed except: Ben's real phone run, slogan wording (Ben) | no rework of agent output |
