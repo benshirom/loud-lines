@@ -7,7 +7,7 @@
 - `supabase/` - local Supabase config, `migrations/` (schema, RLS, plan limits, account functions), `tests/database/` (pgTAP), `templates/` (code-only emails), `hosted/` (the few auth settings pushed to the hosted project).
 - `evals/` - runnable checks from docs/PLAN.md section 7: SEC-1, the Phase 1 spikes, and Phase 3 `access1.mjs`, `plan1.mjs`, `guest1.mjs`, `guest2.mjs`, `account_client.ps1` (local stack; helpers in `evals/lib/`).
 - `.gitleaks.toml` - secret scanner rules (defaults plus Supabase rules).
-- `docs/` - plan, state, attempts, model log, decisions, learning notes.
+- `docs/` - plan, state, attempts, model log, decisions, learning notes, phase plans (`plans/`), setup steps for Ben (`setup/`).
 - `.github/` - CI workflow and its scripts.
 - `.githooks/` - local git hooks (secret check before commit).
 - `.claude/agents/` - subagents: builder, reviewer, runner, scout, expert.

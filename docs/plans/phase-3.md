@@ -17,7 +17,7 @@ Exit: ACCESS-1, PLAN-1, GUEST-1, GUEST-2. Who does what follows docs/PLAN.md sec
 | 10 | Close: reviewer, EVAL_REPORT, learning note, STATE.md, PR | reviewer, Lead | reviewer 0 Critical / 0 Major open | done: 0 Critical, 2 Major fixed, 9 Minor fixed or written down |
 
 Needs Ben (not a gate, but only he can do it):
-- Google sign-in: create the OAuth clients (web, Android with the debug and release SHA-1, iOS) in the
+- Google sign-in: steps in docs/setup/google-sign-in.md. Create the OAuth clients (web, Android with the debug and release SHA-1, iOS) in the
   Google Cloud project behind Firebase "loud-lines-app", then put the ids in Supabase. Until then
   Google sign-in is built but **not verified**, and the `google_sign_in` flag stays off.
 - Apple sign-in: waits for the paid Apple account (Gate B, Phase 7). Built behind the `apple_sign_in` flag.
