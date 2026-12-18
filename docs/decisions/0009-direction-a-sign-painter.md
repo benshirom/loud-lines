@@ -56,3 +56,10 @@ Date: 2026-12-18. Status: accepted. Ben chose A from the three directions on the
 - The app has no licenses screen yet; the OFL texts ship as assets. Add an about/licenses page by Phase 8.
 - Hebrew sign texts "פשוט לצייר" and "תביאו מישהו לצייר": Ben decided to keep them (2026-12-18).
 - Finished lines are painted as vector paths here. Phase 4 uses the baked layer from decision 0003.
+
+## Change (2026-12-18, Ben, before merging Phase 3)
+Ben saw that on the board every pen drew with the brush; only the line lab showed the three styles.
+Decision: the line style is picked apart from the color. A word switch in the tool bar ("מכחול" / "עט דק" / "טוש")
+cycles the style; the three pens set only the color and show their sample in the chosen style. The chosen style is
+the person's recognizable line in every color. Lines already drawn keep their style. Saving the choice on the
+server (profile) comes with real boards in Phase 4. Evidence: docs/evidence/phase-3/win-board*.png, test/board_test.dart.

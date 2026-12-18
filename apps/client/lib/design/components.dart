@@ -237,6 +237,52 @@ class SignTab extends StatelessWidget {
   }
 }
 
+/// The line style switch in the tool bar: the style's name on a framed sign.
+/// A word, not a stroke, so it never looks like a fourth pen. A tap picks the next style.
+class StyleSwitch extends StatelessWidget {
+  const StyleSwitch({
+    super.key,
+    required this.name,
+    required this.label,
+    required this.onTap,
+  });
+
+  /// The current style's name, for example "מכחול".
+  final String name;
+
+  /// What a screen reader says: the style and that a tap changes it.
+  final String label;
+  final VoidCallback onTap;
+
+  /// Builds the framed name inside a full touch target.
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      label: label,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xs + 2,
+          vertical: 2,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: Ink.black, width: Sizes.border),
+        ),
+        // Grows with the user's text size only up to 1.3, like the icons beside it,
+        // so the tool bar keeps every control at full touch size.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: Text(
+            name,
+            maxLines: 1,
+            style: TextStyles.title.copyWith(fontSize: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A plain icon button, such as undo or eraser.
 class ToolButton extends StatelessWidget {
   const ToolButton({

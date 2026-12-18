@@ -34,7 +34,8 @@ Not verified (open):
 Next 3 steps:
 1. Ben: review and merge PR #13; then push the migrations to the hosted project and read them back.
 2. Ben: Google OAuth clients (steps in docs/plans/phase-3.md), then verify GUEST-1 for Google on his phone.
-3. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves).
+3. Phase 4: the live board on the real schema (operations, outbox, live channel; PLAN-2 incl. boards from moves);
+   save each person's chosen line style on the server (style switch added 2026-12-18, decision 0009).
 
 Open Critical / Major / Minor:
 - Critical 0, Major 0.

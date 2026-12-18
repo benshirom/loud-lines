@@ -59,7 +59,7 @@ class BoardModel extends ChangeNotifier {
     style: LineStyles.fineLiner,
   );
 
-  /// The pens I can pick; my personality stays, only the color changes.
+  /// The pens I can pick. A pen sets only the color; the line style is picked apart.
   static const List<Color> penColors = <Color>[Ink.red, Ink.blue, Ink.black];
 
   final List<InkStroke> _finished = <InkStroke>[];
@@ -78,6 +78,10 @@ class BoardModel extends ChangeNotifier {
 
   Color penColor = Ink.red;
   Tool tool = Tool.pen;
+
+  /// My line style, picked apart from the color (Ben, 2026-12-18). It is my
+  /// recognizable line: every color I draw with keeps it. Starts as the brush.
+  LineStyle myStyle = BoardModel.me.style;
 
   DateTime? _liveStart;
   Offset? _lastErase;
@@ -125,6 +129,16 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Picks the next line style (brush, fine liner, marker, then brush again)
+  /// and switches back to the pen. Lines already drawn keep their style.
+  void nextStyle() {
+    const all = LineStyles.all;
+    final at = all.indexWhere((s) => s.name == myStyle.name);
+    myStyle = all[(at + 1) % all.length];
+    tool = Tool.pen;
+    notifyListeners();
+  }
+
   /// Switches to one of the two erasers.
   void pickEraser(Tool eraser) {
     assert(eraser != Tool.pen);
@@ -145,7 +159,7 @@ class BoardModel extends ChangeNotifier {
       return;
     }
     _liveStart = DateTime.now();
-    live = InkStroke(style: me.style.withColor(penColor), author: me.id)
+    live = InkStroke(style: myStyle.withColor(penColor), author: me.id)
       ..add(InkPoint(x, y, 0, pressure));
     notifyListeners();
   }

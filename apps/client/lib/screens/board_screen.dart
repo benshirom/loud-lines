@@ -12,6 +12,7 @@ import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../l10n/strings.dart';
+import '../line/line_style.dart';
 
 /// The board page. The board is the interface: no welcome, no form.
 class BoardScreen extends StatefulWidget {
@@ -182,14 +183,18 @@ class _BoardScreenState extends State<BoardScreen> {
                 child: LayoutBuilder(
                   builder: (context, c) => FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: c.maxWidth < 300 ? 300 : c.maxWidth,
+                    // At least the bar's width (so the tools spread out), more if they
+                    // need it; FittedBox then shrinks the whole row instead of overflowing.
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: c.maxWidth < 300 ? 300 : c.maxWidth,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: <Widget>[
                           for (var i = 0; i < BoardModel.penColors.length; i++)
                             PenSwatch(
-                              style: BoardModel.me.style.withColor(
+                              style: model.myStyle.withColor(
                                 BoardModel.penColors[i],
                               ),
                               label: names[i],
@@ -199,6 +204,13 @@ class _BoardScreenState extends State<BoardScreen> {
                               onTap: () =>
                                   model.pickPen(BoardModel.penColors[i]),
                             ),
+                          StyleSwitch(
+                            name: _styleName(strings, model.myStyle),
+                            label: strings.lineStyleLabel(
+                              _styleName(strings, model.myStyle),
+                            ),
+                            onTap: model.nextStyle,
+                          ),
                           ToolButton(
                             icon: SignIcon.eraser,
                             label: strings.erasePart,
@@ -282,4 +294,12 @@ class _BoardScreenState extends State<BoardScreen> {
       ),
     );
   }
+
+  /// The style's name in the app language.
+  static String _styleName(Strings strings, LineStyle style) =>
+      switch (style.name) {
+        'fine liner' => strings.styleFineLiner,
+        'marker' => strings.styleMarker,
+        _ => strings.styleBrush,
+      };
 }

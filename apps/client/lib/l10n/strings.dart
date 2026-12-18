@@ -78,6 +78,11 @@ class Strings {
   String get styleFineLiner => _he ? 'עט דק' : 'Fine liner';
   String get styleMarker => _he ? 'טוש' : 'Marker';
 
+  /// Screen reader text for the line style switch in the tool bar.
+  String lineStyleLabel(String style) => _he
+      ? 'סגנון הקו: $style. הקשה מחליפה'
+      : 'Line style: $style. Tap to change';
+
   // Welcome and account screens.
   String get welcomeSign => _he ? 'בואו\nלצייר' : 'Come\ndraw';
   String get nameLabel => _he ? 'איך קוראים לך?' : 'Your name';
