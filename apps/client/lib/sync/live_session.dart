@@ -31,10 +31,14 @@ class LiveSession {
   /// Called when friends' live lines or the people here changed.
   void Function()? onChange;
 
-  /// Hints sent after my stored operations (counted for COST checks).
-  int hintsSent = 0;
+  /// Batches that carried a hint after my stored operations (counted for COST checks).
+  int get hintsSent => batcher.hintsSent;
 
   Timer? _timer;
+  bool _stopped = false;
+  bool _joined = false;
+  void Function()? _engineChangeBefore;
+  int _lastOtherPageSyncMs = -1 << 40;
   StreamSubscription<LiveMessage>? _messages;
   StreamSubscription<Set<String>>? _presence;
   String? _lineId;
@@ -46,14 +50,22 @@ class LiveSession {
   String? get currentLineId => _lineId;
 
   /// Opens the board: sync first (works offline), then the live channel.
+  /// A [stop] while this is still running wins: nothing is joined or started afterwards.
   Future<void> start() async {
     engine.onStored = _onStored;
-    final previousChange = engine.onChange;
+    _engineChangeBefore = engine.onChange;
     engine.onChange = () {
-      previousChange?.call();
+      _engineChangeBefore?.call();
       _dropLanded();
     };
+    final previousPage = engine.onPageChange;
+    engine.onPageChange = (page) {
+      previousPage?.call(page);
+      ink.clear();
+      onChange?.call();
+    };
     await engine.open();
+    if (_stopped) return;
     _messages = link.messages.listen(_onMessage);
     _presence = link.presence.listen((people) {
       ink.lines
@@ -64,19 +76,42 @@ class LiveSession {
       onChange?.call();
     });
     _timer = Timer.periodic(batchEvery, (_) => _tick());
-    try {
-      await link.join();
-    } on Object {
-      // No live channel (offline or refused): drawing and sync still work; resume() tries again.
-    }
+    await _join();
   }
 
-  /// Closes the board.
+  /// After a network loss: sync again, and join the live channel if that failed before.
+  Future<void> resume() async {
+    if (_stopped) return;
+    await engine.resume();
+    if (!_joined) await _join();
+  }
+
+  /// Closes the board for good: timer, listeners, channel, and the engine callbacks it set.
   Future<void> stop() async {
+    _stopped = true;
     _timer?.cancel();
     await _messages?.cancel();
     await _presence?.cancel();
+    engine
+      ..onStored = null
+      ..onChange = _engineChangeBefore
+      ..onPageChange = null;
+    _joined = false;
     await link.leave();
+  }
+
+  /// Joins the live channel; without it, drawing and sync still work.
+  Future<void> _join() async {
+    try {
+      await link.join();
+      _joined = true;
+    } on Object {
+      _joined = false; // offline or refused; [resume] tries again
+    }
+    if (_stopped && _joined) {
+      _joined = false;
+      await link.leave(); // stop() ran while joining
+    }
   }
 
   /// My finger went down at [point] with the chosen style and color.
@@ -120,25 +155,27 @@ class LiveSession {
     ink.dropStale(_nowMs());
   }
 
-  /// One of my operations was stored: tell the others so they fetch it now (only if anyone is here).
-  void _onStored(String pageId, int seq) {
-    if (!link.othersHere) return;
-    hintsSent++;
-    link.send('op', <String, Object?>{'page': pageId, 'seq': seq});
-  }
+  /// One of my operations was stored: the next batch tells the others to fetch it now. It costs no
+  /// message of its own and goes out only if anyone is here (rule 6, COST-1).
+  void _onStored(String pageId, int seq) => batcher.hint(pageId, seq);
 
+  /// A friend's batch: live points for the ink, and maybe a hint to fetch a stored operation.
   void _onMessage(LiveMessage message) {
-    switch (message.event) {
-      case 'pts':
-        ink.receive(message.from, message.payload, _nowMs());
-        onChange?.call();
-      case 'op':
-        final page = message.payload['page'];
-        final seq = message.payload['seq'];
-        if (page is String && seq is num) {
-          unawaited(engine.hint(page, seq.toInt()));
-        }
+    if (message.event != 'pts') return;
+    final batch = ink.receive(message.from, message.payload, _nowMs());
+    if (batch == null) return; // broken batch: ignored whole
+    onChange?.call();
+    final page = batch.hintPage;
+    final seq = batch.hintSeq;
+    if (page == null || seq == null) return;
+    if (page != engine.pageId) {
+      // Another page means a clear happened, which costs a full sync: at most one per 2 s, so a
+      // member who sends made-up pages cannot keep every device busy (reviewer, Phase 4).
+      final now = _nowMs();
+      if (now - _lastOtherPageSyncMs < 2000) return;
+      _lastOtherPageSyncMs = now;
     }
+    unawaited(engine.hint(page, seq));
   }
 
   /// Friends' live lines whose stroke operation has arrived are no longer needed.

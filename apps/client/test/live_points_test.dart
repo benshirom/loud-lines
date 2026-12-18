@@ -78,7 +78,7 @@ void main() {
     },
   );
 
-  test('another sender cannot add points to my line', () {
+  test('lines are kept per sender as the sender names itself', () {
     final ink = LiveInk()
       ..receive('ada', <String, Object?>{
         'l': <Object?>[
@@ -100,7 +100,11 @@ void main() {
           },
         ],
       }, 10);
-    expect(ink.lines.single.points, hasLength(1));
+    // Broadcast has no server-checked sender: a member can name anyone, but cannot add to
+    // another sender's line under that sender's name and the same id unless it names them.
+    final ada = ink.lines.firstWhere((l) => l.from == 'ada');
+    expect(ada.points, hasLength(1));
+    expect(ink.lines, hasLength(2));
   });
 
   test('lines that stop arriving are dropped after a while', () {
@@ -142,4 +146,92 @@ void main() {
       );
     },
   );
+
+  group('reviewer, Phase 4', () {
+    test(
+      'a late batch for a line that already landed does not bring it back',
+      () {
+        final ink = LiveInk()..landed('x');
+        ink.receive('bo', <String, Object?>{
+          'l': <Object?>[
+            <String, Object?>{
+              'id': 'x',
+              'p': <Object?>[
+                <num>[0.1, 0.1, 0],
+              ],
+              'e': true,
+            },
+          ],
+        }, 0);
+        expect(ink.lines, isEmpty);
+      },
+    );
+
+    test(
+      'the "new operation" hint rides in the next batch: no extra message',
+      () {
+        final batcher = LiveBatcher()
+          ..down('a', 'brush', 1, <num>[0.1, 0.1, 0])
+          ..up()
+          ..hint('page-1', 7);
+        final batch = batcher.tick(othersHere: true)!;
+        expect(batch['op'], <String, Object?>{'page': 'page-1', 'seq': 7});
+        expect(batcher.sent, 1);
+        expect(batcher.tick(othersHere: true), isNull);
+      },
+    );
+
+    test('alone, a hint is not sent either', () {
+      final batcher = LiveBatcher()..hint('page-1', 7);
+      expect(batcher.tick(othersHere: false), isNull);
+      expect(batcher.sent, 0);
+    });
+
+    for (final bad in <Object?>[
+      <String, Object?>{'l': 'not a list'},
+      <String, Object?>{
+        'l': <Object?>[
+          <String, Object?>{'id': 3, 'p': <Object?>[]},
+        ],
+      },
+      <String, Object?>{
+        'l': <Object?>[
+          <String, Object?>{
+            'id': 'x',
+            'p': <Object?>[
+              <num>[0.5],
+            ],
+          },
+        ],
+      },
+      <String, Object?>{
+        'l': <Object?>[
+          <String, Object?>{
+            'id': 'x',
+            'p': <Object?>['a', 'b'],
+          },
+        ],
+      },
+      <String, Object?>{
+        'l': <Object?>[
+          <String, Object?>{
+            'id': 'x',
+            'p': List<Object?>.filled(5000, <num>[0.1, 0.1, 0]),
+          },
+        ],
+      },
+      <String, Object?>{
+        'op': <String, Object?>{'page': 5, 'seq': 'x'},
+      },
+    ]) {
+      test(
+        'a broken batch is ignored whole: ${bad.toString().split(",").first}',
+        () {
+          expect(parseLiveBatch(bad), isNull);
+          final ink = LiveInk()..receive('bo', bad, 0);
+          expect(ink.lines, isEmpty);
+        },
+      );
+    }
+  });
 }

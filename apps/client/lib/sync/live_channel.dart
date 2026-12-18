@@ -11,7 +11,7 @@ import 'package:supabase/supabase.dart';
 class LiveMessage {
   const LiveMessage(this.event, this.from, this.payload);
 
-  /// 'pts' (live points) or 'op' (a stored operation: {page, seq}).
+  /// 'pts': live points, maybe with a "new operation" hint inside (live_points.dart).
   final String event;
 
   /// The sender's user id, as the sender wrote it (good enough for drawing; the database is the truth).
@@ -56,16 +56,20 @@ class SupabaseLiveLink implements LiveLink {
   final String boardId;
   final String userId;
 
-  /// This app install; the presence key, so my other devices count as "others" too.
+  /// This app install; the presence key, so my other devices count as "others" too
+  /// (decision 0004: my line also shows live on my own second device).
   final String deviceId;
 
-  static const List<String> _events = <String>['pts', 'op'];
+  static const List<String> _events = <String>['pts'];
 
   final StreamController<LiveMessage> _messages =
       StreamController<LiveMessage>.broadcast();
   final StreamController<Set<String>> _presence =
       StreamController<Set<String>>.broadcast();
   RealtimeChannel? _channel;
+
+  /// Presence messages received (sync rule 6: they count toward the bill too).
+  int presenceEvents = 0;
   Set<String> _people = <String>{};
   int _otherDevices = 0;
 
@@ -136,6 +140,7 @@ class SupabaseLiveLink implements LiveLink {
 
   /// Counts the other devices and the people behind them.
   void _recount(RealtimeChannel channel) {
+    presenceEvents++;
     final others = channel.presenceState().where((s) => s.key != deviceId);
     _otherDevices = others.length;
     _people = <String>{

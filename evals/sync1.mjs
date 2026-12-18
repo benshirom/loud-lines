@@ -38,7 +38,10 @@ const checks = {
   'COST-2: at most 300 batches per drawing minute': r.batches_per_minute <= 300,
   'SYNC-1: every drawn point arrived live': r.points_measured === r.points_drawn && r.points_drawn > 0,
   'SYNC-1: live point p95 under 1000 ms': r.point_latency_ms.p95 !== null && r.point_latency_ms.p95 < 1000,
-  'every finished line arrived through the hint': r.lines_arrived_by_hint === r.lines,
+  'every finished line arrived through the hint (before the final sync)': r.lines_arrived_by_hint === r.lines,
+  'finished lines arrive within 1000 ms (p95)': r.line_latency_ms.p95 !== null && r.line_latency_ms.p95 < 1000,
+  'no live copy is left after its line landed': r.ghost_live_lines === 0,
+  'rule 6: batches (hints inside) plus presence stay within 300 per minute': r.messages_per_minute <= 300,
   'both devices end with the same board': r.boards_identical === true,
 };
 const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);

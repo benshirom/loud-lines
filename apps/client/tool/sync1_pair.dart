@@ -165,6 +165,7 @@ Future<void> main(List<String> args) async {
   final pointLatency = <double>[];
   final lineLatency = <double>[];
   final arrived = <String>{};
+  var measuring = true; // lines that arrive only through the final sync do not count as hint arrivals
   b.session.onChange = () {
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final line in b.session.ink.lines) {
@@ -176,7 +177,11 @@ Future<void> main(List<String> args) async {
       seenPoints[line.id] = line.points.length;
     }
   };
+  // Wrap the session's own callback (it removes landed live lines); never replace it.
+  final sessionOnChange = b.engine.onChange;
   b.engine.onChange = () {
+    sessionOnChange?.call();
+    if (!measuring) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final op in b.engine.confirmed) {
       final up = upAt[op.id];
@@ -187,6 +192,7 @@ Future<void> main(List<String> args) async {
   };
 
   final sentBefore = a.session.batcher.sent;
+  final presenceBefore = a.link.presenceEvents;
   final clock = Stopwatch()..start();
   final lines = await _fakeFinger(
     a,
@@ -198,8 +204,13 @@ Future<void> main(List<String> args) async {
   final drawingMs = clock.elapsedMilliseconds;
   final batches = a.session.batcher.sent - sentBefore;
 
-  // Let the last line arrive, then compare both boards.
+  final presence = a.link.presenceEvents - presenceBefore;
+
+  // Give the last batch and hint time to arrive, then stop counting hint arrivals.
   await Future<void>.delayed(const Duration(seconds: 2));
+  measuring = false;
+  final ghosts =
+      b.session.ink.lines.length; // live copies left after their lines landed
   await a.engine.resume();
   await b.engine.resume();
   final same =
@@ -228,6 +239,9 @@ Future<void> main(List<String> args) async {
         'max': _pct(lineLatency, 1),
       },
       'hints_sent': a.session.hintsSent,
+      'presence_events_received': presence,
+      'messages_per_minute': (batches + presence) * 60000 / drawingMs,
+      'ghost_live_lines': ghosts,
       'boards_identical': same,
       'visible_lines': PageState.visible(b.engine.all).length,
     }),

@@ -44,8 +44,10 @@ Done this session (2026-12-18), with evidence:
 - SYNC-3 (engine level): 2/2 runs of 4 cases pass after the fixes (5/5 of 3 cases before); a mutation (outbox never written) fails 5 checks. Found on the
   way: the Dart client sorts descending by default (fixed).
 
-- SYNC-1, COST-1, COST-2 on the local stack: 2950/2950 points live, p95 190 ms; 273 batches per drawing minute;
-  alone 0 batches and 0 hints. Mutation (send when alone) fails COST-1. In CI (30 s run).
+- SYNC-1, COST-1, COST-2 on the local stack (after the third reviewer's fixes): all points live, p95 190 ms; finished
+  lines through the hint p95 240 ms; 283 messages per drawing minute with hints inside the batches; alone 0; no live
+  copy left after landing. Mutations (send when alone; hints ignored) fail it. In CI (30 s run).
+- Third reviewer (live channel): 0 Critical, 5 Major, 6 Minor; all Major fixed (decision 0004 "Phase 4 review fixes").
 
 Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). SYNC-3 through the app screen
 (the screen does not use the engine yet). Everything from the Phase 3 list below.
@@ -56,6 +58,8 @@ Next 3 steps:
 3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
+- broadcast has no server-checked sender: a member can pose as another member in the live preview only;
+- latency is measured when the data arrives, not when it is painted (one frame missing);
 - a permanent server error not on the refusal list blocks the outbox head forever (needs an attempt count and a
   message before Gate C);
 - SYNC-3 does not kill during the outbox write (temp file + rename is argued, not measured);
