@@ -1,3 +1,15 @@
+Phase: 1 (feasibility spike). This branch (phase-1/s3-widget, from main) holds S3 only.
+S1 and S2 results are in docs/STATE.md on phase-1/s2-sync (PRs #5 and #6); merge those first.
+
+S3 widget so far (2026-12-18):
+- Firebase Android app registered with Ben's OK: project loud-lines-app,
+  app id 1:944033704149:android:acb683d3273c84babf9a5c. Config in C:\dev\secrets\google-services.json,
+  read by Gradle (no Google Services plugin). Without the file the app builds without push (CI).
+- Kotlin widget + FCM data-message service written. Debug APK on the phone; push token received.
+- Blocked: sending a push needs a Firebase service account key and a place for test images (asked Ben).
+- WIDGET-1: not verified.
+
+----- Phase 0 record below -----
 Phase: 0 (preparation)
 
 Done, with evidence links:
