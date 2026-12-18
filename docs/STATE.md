@@ -6,8 +6,15 @@ S3 widget so far (2026-12-18):
   app id 1:944033704149:android:acb683d3273c84babf9a5c. Config in C:\dev\secrets\google-services.json,
   read by Gradle (no Google Services plugin). Without the file the app builds without push (CI).
 - Kotlin widget + FCM data-message service written. Debug APK on the phone; push token received.
-- Blocked: sending a push needs a Firebase service account key and a place for test images (asked Ben).
-- WIDGET-1: not verified.
+- Service account key created by Ben in the Firebase console: C:\dev\secrets\firebase-admin.json.
+- Image sent inside the push (tiny PNG, data: URL), so no storage bucket was created.
+- WIDGET-1 PASSES: 20 of 20 with the app closed, p50 430 ms, max 493 ms (screen on, USB, Wi-Fi).
+  evals/widget1_s3.mjs. Limits (no download, no full chain, no Doze) in decision 0005.
+
+Next 3 steps:
+1. S4 Windows pane spike (no phone needed).
+2. S5 iOS app + widget extension in CI.
+3. S6 guest upgrade with email code. Then Gate A report.
 
 ----- Phase 0 record below -----
 Phase: 0 (preparation)
