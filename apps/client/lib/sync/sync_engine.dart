@@ -159,37 +159,71 @@ class SyncEngine {
     if (pageId != _pageId) {
       await _syncNow(); // a clear happened: _syncNow finds the new live page
     } else if (seq > _lastSeq) {
-      await _catchUp();
+      try {
+        await _catchUp();
+      } on OfflineException {
+        // Caught up on resume().
+      }
     }
   });
 
-  /// Adds my new operation: shown at once, saved in the outbox, then sent.
+  /// Adds my new operation: shown at once, saved in the outbox, then sent (later, when offline).
   Future<void> add(BoardOp op) {
     _pending.add(op);
     onChange?.call();
     return _serial(() async {
       await store.save(boardId, _pending);
-      await _sendAll();
+      try {
+        await _sendAll();
+      } on OfflineException {
+        // Saved in the outbox; sent on resume().
+      }
     });
   }
 
   /// A stroke of mine on the live page.
-  BoardOp newStroke({required String style, required int color, required List<OpPoint> points}) =>
-      BoardOp.stroke(id: ids.next(), pageId: _requirePage(), authorId: me, style: style, color: color, points: points);
+  BoardOp newStroke({
+    required String style,
+    required int color,
+    required List<OpPoint> points,
+  }) => BoardOp.stroke(
+    id: ids.next(),
+    pageId: _requirePage(),
+    authorId: me,
+    style: style,
+    color: color,
+    points: points,
+  );
 
   /// An erase of mine on the live page.
-  BoardOp newErase({required List<String> removed, List<ErasePiece> pieces = const <ErasePiece>[]}) =>
-      BoardOp.erase(id: ids.next(), pageId: _requirePage(), authorId: me, removed: removed, pieces: pieces);
+  BoardOp newErase({
+    required List<String> removed,
+    List<ErasePiece> pieces = const <ErasePiece>[],
+  }) => BoardOp.erase(
+    id: ids.next(),
+    pageId: _requirePage(),
+    authorId: me,
+    removed: removed,
+    pieces: pieces,
+  );
 
   /// Takes back my newest action that can still be undone. Returns false when there is none.
   Future<bool> undo() async {
     final undoable = PageState.undoable(all, me);
     if (undoable.isEmpty) return false;
-    await add(BoardOp.undo(id: ids.next(), pageId: _requirePage(), authorId: me, target: undoable.last.id));
+    await add(
+      BoardOp.undo(
+        id: ids.next(),
+        pageId: _requirePage(),
+        authorId: me,
+        target: undoable.last.id,
+      ),
+    );
     return true;
   }
 
   /// Clears the board: the live page becomes history and a new page opens (CLEAR-1).
+  /// Throws [OfflineException] without a network: a clear is not queued.
   Future<void> clear() => _serial(() async {
     await _sendAll();
     final next = await server.clearPage(boardId, _requirePage());
@@ -197,7 +231,8 @@ class SyncEngine {
     await _sendAll();
   });
 
-  String _requirePage() => _pageId ?? (throw StateError('the board is not open yet'));
+  String _requirePage() =>
+      _pageId ?? (throw StateError('the board is not open yet'));
 
   /// Runs [task] after the tasks before it, so sends and fetches never overlap.
   Future<void> _serial(Future<void> Function() task) {
@@ -224,11 +259,15 @@ class SyncEngine {
     while (i < _pending.length) {
       final op = _pending[i];
       if (op.pageId != _pageId) {
-        await _switchPage(_pageId!); // re-home ops of an old page (see _switchPage)
+        await _switchPage(
+          _pageId!,
+        ); // re-home ops of an old page (see _switchPage)
         continue;
       }
       final result = await server.insert(boardId, op);
-      if (result.outcome == InsertOutcome.stored) onStored?.call(op.pageId, result.pageSeq!);
+      if (result.outcome == InsertOutcome.stored) {
+        onStored?.call(op.pageId, result.pageSeq!);
+      }
       switch (result.outcome) {
         case InsertOutcome.stored when result.pageSeq == _lastSeq + 1:
           // Next in line: confirm it now, no fetch needed (drawing alone costs one request per line).
@@ -303,7 +342,10 @@ class SyncEngine {
   /// before changing anything when that check cannot be made.
   Future<void> _switchPage(String newPage) async {
     final oldPage = _pageId;
-    final oldPages = <String>{for (final op in _pending) if (op.pageId != newPage) op.pageId};
+    final oldPages = <String>{
+      for (final op in _pending)
+        if (op.pageId != newPage) op.pageId,
+    };
     final landed = <String>{};
     for (final page in oldPages) {
       landed.addAll(await _idsOn(page, page == oldPage ? _lastSeq : 0));
@@ -319,8 +361,18 @@ class SyncEngine {
     for (final op in _pending) {
       if (op.pageId == newPage) {
         moved.add(op);
-      } else if (op.kind == OpKind.stroke || op.kind == OpKind.text || op.kind == OpKind.photo) {
-        moved.add(BoardOp(id: ids.next(), pageId: newPage, authorId: op.authorId, kind: op.kind, payload: op.payload));
+      } else if (op.kind == OpKind.stroke ||
+          op.kind == OpKind.text ||
+          op.kind == OpKind.photo) {
+        moved.add(
+          BoardOp(
+            id: ids.next(),
+            pageId: newPage,
+            authorId: op.authorId,
+            kind: op.kind,
+            payload: op.payload,
+          ),
+        );
       }
     }
     _pending

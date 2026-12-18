@@ -18,19 +18,38 @@ BoardOp stroke(String author, {String? id, int? seq}) => BoardOp.stroke(
   authorId: author,
   style: 'brush',
   color: 0xFFD7263D,
-  points: <OpPoint>[OpPoint(0.1, 0.1, 0), OpPoint(0.2, 0.3, 16), OpPoint(0.4, 0.5, 32)],
+  points: <OpPoint>[
+    OpPoint(0.1, 0.1, 0),
+    OpPoint(0.2, 0.3, 16),
+    OpPoint(0.4, 0.5, 32),
+  ],
 ).confirmed(seq ?? _n);
 
 /// A numbered undo by [author] of [target].
 BoardOp undo(String author, String target, {int? seq, String pageId = page}) =>
-    BoardOp.undo(id: 'op-${++_n}', pageId: pageId, authorId: author, target: target).confirmed(seq ?? _n);
+    BoardOp.undo(
+      id: 'op-${++_n}',
+      pageId: pageId,
+      authorId: author,
+      target: target,
+    ).confirmed(seq ?? _n);
 
 /// A numbered erase by [author].
-BoardOp erase(String author, List<String> removed, {List<ErasePiece> pieces = const <ErasePiece>[], int? seq}) =>
-    BoardOp.erase(id: 'op-${++_n}', pageId: page, authorId: author, removed: removed, pieces: pieces)
-        .confirmed(seq ?? _n);
+BoardOp erase(
+  String author,
+  List<String> removed, {
+  List<ErasePiece> pieces = const <ErasePiece>[],
+  int? seq,
+}) => BoardOp.erase(
+  id: 'op-${++_n}',
+  pageId: page,
+  authorId: author,
+  removed: removed,
+  pieces: pieces,
+).confirmed(seq ?? _n);
 
-List<String> ids(List<BoardOp> ops) => PageState.visible(ops).map((i) => i.id).toList();
+List<String> ids(List<BoardOp> ops) =>
+    PageState.visible(ops).map((i) => i.id).toList();
 
 void main() {
   group('UNDO-1: undo never removes another person\'s action', () {
@@ -59,16 +78,31 @@ void main() {
 
     test('an undo from another page is ignored', () {
       final a = stroke('ada');
-      expect(ids(<BoardOp>[a, undo('ada', a.id, pageId: 'page-0')]), <String>[a.id]);
+      expect(ids(<BoardOp>[a, undo('ada', a.id, pageId: 'page-0')]), <String>[
+        a.id,
+      ]);
     });
 
-    test('a line whose author deleted their account cannot be undone by anyone', () {
-      final orphan = BoardOp(id: 'orphan', pageId: page, authorId: null, kind: OpKind.stroke, payload: const <String, Object?>{})
-          .confirmed(1);
-      final u = BoardOp(id: 'u', pageId: page, authorId: null, kind: OpKind.undo, payload: const <String, Object?>{'target': 'orphan'})
-          .confirmed(2);
-      expect(ids(<BoardOp>[orphan, u]), <String>['orphan']);
-    });
+    test(
+      'a line whose author deleted their account cannot be undone by anyone',
+      () {
+        final orphan = BoardOp(
+          id: 'orphan',
+          pageId: page,
+          authorId: null,
+          kind: OpKind.stroke,
+          payload: const <String, Object?>{},
+        ).confirmed(1);
+        final u = BoardOp(
+          id: 'u',
+          pageId: page,
+          authorId: null,
+          kind: OpKind.undo,
+          payload: const <String, Object?>{'target': 'orphan'},
+        ).confirmed(2);
+        expect(ids(<BoardOp>[orphan, u]), <String>['orphan']);
+      },
+    );
 
     test('my undo list holds only my actions', () {
       final a = stroke('ada');
@@ -82,9 +116,18 @@ void main() {
     test('erasing part of a friend\'s line leaves a piece in the same drawing order', () {
       final a = stroke('ada', seq: 1);
       final b = stroke('bo', seq: 2);
-      final e = erase('bo', <String>[a.id], pieces: <ErasePiece>[
-        ErasePiece(id: 'piece', of: a.id, points: const <OpPoint>[OpPoint(0.1, 0.1, 0)]),
-      ], seq: 3);
+      final e = erase(
+        'bo',
+        <String>[a.id],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'piece',
+            of: a.id,
+            points: const <OpPoint>[OpPoint(0.1, 0.1, 0)],
+          ),
+        ],
+        seq: 3,
+      );
       final visible = PageState.visible(<BoardOp>[a, b, e]);
       expect(visible.map((i) => i.id), <String>['piece', b.id]);
       expect(visible.first.authorId, 'ada');
@@ -93,20 +136,44 @@ void main() {
 
     test('undo of my erase brings the line back and drops its pieces', () {
       final a = stroke('ada');
-      final e = erase('bo', <String>[a.id], pieces: <ErasePiece>[
-        ErasePiece(id: 'piece', of: a.id, points: const <OpPoint>[OpPoint(0.1, 0.1, 0)]),
-      ]);
+      final e = erase(
+        'bo',
+        <String>[a.id],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'piece',
+            of: a.id,
+            points: const <OpPoint>[OpPoint(0.1, 0.1, 0)],
+          ),
+        ],
+      );
       expect(ids(<BoardOp>[a, e, undo('bo', e.id)]), <String>[a.id]);
     });
 
     test('a piece of a piece goes away when the first erase is undone', () {
       final a = stroke('ada');
-      final e1 = erase('ada', <String>[a.id], pieces: <ErasePiece>[
-        ErasePiece(id: 'p1', of: a.id, points: const <OpPoint>[OpPoint(0.1, 0.1, 0), OpPoint(0.2, 0.2, 1)]),
-      ]);
-      final e2 = erase('bo', <String>['p1'], pieces: <ErasePiece>[
-        ErasePiece(id: 'p2', of: 'p1', points: const <OpPoint>[OpPoint(0.1, 0.1, 0)]),
-      ]);
+      final e1 = erase(
+        'ada',
+        <String>[a.id],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'p1',
+            of: a.id,
+            points: const <OpPoint>[OpPoint(0.1, 0.1, 0), OpPoint(0.2, 0.2, 1)],
+          ),
+        ],
+      );
+      final e2 = erase(
+        'bo',
+        <String>['p1'],
+        pieces: <ErasePiece>[
+          ErasePiece(
+            id: 'p2',
+            of: 'p1',
+            points: const <OpPoint>[OpPoint(0.1, 0.1, 0)],
+          ),
+        ],
+      );
       expect(ids(<BoardOp>[a, e1, e2]), <String>['p2']);
       expect(ids(<BoardOp>[a, e1, e2, undo('ada', e1.id)]), <String>[a.id]);
     });
@@ -117,26 +184,51 @@ void main() {
     final a = stroke('ada');
     final b = stroke('bo');
     final c = stroke('ada');
-    final e1 = erase('bo', <String>[a.id], pieces: <ErasePiece>[
-      ErasePiece(id: 'p1', of: a.id, points: const <OpPoint>[OpPoint(0.1, 0.1, 0)]),
-    ]);
+    final e1 = erase(
+      'bo',
+      <String>[a.id],
+      pieces: <ErasePiece>[
+        ErasePiece(
+          id: 'p1',
+          of: a.id,
+          points: const <OpPoint>[OpPoint(0.1, 0.1, 0)],
+        ),
+      ],
+    );
     final e2 = erase('ada', <String>['p1', b.id]);
     final u1 = undo('ada', e2.id);
     final u2 = undo('bo', c.id);
     final ops = <BoardOp>[a, b, c, e1, e2, u1, u2];
-    final expected = PageState.visible(ops).map((i) => '${i.id}@${i.rank}').toList();
+    final expected = PageState.visible(ops)
+        .map((i) => '${i.id}@${i.rank}')
+        .toList();
     for (var i = 0; i < 200; i++) {
       final shuffled = List<BoardOp>.of(ops)..shuffle(random);
-      expect(PageState.visible(shuffled).map((i) => '${i.id}@${i.rank}').toList(), expected);
+      expect(
+        PageState.visible(shuffled).map((i) => '${i.id}@${i.rank}').toList(),
+        expected,
+      );
     }
-    expect(expected, <String>['p1@${a.pageSeq}', '${b.id}@${b.pageSeq}', '${c.id}@${c.pageSeq}']);
+    expect(expected, <String>[
+      'p1@${a.pageSeq}',
+      '${b.id}@${b.pageSeq}',
+      '${c.id}@${c.pageSeq}',
+    ]);
   });
 
-  test('snapshot items round-trip and act as the base for newer operations', () {
-    final a = stroke('ada');
-    final b = stroke('bo');
-    final snapshot = PageState.visible(<BoardOp>[a, b]).map((i) => PageItem.fromJson(i.toJson())).toList();
-    final e = erase('bo', <String>[a.id]);
-    expect(PageState.visible(<BoardOp>[e], base: snapshot).map((i) => i.id), <String>[b.id]);
-  });
+  test(
+    'snapshot items round-trip and act as the base for newer operations',
+    () {
+      final a = stroke('ada');
+      final b = stroke('bo');
+      final snapshot = PageState.visible(<BoardOp>[a, b])
+          .map((i) => PageItem.fromJson(i.toJson()))
+          .toList();
+      final e = erase('bo', <String>[a.id]);
+      expect(
+        PageState.visible(<BoardOp>[e], base: snapshot).map((i) => i.id),
+        <String>[b.id],
+      );
+    },
+  );
 }

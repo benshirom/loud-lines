@@ -33,11 +33,18 @@ class FakeServer {
 
   /// Stores [op] like the real insert: duplicate id, closed page and undo rule first.
   InsertResult insert(BoardOp op) {
-    if (_byId.containsKey(op.id)) return const InsertResult(InsertOutcome.duplicate);
-    if (op.pageId != livePage) return const InsertResult(InsertOutcome.pageClosed);
+    if (_byId.containsKey(op.id)) {
+      return const InsertResult(InsertOutcome.duplicate);
+    }
+    if (op.pageId != livePage) {
+      return const InsertResult(InsertOutcome.pageClosed);
+    }
     if (op.kind == OpKind.undo) {
       final target = _byId[op.undoTarget];
-      if (target == null || target.pageId != op.pageId || target.kind == OpKind.undo || target.authorId != op.authorId) {
+      if (target == null ||
+          target.pageId != op.pageId ||
+          target.kind == OpKind.undo ||
+          target.authorId != op.authorId) {
         return const InsertResult(InsertOutcome.refused);
       }
     }
@@ -50,7 +57,10 @@ class FakeServer {
 
   /// Operations of [pageId] after [afterSeq], at most [limit].
   List<BoardOp> fetchAfter(String pageId, int afterSeq, int limit) =>
-      (opsByPage[pageId] ?? const <BoardOp>[]).where((op) => op.pageSeq! > afterSeq).take(limit).toList();
+      (opsByPage[pageId] ?? const <BoardOp>[])
+          .where((op) => op.pageSeq! > afterSeq)
+          .take(limit)
+          .toList();
 
   /// Closes [pageId] if it is live; returns the live page.
   String clearPage(String pageId) {
@@ -61,8 +71,12 @@ class FakeServer {
 
 /// One device's network link: can be offline, and loses requests or answers at the given rates.
 class FakeLink implements OpServer {
-  FakeLink(this.server, {Random? random, this.loseRequest = 0, this.loseAnswer = 0})
-    : _random = random ?? Random(1);
+  FakeLink(
+    this.server, {
+    Random? random,
+    this.loseRequest = 0,
+    this.loseAnswer = 0,
+  }) : _random = random ?? Random(1);
 
   final FakeServer server;
   final Random _random;
@@ -76,12 +90,16 @@ class FakeLink implements OpServer {
   /// Throws before the server sees the request when offline or when the request is lost.
   void _before() {
     requests++;
-    if (!online || _random.nextDouble() < loseRequest) throw const OfflineException('request lost');
+    if (!online || _random.nextDouble() < loseRequest) {
+      throw const OfflineException('request lost');
+    }
   }
 
   /// Throws after the server acted when the answer is lost.
   void _after() {
-    if (_random.nextDouble() < loseAnswer) throw const OfflineException('answer lost');
+    if (_random.nextDouble() < loseAnswer) {
+      throw const OfflineException('answer lost');
+    }
   }
 
   @override
@@ -93,7 +111,11 @@ class FakeLink implements OpServer {
   }
 
   @override
-  Future<List<BoardOp>> fetchAfter(String pageId, int afterSeq, {int limit = 1000}) async {
+  Future<List<BoardOp>> fetchAfter(
+    String pageId,
+    int afterSeq, {
+    int limit = 1000,
+  }) async {
     _before();
     final result = server.fetchAfter(pageId, afterSeq, limit);
     _after();
@@ -119,14 +141,19 @@ class FakeLink implements OpServer {
 
 /// An outbox kept in memory, as a file would keep it across an app kill.
 class MemoryOutbox implements OutboxStore {
-  final Map<String, List<Map<String, Object?>>> _saved = <String, List<Map<String, Object?>>>{};
+  final Map<String, List<Map<String, Object?>>> _saved =
+      <String, List<Map<String, Object?>>>{};
 
   @override
   Future<void> save(String boardId, List<BoardOp> pending) async {
-    _saved[boardId] = <Map<String, Object?>>[for (final op in pending) op.toLocalJson()];
+    _saved[boardId] = <Map<String, Object?>>[
+      for (final op in pending) op.toLocalJson(),
+    ];
   }
 
   @override
-  Future<List<BoardOp>> load(String boardId) async =>
-      <BoardOp>[for (final row in _saved[boardId] ?? const <Map<String, Object?>>[]) BoardOp.fromRow(row)];
+  Future<List<BoardOp>> load(String boardId) async => <BoardOp>[
+    for (final row in _saved[boardId] ?? const <Map<String, Object?>>[])
+      BoardOp.fromRow(row),
+  ];
 }

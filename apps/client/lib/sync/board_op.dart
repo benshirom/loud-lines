@@ -57,7 +57,9 @@ class ErasePiece {
     return ErasePiece(
       id: map['id'] as String,
       of: map['of'] as String,
-      points: <OpPoint>[for (final p in map['points'] as List) OpPoint.fromJson(p)],
+      points: <OpPoint>[
+        for (final p in map['points'] as List) OpPoint.fromJson(p),
+      ],
     );
   }
 }
@@ -177,20 +179,30 @@ class BoardOp {
   };
 
   /// The undo target id, or null for other kinds.
-  String? get undoTarget => kind == OpKind.undo ? payload['target'] as String? : null;
+  String? get undoTarget =>
+      kind == OpKind.undo ? payload['target'] as String? : null;
 
   /// Item ids an erase takes away (empty for other kinds).
   List<String> get removedIds => kind == OpKind.erase
-      ? <String>[for (final id in (payload['removed'] as List? ?? const <Object?>[])) id as String]
+      ? <String>[
+          for (final id in (payload['removed'] as List? ?? const <Object?>[]))
+            id as String,
+        ]
       : const <String>[];
 
   /// Pieces an erase leaves (empty for other kinds).
   List<ErasePiece> get pieces => kind == OpKind.erase
-      ? <ErasePiece>[for (final p in (payload['pieces'] as List? ?? const <Object?>[])) ErasePiece.fromJson(p)]
+      ? <ErasePiece>[
+          for (final p in (payload['pieces'] as List? ?? const <Object?>[]))
+            ErasePiece.fromJson(p),
+        ]
       : const <ErasePiece>[];
 
   /// Points of a stroke (empty for other kinds).
   List<OpPoint> get points => kind == OpKind.stroke
-      ? <OpPoint>[for (final p in (payload['points'] as List? ?? const <Object?>[])) OpPoint.fromJson(p)]
+      ? <OpPoint>[
+          for (final p in (payload['points'] as List? ?? const <Object?>[]))
+            OpPoint.fromJson(p),
+        ]
       : const <OpPoint>[];
 }

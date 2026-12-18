@@ -53,7 +53,8 @@ class PageItem {
     'author_id': authorId,
     'rank': rank,
     'payload': payload,
-    if (points.isNotEmpty) 'points': <List<num>>[for (final p in points) p.toJson()],
+    if (points.isNotEmpty)
+      'points': <List<num>>[for (final p in points) p.toJson()],
   };
 
   /// Reads the snapshot form.
@@ -63,7 +64,10 @@ class PageItem {
     authorId: json['author_id'] as String?,
     rank: (json['rank'] as num).toInt(),
     payload: Map<String, Object?>.from(json['payload'] as Map),
-    points: <OpPoint>[for (final p in (json['points'] as List? ?? const <Object?>[])) OpPoint.fromJson(p)],
+    points: <OpPoint>[
+      for (final p in (json['points'] as List? ?? const <Object?>[]))
+        OpPoint.fromJson(p),
+    ],
   );
 }
 
@@ -72,7 +76,8 @@ class PageState {
   PageState._();
 
   /// The drawing order of [op]: its page_seq, or after all numbered ones in [pendingIndex] order.
-  static int rankOf(BoardOp op, int pendingIndex) => op.pageSeq ?? pendingRankBase + pendingIndex;
+  static int rankOf(BoardOp op, int pendingIndex) =>
+      op.pageSeq ?? pendingRankBase + pendingIndex;
 
   /// Ids of operations that an undo takes back. An undo counts only when its target is on the
   /// same page, is not itself an undo, and has the same author (UNDO-1).
@@ -93,9 +98,15 @@ class PageState {
   /// The visible items of a page, in drawing order (lowest rank first, then by id).
   /// [base] are items from a snapshot; [ops] are the operations after it, numbered or pending.
   /// Pending operations must come in the order they were made (their rank follows that order).
-  static List<PageItem> visible(List<BoardOp> ops, {List<PageItem> base = const <PageItem>[]}) {
+  static List<PageItem> visible(
+    List<BoardOp> ops, {
+    List<PageItem> base = const <PageItem>[],
+  }) {
     final undone = undoneIds(ops);
-    final live = <BoardOp>[for (final op in ops) if (!undone.contains(op.id)) op];
+    final live = <BoardOp>[
+      for (final op in ops)
+        if (!undone.contains(op.id)) op,
+    ];
 
     // Every item that was added by an operation that counts, removed or not.
     final items = <String, PageItem>{for (final item in base) item.id: item};
@@ -103,7 +114,9 @@ class PageState {
     for (final op in ops) {
       final rank = rankOf(op, op.isConfirmed ? 0 : pendingIndex++);
       if (undone.contains(op.id)) continue;
-      if (op.kind == OpKind.stroke || op.kind == OpKind.text || op.kind == OpKind.photo) {
+      if (op.kind == OpKind.stroke ||
+          op.kind == OpKind.text ||
+          op.kind == OpKind.photo) {
         items[op.id] = PageItem(
           id: op.id,
           kind: op.kind,
@@ -131,7 +144,10 @@ class PageState {
     }
 
     final removed = <String>{for (final op in live) ...op.removedIds};
-    final result = <PageItem>[for (final item in items.values) if (!removed.contains(item.id)) item];
+    final result = <PageItem>[
+      for (final item in items.values)
+        if (!removed.contains(item.id)) item,
+    ];
     result.sort((a, b) {
       final byRank = a.rank.compareTo(b.rank);
       return byRank != 0 ? byRank : a.id.compareTo(b.id);
@@ -140,11 +156,18 @@ class PageState {
   }
 
   /// My operations that undo can still take back, oldest first, at most [depth] of them.
-  static List<BoardOp> undoable(List<BoardOp> ops, String me, {int depth = 50}) {
+  static List<BoardOp> undoable(
+    List<BoardOp> ops,
+    String me, {
+    int depth = 50,
+  }) {
     final undone = undoneIds(ops);
     final mine = <BoardOp>[
       for (final op in ops)
-        if (op.authorId == me && op.kind != OpKind.undo && !undone.contains(op.id)) op,
+        if (op.authorId == me &&
+            op.kind != OpKind.undo &&
+            !undone.contains(op.id))
+          op,
     ];
     return mine.length <= depth ? mine : mine.sublist(mine.length - depth);
   }
