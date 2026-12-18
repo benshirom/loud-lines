@@ -143,7 +143,18 @@ class _AccountScreenState extends State<AccountScreen> {
     super.dispose();
   }
 
-  bool get _isGuest => widget.accounts.state == AccountState.guest && !_linked;
+  /// A move started but the boards have not moved yet (for example the network failed
+  /// right after the account sign-in). The page then offers to try again.
+  PendingMove? get _unfinishedMove => _move ?? widget.accounts.pendingMove;
+
+  bool get _isGuest =>
+      (widget.accounts.state == AccountState.guest ||
+          _unfinishedMove != null) &&
+      !_linked;
+
+  /// True when the account is signed in but the guest's boards still have to move.
+  bool get _mustRetryMove =>
+      _unfinishedMove != null && widget.accounts.state == AccountState.account;
 
   /// Runs one account call: ignores taps while busy and turns errors into a short message.
   Future<void> _run(
@@ -224,21 +235,55 @@ class _AccountScreenState extends State<AccountScreen> {
       return;
     }
     await _run(() async {
-      final count = await widget.accounts.finishMoveWithEmailCode(move, code);
-      _linked = true;
-      _move = null;
-      _step = _Step.form;
-      _notice = strings.boardsMoved(count);
+      try {
+        final count = await widget.accounts.finishMoveWithEmailCode(move, code);
+        _moved(strings, count);
+      } on MoveNeedsRestart {
+        _restartMove(strings);
+      }
     }, codeStep: true);
+  }
+
+  /// Tries the move again after a failure; the account is already signed in.
+  Future<void> _retryMove() async {
+    final strings = Strings.of(context);
+    final move = _unfinishedMove;
+    if (move == null) return;
+    await _run(() async {
+      try {
+        _moved(strings, await widget.accounts.claimMove(move));
+      } on MoveNeedsRestart {
+        _restartMove(strings);
+      }
+    });
+  }
+
+  /// The boards moved: show the account view.
+  void _moved(Strings strings, int count) {
+    _linked = true;
+    _move = null;
+    _step = _Step.form;
+    _notice = strings.boardsMoved(count);
+  }
+
+  /// The transfer code ran out: the app is the guest again; start from the email step.
+  void _restartMove(Strings strings) {
+    _move = null;
+    _step = _Step.form;
+    _error = strings.moveRestart;
   }
 
   /// Signs in with Google or Apple; a guest's boards may move to that account.
   Future<void> _nativeSignIn(Future<int> Function() signIn) async {
     final strings = Strings.of(context);
     await _run(() async {
-      final moved = await signIn();
-      _linked = true;
-      _notice = moved > 0 ? strings.boardsMoved(moved) : strings.linked;
+      try {
+        final moved = await signIn();
+        _linked = true;
+        _notice = moved > 0 ? strings.boardsMoved(moved) : strings.linked;
+      } on MoveNeedsRestart {
+        _restartMove(strings);
+      }
     });
   }
 
@@ -384,7 +429,11 @@ class _AccountScreenState extends State<AccountScreen> {
     return <Widget>[
       Text(strings.guestNote, style: TextStyles.body),
       const SizedBox(height: Space.m),
-      if (_step == _Step.form) ...<Widget>[
+      if (_mustRetryMove) ...<Widget>[
+        Text(strings.moveNotFinished, style: TextStyles.body),
+        const SizedBox(height: Space.m),
+        ActionBar(text: strings.tryAgain, onTap: _retryMove),
+      ] else if (_step == _Step.form) ...<Widget>[
         _emailField(strings),
         const SizedBox(height: Space.m),
         ActionBar(text: strings.keepBoards, onTap: _linkEmail),
@@ -407,12 +456,12 @@ class _AccountScreenState extends State<AccountScreen> {
         const SizedBox(height: Space.m),
         ActionBar(text: strings.moveBoards, onTap: _finishMove),
       ],
-      if (_step == _Step.form && googleOn)
+      if (_step == _Step.form && !_mustRetryMove && googleOn)
         PlainTextButton(
           text: strings.continueGoogle,
           onTap: () => _nativeSignIn(widget.accounts.signInWithGoogle),
         ),
-      if (_step == _Step.form && appleOn)
+      if (_step == _Step.form && !_mustRetryMove && appleOn)
         PlainTextButton(
           text: strings.continueApple,
           onTap: () => _nativeSignIn(widget.accounts.signInWithApple),
@@ -423,6 +472,7 @@ class _AccountScreenState extends State<AccountScreen> {
   /// The email field: always left to right.
   Widget _emailField(Strings strings) => SignField(
     label: strings.emailLabel,
+    autofillHints: const <String>[AutofillHints.email],
     controller: _email,
     keyboardType: TextInputType.emailAddress,
     forceLeftToRight: true,
@@ -431,6 +481,7 @@ class _AccountScreenState extends State<AccountScreen> {
   /// The code field: six digits, always left to right.
   Widget _codeField(Strings strings) => SignField(
     label: strings.codeLabel,
+    autofillHints: const <String>[AutofillHints.oneTimeCode],
     controller: _code,
     keyboardType: TextInputType.number,
     forceLeftToRight: true,

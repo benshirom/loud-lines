@@ -197,6 +197,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         return <Widget>[
           SignField(
             label: strings.emailLabel,
+            autofillHints: const <String>[AutofillHints.email],
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             forceLeftToRight: true,
@@ -213,6 +214,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           const SizedBox(height: Space.s),
           SignField(
             label: strings.codeLabel,
+            autofillHints: const <String>[AutofillHints.oneTimeCode],
             controller: _code,
             keyboardType: TextInputType.number,
             forceLeftToRight: true,

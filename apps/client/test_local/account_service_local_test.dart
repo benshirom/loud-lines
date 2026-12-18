@@ -152,21 +152,76 @@ void main() {
     },
   );
 
-  test(
-    'export holds own data, and deleting a lone account deletes its board',
-    () async {
-      final device = _device();
-      final accounts = AccountService(device);
-      await accounts.enterAsGuest('Dana');
-      final board = await _makeBoard(device, 'Dana board');
+  test('GUEST-2: a move that cannot finish brings the guest back, then works on retry', () async {
+    final email =
+        'client-retry-${DateTime.now().microsecondsSinceEpoch}@example.test';
+    final first = AccountService(_device());
+    await first.enterAsGuest('Owner');
+    var sentAt = DateTime.now().subtract(const Duration(seconds: 1));
+    await first.linkEmail(email);
+    await first.confirmLinkCode(email, await _codeFor(email, sentAt));
+    final accountId = first.userId;
 
-      final data = await accounts.exportData();
-      expect((data['profile'] as Map<String, dynamic>)['display_name'], 'Dana');
-      expect((data['boards'] as List<dynamic>).single['id'], board);
-      expect((await accounts.featureFlags())['apple_sign_in'], isFalse);
+    final device = _device();
+    final guest = AccountService(device);
+    await guest.enterAsGuest('Guest');
+    final guestId = guest.userId;
+    final board = await _makeBoard(device, 'Guest board');
+    expect(await guest.linkEmail(email), LinkEmailResult.emailHasAccount);
 
-      await accounts.deleteAccount();
-      expect(accounts.state, AccountState.signedOut);
-    },
-  );
+    // The account sign-in works, but the transfer code is refused (as if it ran out).
+    await Future<void>.delayed(const Duration(seconds: 2));
+    sentAt = DateTime.now().subtract(const Duration(seconds: 1));
+    final move = await guest.startMoveToAccount(email: email);
+    final broken = PendingMove(
+      '0' * 64,
+      email,
+      guestRefreshToken: move.guestRefreshToken,
+    );
+    await expectLater(
+      guest.finishMoveWithEmailCode(broken, await _codeFor(email, sentAt)),
+      throwsA(isA<MoveNeedsRestart>()),
+    );
+    expect(
+      guest.state,
+      AccountState.guest,
+      reason: 'the guest is back on this device',
+    );
+    expect(guest.userId, guestId);
+    final stillGuests = await device
+        .from('boards')
+        .select('owner_id')
+        .eq('id', board);
+    expect(
+      stillGuests.single['owner_id'],
+      guestId,
+      reason: 'nothing moved, nothing lost',
+    );
+
+    // Starting over works.
+    await Future<void>.delayed(const Duration(seconds: 2));
+    sentAt = DateTime.now().subtract(const Duration(seconds: 1));
+    final again = await guest.startMoveToAccount(email: email);
+    expect(
+      await guest.finishMoveWithEmailCode(again, await _codeFor(email, sentAt)),
+      1,
+    );
+    expect(guest.userId, accountId);
+    expect(guest.pendingMove, isNull);
+  });
+
+  test('export holds own data, and deleting the account signs out (board deletion: pgTAP)', () async {
+    final device = _device();
+    final accounts = AccountService(device);
+    await accounts.enterAsGuest('Dana');
+    final board = await _makeBoard(device, 'Dana board');
+
+    final data = await accounts.exportData();
+    expect((data['profile'] as Map<String, dynamic>)['display_name'], 'Dana');
+    expect((data['boards'] as List<dynamic>).single['id'], board);
+    expect((await accounts.featureFlags())['apple_sign_in'], isFalse);
+
+    await accounts.deleteAccount();
+    expect(accounts.state, AccountState.signedOut);
+  });
 }

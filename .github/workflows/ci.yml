@@ -99,17 +99,10 @@ jobs:
           ./supabase --version
       - name: Start the local stack
         run: $SUPABASE_CLI start --workdir . -x studio,imgproxy,vector,logflare,edge-runtime,supavisor
-      - name: Wait until auth serves the code-only email template
-        # Auth fetches the template when it sends an email; right after start it can miss it and
-        # fall back to the default link email (first CI run, ATTEMPTS.md). Wait until it is served.
-        run: |
-          for i in $(seq 1 30); do
-            if docker exec supabase_auth_loud-lines wget -qO- http://supabase_kong_loud-lines:8088/email/magic_link.html | grep -q 'Loud Lines code'; then
-              echo "template served"; exit 0
-            fi
-            sleep 1
-          done
-          echo "template not served after 30 s"; exit 1
+      - name: Wait until auth sends the code-only email
+        # Right after start, auth may still use its default link email, because it could not yet load
+        # our templates from the gateway (two CI runs, ATTEMPTS.md). Probe until the real email arrives.
+        run: node evals/wait_for_code_email.mjs
       - name: Database tests (pgTAP)
         run: $SUPABASE_CLI test db --workdir .
       - name: ACCESS-1

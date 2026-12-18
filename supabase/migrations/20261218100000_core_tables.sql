@@ -190,7 +190,9 @@ grant select on public.boards to authenticated;
 grant update (name) on public.boards to authenticated;
 grant select on public.board_members to authenticated;
 grant select on public.pages to authenticated;
-grant select, insert on public.operations to authenticated;
+-- Insert only the columns the app owns: seq and created_at are the server's (no faked times).
+grant select on public.operations to authenticated;
+grant insert (id, board_id, page_id, author_id, kind, payload) on public.operations to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.boards enable row level security;

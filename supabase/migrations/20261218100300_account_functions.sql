@@ -181,6 +181,8 @@ $$;
 
 -------------------------------------------------------------------------------
 -- Abandoned guests: a guest with no board membership, not seen for p_days days, is removed.
+-- "Seen" is the latest of sign-in and user update: a token refresh updates updated_at but not
+-- last_sign_in_at, so an app opened every day keeps its guest (reviewer, Phase 3).
 -- Only the server runs it (service role); scheduling is decided in decision 0010.
 -------------------------------------------------------------------------------
 
@@ -196,7 +198,7 @@ declare
 begin
   delete from auth.users u
   where u.is_anonymous
-    and coalesce(u.last_sign_in_at, u.created_at) < now() - make_interval(days => greatest(p_days, 1))
+    and greatest(u.created_at, u.last_sign_in_at, u.updated_at) < now() - make_interval(days => greatest(p_days, 1))
     and not exists (select 1 from public.board_members m where m.user_id = u.id);
   get diagnostics v_count = row_count;
   return v_count;

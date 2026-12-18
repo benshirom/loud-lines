@@ -15,7 +15,19 @@ values
   ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'd@example.test', false, '{"name":"Di"}', now()),
   ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{"name":"Guest Gil"}', now()),
   ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'h@example.test', false, '{"name":"Hen"}', now()),
-  ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now() - interval '40 days');
+  ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now() - interval '40 days'),
+  -- For the clean-up: an old account, an old guest on a board, an old guest who still uses the app.
+  ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'old@example.test', false, '{}', now() - interval '40 days'),
+  ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now() - interval '40 days'),
+  ('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now() - interval '40 days'),
+  -- More guests for GUEST-2 cases, and a plan-3 owner for the heir order.
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now()),
+  ('00000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', null, true, '{}', now()),
+  ('00000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'p3@example.test', false, '{}', now());
+-- A token refresh moves updated_at (not last_sign_in_at): guest 6 opened the app today.
+update auth.users set updated_at = now() where id = '00000000-0000-0000-0000-000000000006';
+update auth.users set updated_at = created_at
+where id in ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000005');
 
 /** Acts as the given user for the following statements (like a request with their token). */
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
@@ -84,6 +96,10 @@ select throws_ok($$ insert into public.operations (id, board_id, page_id, author
   select gen_random_uuid(), p.board_id, p.id, '00000000-0000-0000-0000-00000000000b', 'stroke'
   from public.pages p where p.board_id = (select id from ids where name = 'board_a') $$, '42501', null,
   'a member cannot write an operation in another person''s name');
+select throws_ok($$ insert into public.operations (id, board_id, page_id, kind, created_at)
+  select gen_random_uuid(), p.board_id, p.id, 'stroke', now() - interval '1 year'
+  from public.pages p where p.board_id = (select id from ids where name = 'board_a') $$, '42501', null,
+  'the app cannot set the time of an operation');
 
 -------------------------------------------------------------------------------
 -- Member limit (2 on a couple board), checked whoever inserts.
@@ -182,6 +198,38 @@ select pg_temp.act_as_owner();
 select is((select count(*)::int from auth.users where id = '00000000-0000-0000-0000-000000000001'), 0,
   'the empty guest is removed after the move');
 
+-- The account is already on the guest's board: one row stays, and the account becomes owner.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+insert into ids values ('board_g7', public.create_board('Shared guest board', 'couple'));
+select pg_temp.act_as_owner();
+insert into public.board_members (board_id, user_id)
+values ((select id from ids where name = 'board_g7'), '00000000-0000-0000-0000-00000000000d');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000007');
+delete from tokens;
+insert into tokens select public.start_guest_transfer();
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000d');
+select is(public.claim_guest_transfer((select t from tokens)), 1, 'claim works when the account is already a member');
+select pg_temp.act_as_owner();
+select is((select count(*)::int from public.board_members where board_id = (select id from ids where name = 'board_g7')), 1,
+  'the guest''s row is dropped, not doubled');
+select is((select role from public.board_members where board_id = (select id from ids where name = 'board_g7')
+  and user_id = '00000000-0000-0000-0000-00000000000d'), 'owner', 'the account keeps the stronger role (owner)');
+
+-- An expired transfer code is refused, and the guest keeps the board.
+select pg_temp.act_as('00000000-0000-0000-0000-000000000008');
+insert into ids values ('board_g8', public.create_board('Late guest board', 'couple'));
+delete from tokens;
+insert into tokens select public.start_guest_transfer();
+select pg_temp.act_as_owner();
+update public.guest_transfers set expires_at = now() - interval '1 minute'
+where guest_id = '00000000-0000-0000-0000-000000000008';
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000d');
+select throws_ok($$ select public.claim_guest_transfer((select t from tokens)) $$, 'P0001', 'transfer_code_invalid',
+  'an expired transfer code is refused');
+select pg_temp.act_as_owner();
+select is((select owner_id from public.boards where id = (select id from ids where name = 'board_g8')),
+  '00000000-0000-0000-0000-000000000008'::uuid, 'after a refused claim the guest still owns the board');
+
 -------------------------------------------------------------------------------
 -- Account deletion: the board goes to the longest-standing member; a lone board is deleted.
 -------------------------------------------------------------------------------
@@ -201,13 +249,38 @@ select pg_temp.act_as_owner();
 select is((select count(*)::int from public.boards where id = (select id from ids where name = 'board_g')), 0,
   'a board with no other member is deleted with its owner');
 
+-- With several members, the board goes to the one who joined first.
+insert into public.plan_assignments (user_id, plan_id) values ('00000000-0000-0000-0000-000000000009', 3);
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+insert into ids values ('board_p3', public.create_board('Open board', 'open'));
+select pg_temp.act_as_owner();
+insert into public.board_members (board_id, user_id, joined_at) values
+  ((select id from ids where name = 'board_p3'), '00000000-0000-0000-0000-00000000000b', now() + interval '1 hour'),
+  ((select id from ids where name = 'board_p3'), '00000000-0000-0000-0000-00000000000c', now() + interval '2 hours'),
+  ((select id from ids where name = 'board_p3'), '00000000-0000-0000-0000-00000000000d', now() + interval '30 minutes');
+select pg_temp.act_as('00000000-0000-0000-0000-000000000009');
+select lives_ok($$ select public.delete_my_account() $$, 'an owner with three members deletes their account');
+select pg_temp.act_as_owner();
+select is((select owner_id from public.boards where id = (select id from ids where name = 'board_p3')),
+  '00000000-0000-0000-0000-00000000000d'::uuid, 'the longest-standing member becomes the owner');
+select is((select count(*)::int from public.board_members where board_id = (select id from ids where name = 'board_p3')
+  and role = 'owner'), 1, 'the board has exactly one owner');
+
 -------------------------------------------------------------------------------
 -- Abandoned guests: only the server cleans up, and only empty, old guests.
 -------------------------------------------------------------------------------
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
 select throws_ok($$ select public.cleanup_abandoned_guests(30) $$, '42501', null, 'users cannot run the clean-up');
 select pg_temp.act_as_owner();
+-- Guest 5 is on a board (it joined one; guests cannot be pulled off by the clean-up).
+insert into public.board_members (board_id, user_id)
+values ((select id from ids where name = 'board_p3'), '00000000-0000-0000-0000-000000000005');
 select is(public.cleanup_abandoned_guests(30), 1, 'one old empty guest is removed');
+select is((select count(*)::int from auth.users where id = '00000000-0000-0000-0000-000000000003'), 0,
+  'the old, empty, unseen guest is the one removed');
+select is((select count(*)::int from auth.users where id in (
+  '00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000006')), 3,
+  'an old account, an old guest on a board and a guest who used the app today all stay');
 select is((select schedule from cron.job where jobname = 'cleanup-abandoned-guests'), '17 3 * * *',
   'the clean-up runs every night');
 

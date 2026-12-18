@@ -120,6 +120,13 @@ class Strings {
   String get moveBoards =>
       _he ? 'להעביר את הלוחות שלי לשם' : 'Move my boards there';
   String get confirmCode => _he ? 'אישור' : 'Confirm';
+  String get moveNotFinished => _he
+      ? 'נכנסתם לחשבון, אבל הלוחות עוד לא עברו. נסו שוב.'
+      : 'You are signed in, but your boards have not moved yet. Try again.';
+  String get tryAgain => _he ? 'לנסות שוב' : 'Try again';
+  String get moveRestart => _he
+      ? 'ההעברה לקחה יותר מדי זמן. הלוחות שלכם במקום. התחילו שוב.'
+      : 'The move took too long. Your boards are safe. Please start again.';
   String boardsMoved(int n) => _he
       ? (n == 1 ? 'לוח אחד הועבר' : 'הועברו $n לוחות')
       : (n == 1 ? '1 board moved' : '$n boards moved');

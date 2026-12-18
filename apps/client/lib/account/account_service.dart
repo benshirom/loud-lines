@@ -33,13 +33,24 @@ abstract interface class IdTokenSource {
 
 /// A GUEST-2 move that has started: the guest's transfer code, waiting for the account sign-in.
 class PendingMove {
-  const PendingMove(this.transferCode, this.email);
+  const PendingMove(this.transferCode, this.email, {this.guestRefreshToken});
 
   /// One-time code from the server; only this guest's session could get it. Lives 10 minutes.
   final String transferCode;
 
   /// The account's email, when the move goes through an email code (null for Google or Apple).
   final String? email;
+
+  /// The guest's own session, kept until the move is done. Signing in to the account replaces the
+  /// guest's session on this device; if the move then cannot finish, this brings the guest back,
+  /// so their boards are never stranded under a guest nobody can sign in to (reviewer, Phase 3).
+  final String? guestRefreshToken;
+}
+
+/// The move's transfer code ran out (or was used) before the boards moved. The app is the guest
+/// again, with the boards untouched, and can start the move over.
+class MoveNeedsRestart implements Exception {
+  const MoveNeedsRestart();
 }
 
 /// A sign-in that the person cancelled (closed the Google or Apple sheet).
@@ -119,9 +130,19 @@ class AccountService {
   /// sends the account's sign-in code. Keep the result until [finishMoveWithEmailCode].
   Future<PendingMove> startMoveToAccount({String? email}) async {
     final code = await _client.rpc<String>('start_guest_transfer');
+    final move = PendingMove(
+      code,
+      email,
+      guestRefreshToken: _auth.currentSession?.refreshToken,
+    );
+    pendingMove = move;
     if (email != null) await sendSignInCode(email);
-    return PendingMove(code, email);
+    return move;
   }
+
+  /// A move that started and has not finished (for example the network failed after the
+  /// account sign-in). The account page offers to try it again with [claimMove].
+  PendingMove? pendingMove;
 
   /// GUEST-2, step 2: signs in to the account with the email code, then moves the guest's
   /// boards, memberships and lines to it in one server transaction. Returns the number moved.
@@ -132,12 +153,25 @@ class AccountService {
     return claimMove(move);
   }
 
-  /// Moves the guest's boards to the account that is signed in now. Safe to call again
-  /// with the same move if the network failed; a used code is refused by the server.
-  Future<int> claimMove(PendingMove move) => _client.rpc<int>(
-    'claim_guest_transfer',
-    params: <String, dynamic>{'p_token': move.transferCode},
-  );
+  /// Moves the guest's boards to the account that is signed in now. On a network error, call it
+  /// again with the same move. If the server refuses the code (ran out or used), the guest's
+  /// session comes back and [MoveNeedsRestart] is thrown; nothing was moved or lost.
+  Future<int> claimMove(PendingMove move) async {
+    try {
+      final moved = await _client.rpc<int>(
+        'claim_guest_transfer',
+        params: <String, dynamic>{'p_token': move.transferCode},
+      );
+      pendingMove = null;
+      return moved;
+    } on PostgrestException catch (e) {
+      if (!e.message.contains('transfer_code_invalid')) rethrow;
+      pendingMove = null;
+      final guestToken = move.guestRefreshToken;
+      if (guestToken != null) await _auth.setSession(guestToken);
+      throw const MoveNeedsRestart();
+    }
+  }
 
   /// Google sign-in. A guest gets Google linked to the same user id. If that Google account
   /// already belongs to an account, the guest's boards move there (GUEST-2). Returns boards moved.

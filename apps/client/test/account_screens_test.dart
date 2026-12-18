@@ -2,6 +2,8 @@
 // Owns a fake AccountService that records calls; no network is used.
 // Run with: flutter test test/account_screens_test.dart
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,6 +97,44 @@ class FakeAccounts extends AccountService {
   Future<Map<String, dynamic>> exportData() async {
     calls.add('export');
     return <String, dynamic>{'boards': <String>[]};
+  }
+}
+
+/// A GUEST-2 move whose claim fails after the account sign-in, as on a network drop.
+/// The first claim fails with [firstClaimError]; a retry gives [retryResult].
+class FailingMoveAccounts extends FakeAccounts {
+  FailingMoveAccounts({required this.firstClaimError, this.retryResult})
+    : super(linkResult: LinkEmailResult.emailHasAccount);
+
+  final Object firstClaimError;
+
+  /// What a retry returns; null means the retry throws [MoveNeedsRestart].
+  final int? retryResult;
+  AccountState _now = AccountState.guest;
+
+  @override
+  AccountState get state => _now;
+
+  @override
+  Future<int> finishMoveWithEmailCode(PendingMove move, String code) async {
+    calls.add('finishMove:$code');
+    _now = AccountState.account; // the sign-in worked
+    pendingMove = move;
+    if (firstClaimError is MoveNeedsRestart) _now = AccountState.guest;
+    throw firstClaimError;
+  }
+
+  @override
+  Future<int> claimMove(PendingMove move) async {
+    calls.add('retry');
+    final result = retryResult;
+    if (result == null) {
+      _now = AccountState.guest;
+      pendingMove = null;
+      throw const MoveNeedsRestart();
+    }
+    pendingMove = null;
+    return result;
   }
 }
 
@@ -318,6 +358,46 @@ void main() {
       await tapText(tester, en.moveBoards);
       expect(find.text(en.errBadCode), findsOneWidget);
       expect(find.textContaining('Token has expired'), findsNothing);
+    });
+
+    testWidgets('a move that fails after sign-in offers to try again', (
+      tester,
+    ) async {
+      final accounts = FailingMoveAccounts(
+        firstClaimError: const SocketException('offline'),
+        retryResult: 2,
+      );
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.keepBoards);
+      await tapText(tester, en.moveBoards);
+      await typeInto(tester, 0, '111222');
+      await tapText(tester, en.moveBoards);
+      expect(find.text(en.errNetwork), findsOneWidget);
+      expect(find.text(en.moveNotFinished), findsOneWidget);
+      await tapText(tester, en.tryAgain);
+      expect(accounts.calls.last, 'retry');
+      expect(find.text(en.boardsMoved(2)), findsOneWidget);
+    });
+
+    testWidgets('a move whose code ran out starts over as the guest', (
+      tester,
+    ) async {
+      final accounts = FailingMoveAccounts(
+        firstClaimError: const MoveNeedsRestart(),
+      );
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await typeInto(tester, 0, 'a@b.co');
+      await tapText(tester, en.keepBoards);
+      await tapText(tester, en.moveBoards);
+      await typeInto(tester, 0, '111222');
+      await tapText(tester, en.moveBoards);
+      expect(find.text(en.moveRestart), findsOneWidget);
+      expect(
+        find.text(en.keepBoards),
+        findsOneWidget,
+        reason: 'back at the email step',
+      );
     });
 
     testWidgets('Google button needs both the source and the flag', (

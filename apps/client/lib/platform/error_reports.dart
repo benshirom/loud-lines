@@ -45,6 +45,10 @@ SentryEvent scrubEvent(SentryEvent event) {
   for (final exception in event.exceptions ?? <SentryException>[]) {
     exception.value = null;
     exception.throwable = null;
+    // Full file paths can hold the user's folder name (for example C:\Users\<name>).
+    for (final frame in exception.stackTrace?.frames ?? <SentryStackFrame>[]) {
+      frame.absPath = null;
+    }
   }
   return event;
 }

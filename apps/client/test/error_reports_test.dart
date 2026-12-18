@@ -23,7 +23,10 @@ void main() {
           value: 'stroke [12.5,40.1] by Ben',
           stackTrace: SentryStackTrace(
             frames: <SentryStackFrame>[
-              SentryStackFrame(function: 'saveStroke'),
+              SentryStackFrame(
+                function: 'saveStroke',
+                absPath: r'C:\Users\Ben\app\lib\board.dart',
+              ),
             ],
           ),
         ),
