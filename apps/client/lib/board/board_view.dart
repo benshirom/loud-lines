@@ -1,4 +1,5 @@
-// The drawing surface: takes pointer input, plays in the friend's line, and paints all lines.
+// The drawing surface: takes pointer input, plays in the friend's line (demo) or paints friends'
+// live lines (synced), and paints all lines.
 // Owns input handling, the play-in ticker, the board edge and painting; state lives in BoardModel.
 // Used by board_screen.dart. Phase 4 swaps vector painting for the baked layer (decision 0003).
 
@@ -206,6 +207,10 @@ class _LinesPainter extends CustomPainter {
     final size = frame.size;
     for (final line in model.finished) {
       _fill(canvas, line.fullPath(size), line);
+    }
+    // Friends' lines still being drawn (synced mode): whole, as far as they arrived.
+    for (final line in model.friendsLive) {
+      _fill(canvas, line.fullPath(size, isComplete: false), line);
     }
     final arriving = model.arriving;
     if (arriving != null) {

@@ -124,6 +124,10 @@ jobs:
         env:
           DART_EXE: dart
         run: node evals/sync1.mjs --seconds 30
+      - name: Synced board on the local stack (two guests)
+        env:
+          FLUTTER_EXE: flutter
+        run: node evals/board_screen.mjs
       - name: GUEST-1
         run: node evals/guest1.mjs --runs 2
       - name: GUEST-2

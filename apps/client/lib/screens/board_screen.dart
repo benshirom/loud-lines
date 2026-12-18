@@ -2,6 +2,8 @@
 // Owns the layout of the board page and its small menu; drawing lives in BoardView.
 // Used by app.dart as the home screen.
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -40,6 +42,31 @@ class BoardScreen extends StatefulWidget {
 /// Holds whether the menu is open.
 class _BoardScreenState extends State<BoardScreen> {
   bool _menuOpen = false;
+
+  /// A short note over the board (for example "clearing needs a connection"), or null.
+  String? _notice;
+  Timer? _noticeTimer;
+
+  @override
+  void dispose() {
+    _noticeTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Shows [text] over the board for 3 seconds.
+  void _showNotice(String text) {
+    _noticeTimer?.cancel();
+    setState(() => _notice = text);
+    _noticeTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _notice = null);
+    });
+  }
+
+  /// Clears the synced board; says so when there is no network.
+  Future<void> _clearBoard(Strings strings) async {
+    final ok = await widget.model.clearBoard();
+    if (!ok && mounted) _showNotice(strings.clearNeedsNetwork);
+  }
 
   /// Closes the menu if it is open.
   void _closeMenu() {
@@ -94,6 +121,20 @@ class _BoardScreenState extends State<BoardScreen> {
                             ),
                           ),
                         if (_menuOpen) _menu(strings),
+                        if (_notice case final notice?)
+                          PositionedDirectional(
+                            top: Space.s,
+                            start: Space.l,
+                            end: Space.l,
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                notice,
+                                textAlign: TextAlign.center,
+                                style: TextStyles.body,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -124,11 +165,14 @@ class _BoardScreenState extends State<BoardScreen> {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(
-                  strings.boardName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyles.title,
+                child: ListenableBuilder(
+                  listenable: widget.model,
+                  builder: (context, _) => Text(
+                    widget.model.boardTitle ?? strings.boardName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.title,
+                  ),
                 ),
               ),
             ),
@@ -253,8 +297,12 @@ class _BoardScreenState extends State<BoardScreen> {
         (strings.menuAccount, onAccount),
       (strings.menuInvite, widget.onInvite),
       (strings.menuLineLab, widget.onLineLab),
-      (strings.menuReplayFake, widget.model.replayFriend),
-      (strings.menuClearFake, widget.model.clear),
+      if (widget.model.synced)
+        (strings.menuClearBoard, () => _clearBoard(strings))
+      else ...<(String, VoidCallback)>[
+        (strings.menuReplayFake, widget.model.replayFriend),
+        (strings.menuClearFake, widget.model.clear),
+      ],
       (strings.menuLanguage, widget.onSwitchLanguage),
     ];
     return PositionedDirectional(

@@ -116,4 +116,18 @@ abstract final class LineStyles {
 
   /// All presets, in the order people join a board.
   static const List<LineStyle> all = <LineStyle>[brush, fineLiner, marker];
+
+  /// The stored key of a style (operations and profiles.line_style): brush, fineLiner or marker.
+  static String keyOf(LineStyle style) => switch (style.name) {
+    'fine liner' => 'fineLiner',
+    'marker' => 'marker',
+    _ => 'brush',
+  };
+
+  /// The style for a stored key; unknown keys draw as the brush.
+  static LineStyle fromKey(String? key) => switch (key) {
+    'fineLiner' => fineLiner,
+    'marker' => marker,
+    _ => brush,
+  };
 }

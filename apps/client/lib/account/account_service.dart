@@ -72,6 +72,9 @@ class AccountService {
 
   GoTrueClient get _auth => _client.auth;
 
+  /// The Supabase client, for the board's sync (board_opener.dart).
+  SupabaseClient get client => _client;
+
   /// The signed-in user's id, or null.
   String? get userId => _auth.currentUser?.id;
 

@@ -68,6 +68,9 @@ class Strings {
   String get menuLanguage => _he ? 'English' : 'עברית';
   String get menuClearFake => _he ? 'לוח ריק' : 'Empty board';
   String get menuReplayFake => _he ? 'עומר מצייר שוב' : 'Omer draws again';
+  String get menuClearBoard => _he ? 'ניקוי הלוח' : 'Clear the board';
+  String get clearNeedsNetwork =>
+      _he ? 'אפשר לנקות רק עם חיבור לרשת' : 'Clearing needs a connection';
 
   String get lineLabTitle => _he ? 'מעבדת קווים' : 'Line lab';
   String get lineLabHint => _he

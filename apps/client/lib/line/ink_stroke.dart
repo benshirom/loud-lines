@@ -24,9 +24,12 @@ class InkPoint {
 /// A line drawn by one person. Points are kept in board space, so the same line
 /// fits a phone, a widget or the Windows pane.
 class InkStroke {
-  InkStroke({required this.style, required this.author});
+  InkStroke({required this.style, required this.author, this.id});
 
   final LineStyle style;
+
+  /// The board item id when the line comes from the sync engine; null in the demo.
+  final String? id;
 
   /// The id of the person who drew it.
   final String author;

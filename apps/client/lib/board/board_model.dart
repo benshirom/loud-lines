@@ -1,7 +1,9 @@
-// The demo board for Phase 2: my lines, a fake friend whose lines play in, pen choice and undo.
-// Owns board state only; no network. Real sync replaces the fake friend in Phase 4.
-// Used by board_view.dart and board_screen.dart.
+// Board state for the screen: my lines, friends' lines, pen choice, erase and undo. Two modes:
+// the demo (a fake friend plays in; screenshots and widget tests) and synced, on a LiveSession
+// (the sync engine plus the live channel; decision 0012). Owns what the screen paints.
+// Used by board_view.dart, board_screen.dart and app.dart.
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -10,6 +12,10 @@ import 'package:flutter/foundation.dart';
 import '../design/tokens.dart';
 import '../line/ink_stroke.dart';
 import '../line/line_style.dart';
+import '../sync/board_op.dart';
+import '../sync/live_points.dart';
+import '../sync/live_session.dart';
+import '../sync/sync_engine.dart';
 
 /// The board's shape: 1 board width wide and this many board widths tall.
 /// Every point on the board has 0 <= x <= 1 and 0 <= y <= boardHeight.
@@ -87,6 +93,70 @@ class BoardModel extends ChangeNotifier {
   Offset? _lastErase;
   _Action? _erasing;
 
+  // Synced mode (null in the demo).
+  LiveSession? _session;
+  Timer? _retry;
+  final Map<String, InkStroke> _itemCache = <String, InkStroke>{};
+  List<InkStroke> _friendsLive = <InkStroke>[];
+  final Map<String, InkStroke> _liveCache = <String, InkStroke>{};
+
+  /// During an erase gesture in synced mode: each new piece and the visible item it came from,
+  /// and the visible items the gesture removed. Sent as one erase operation at finger up.
+  final Map<String, String> _pieceOrigin = <String, String>{};
+  final Set<String> _gestureRemoved = <String>{};
+  bool _engineChangedDuringGesture = false;
+
+  /// The board's name from the server, or null in the demo.
+  String? boardTitle;
+
+  /// True when the board runs on the sync engine instead of the demo.
+  bool get synced => _session != null;
+
+  /// My user id in synced mode, or the demo id.
+  String get meId => _session?.engine.me ?? me.id;
+
+  /// Friends' lines that are still being drawn (synced mode), painted whole.
+  List<InkStroke> get friendsLive => List<InkStroke>.unmodifiable(_friendsLive);
+
+  /// Runs the board on [session]: opens it (sync first, then the live channel) and from then on
+  /// paints what the engine and the channel say. The demo friend is stopped.
+  Future<void> attach(LiveSession session, {String? title}) async {
+    _friendScript.clear();
+    arriving = null;
+    _finished.clear();
+    _history.clear();
+    boardTitle = title;
+    _session = session;
+    session.engine.onChange = _onEngineChange;
+    session.onChange = _onLiveChange;
+    notifyListeners();
+    await session.start();
+    if (_session != session) return; // detached while opening
+    _rebuildFromEngine();
+    _retry = Timer.periodic(const Duration(seconds: 15), (_) => resume());
+    notifyListeners();
+  }
+
+  /// Stops the synced board (sign-out or app close).
+  Future<void> detach() async {
+    final session = _session;
+    _session = null;
+    _retry?.cancel();
+    _retry = null;
+    if (session != null) await session.stop();
+  }
+
+  /// After a network loss or when the app comes back: sends what waits and catches up.
+  Future<void> resume() async {
+    final session = _session;
+    if (session == null) return;
+    try {
+      await session.resume();
+    } on OfflineException {
+      // still offline; the timer tries again
+    }
+  }
+
   /// Finished lines, oldest first. Read only: change them through the methods.
   List<InkStroke> get finished => List<InkStroke>.unmodifiable(_finished);
 
@@ -97,14 +167,22 @@ class BoardModel extends ChangeNotifier {
   bool get isEmpty => _finished.isEmpty && live == null && arriving == null;
 
   /// True while a friend's line plays in, and for a short hold after it lands.
-  bool get friendIsDrawing => arriving != null || tagHoldMs > 0;
+  bool get friendIsDrawing =>
+      arriving != null || _friendsLive.isNotEmpty || tagHoldMs > 0;
 
   /// True when the friend has drawn anything here.
-  bool get friendIsHere =>
-      friendIsDrawing || _finished.any((s) => s.author == friend.id);
+  bool get friendIsHere => switch (_session) {
+    final session? => session.link.othersHere,
+    null => friendIsDrawing || _finished.any((s) => s.author == friend.id),
+  };
 
   /// Where the friend's pen is or last was, in board widths; null if nowhere.
   Offset? get friendTip {
+    if (synced) {
+      final last = _friendsLive.isEmpty ? null : _friendsLive.last;
+      if (last == null || last.points.isEmpty) return null;
+      return Offset(last.points.last.x, last.points.last.y);
+    }
     final line = arriving;
     if (line != null) return line.tipAt(const Size(1, 1), arrivingMs);
     final last = _finished.lastWhere(
@@ -159,8 +237,13 @@ class BoardModel extends ChangeNotifier {
       return;
     }
     _liveStart = DateTime.now();
-    live = InkStroke(style: myStyle.withColor(penColor), author: me.id)
+    live = InkStroke(style: myStyle.withColor(penColor), author: meId)
       ..add(InkPoint(x, y, 0, pressure));
+    _session?.down(
+      OpPoint(x, y, 0, pressure),
+      style: LineStyles.keyOf(myStyle),
+      color: penColor.toARGB32(),
+    );
     notifyListeners();
   }
 
@@ -174,6 +257,7 @@ class BoardModel extends ChangeNotifier {
     if (line == null) return;
     final ms = DateTime.now().difference(_liveStart!).inMilliseconds;
     line.add(InkPoint(x, y, ms, pressure));
+    _session?.move(OpPoint(x, y, ms, pressure));
     notifyListeners();
   }
 
@@ -182,6 +266,11 @@ class BoardModel extends ChangeNotifier {
     _lastErase = null;
     final erase = _erasing;
     _erasing = null;
+    final session = _session;
+    if (session != null) {
+      _upSynced(session, erasing: erase != null);
+      return;
+    }
     if (erase != null && !erase.isEmpty) _history.add(erase);
     final line = live;
     if (line == null) return;
@@ -193,11 +282,31 @@ class BoardModel extends ChangeNotifier {
 
   /// Takes back my last action: removes a line I drew, or brings back lines I erased.
   void undo() {
+    if (_session case final session?) {
+      unawaited(session.engine.undo());
+      return;
+    }
     if (_history.isEmpty) return;
     final action = _history.removeLast();
     _finished.removeWhere(action.added.contains);
     _finished.addAll(action.removed);
     notifyListeners();
+  }
+
+  /// Clears the synced board: the page goes to history and a new one opens (needs a network).
+  /// Returns false when offline. In the demo it simply empties the board.
+  Future<bool> clearBoard() async {
+    final session = _session;
+    if (session == null) {
+      clear();
+      return true;
+    }
+    try {
+      await session.engine.clear();
+      return true;
+    } on OfflineException {
+      return false;
+    }
   }
 
   /// Clears everything, for the "empty board" demo.
@@ -225,6 +334,13 @@ class BoardModel extends ChangeNotifier {
   /// motion) every queued line lands at once. Returns true while there is still
   /// something to play or a tag to hold, so the caller keeps ticking.
   bool tickFriend(int deltaMs, {bool instant = false}) {
+    if (synced) {
+      if (tagHoldMs > 0) {
+        tagHoldMs = math.max(0, tagHoldMs - deltaMs);
+        if (tagHoldMs == 0) notifyListeners();
+      }
+      return tagHoldMs > 0;
+    }
     if (instant && (arriving != null || _friendScript.isNotEmpty)) {
       if (arriving != null) _finished.add(arriving!);
       _finished.addAll(_friendScript);
@@ -266,20 +382,169 @@ class BoardModel extends ChangeNotifier {
     _lastErase = to;
     final action = _erasing ??= _Action();
     final hit = _finished
-        .where((s) => s.author == me.id && _lineNear(s, from, to, eraserReach))
+        .where((s) => s.author == meId && _lineNear(s, from, to, eraserReach))
         .toList();
     if (hit.isEmpty) return;
     for (final line in hit) {
       final index = _finished.indexOf(line);
       _finished.removeAt(index);
       action.remove(line);
+      final origin = _trackRemoved(line);
       if (tool == Tool.erasePart) {
-        final pieces = _piecesOutside(line, from, to);
+        final pieces = _piecesOutside(line, from, to, newId: _newPieceId);
         _finished.insertAll(index, pieces);
         action.added.addAll(pieces);
+        if (origin != null) {
+          for (final piece in pieces) {
+            _pieceOrigin[piece.id!] = origin;
+          }
+        }
       }
     }
     notifyListeners();
+  }
+
+  // ---- Synced mode ----
+
+  /// A new id for an erase piece in synced mode, or null in the demo.
+  String? _newPieceId() => _session?.engine.ids.next();
+
+  /// Notes that the gesture removed [line]; returns the visible item it stands for
+  /// (itself, or for a piece made earlier in this gesture, the item that piece came from).
+  String? _trackRemoved(InkStroke line) {
+    final id = line.id;
+    if (_session == null || id == null) return null;
+    final origin = _pieceOrigin.remove(id);
+    if (origin != null) {
+      return origin; // a piece of this gesture: never sent on its own
+    }
+    _gestureRemoved.add(id);
+    return id;
+  }
+
+  /// Finger up in synced mode: my line becomes a stroke operation, or the erase gesture one
+  /// erase operation (removed items plus the pieces left of them).
+  void _upSynced(LiveSession session, {required bool erasing}) {
+    if (erasing) {
+      final removed = _gestureRemoved.toList();
+      final pieces = <ErasePiece>[
+        for (final line in _finished)
+          if (_pieceOrigin[line.id] case final origin?)
+            ErasePiece(
+              id: line.id!,
+              of: origin,
+              points: <OpPoint>[
+                for (final p in line.points)
+                  OpPoint(p.x, p.y, p.ms, p.pressure),
+              ],
+            ),
+      ];
+      _pieceOrigin.clear();
+      _gestureRemoved.clear();
+      if (removed.isNotEmpty) {
+        unawaited(
+          session.engine.add(
+            session.engine.newErase(removed: removed, pieces: pieces),
+          ),
+        );
+      } else if (_engineChangedDuringGesture) {
+        _onEngineChange();
+      }
+      _engineChangedDuringGesture = false;
+      return;
+    }
+    if (live == null) return;
+    live = null;
+    // The engine shows the new stroke at once (pending), through _onEngineChange.
+    unawaited(session.up());
+  }
+
+  /// The engine's lines changed. During an erase gesture this waits until finger up.
+  void _onEngineChange() {
+    if (_erasing != null) {
+      _engineChangedDuringGesture = true;
+      return;
+    }
+    _rebuildFromEngine();
+    notifyListeners();
+  }
+
+  /// Makes the painted lines from the engine's visible items, reusing unchanged ones.
+  void _rebuildFromEngine() {
+    final session = _session;
+    if (session == null) return;
+    final next = <InkStroke>[];
+    final seen = <String>{};
+    for (final item in session.engine.visible) {
+      if (item.points.isEmpty) continue; // text and photos come in step 10
+      seen.add(item.id);
+      next.add(
+        _itemCache.putIfAbsent(item.id, () {
+          final color = item.color;
+          final style = LineStyles.fromKey(item.style);
+          final line = InkStroke(
+            id: item.id,
+            style: color == null ? style : style.withColor(Color(color)),
+            author: item.authorId ?? '',
+          );
+          for (final p in item.points) {
+            line.add(InkPoint(p.x, p.y, p.ms, p.pressure));
+          }
+          return line;
+        }),
+      );
+    }
+    _itemCache.removeWhere((id, _) => !seen.contains(id));
+    _finished
+      ..clear()
+      ..addAll(next);
+  }
+
+  /// Friends' live lines or the people here changed.
+  void _onLiveChange() {
+    final session = _session;
+    if (session == null) return;
+    final wasDrawing = _friendsLive.isNotEmpty;
+    final next = <InkStroke>[];
+    final seen = <String>{};
+    for (final line in session.ink.lines) {
+      final key = '${line.from}|${line.id}';
+      seen.add(key);
+      var stroke = _liveCache[key];
+      if (stroke == null || stroke.points.length != line.points.length) {
+        stroke = _liveStroke(line);
+        _liveCache[key] = stroke;
+      }
+      next.add(stroke);
+    }
+    _liveCache.removeWhere((key, _) => !seen.contains(key));
+    _friendsLive = next;
+    if (wasDrawing && next.isEmpty) {
+      tagHoldMs = Motion.drawingTagHold.inMilliseconds;
+    }
+    notifyListeners();
+  }
+
+  /// A friend's unfinished line as a stroke to paint.
+  static InkStroke _liveStroke(LiveLine line) {
+    final style = LineStyles.fromKey(line.style);
+    final color = line.color;
+    final stroke = InkStroke(
+      id: line.id,
+      style: color == null ? style : style.withColor(Color(color)),
+      author: line.from,
+    );
+    for (final p in line.points) {
+      stroke.add(
+        InkPoint(
+          p[0].toDouble(),
+          p[1].toDouble(),
+          p[2].toInt(),
+          p.length > 3 ? p[3].toDouble() : null,
+        ),
+      );
+    }
+    return stroke;
   }
 }
 
@@ -288,7 +553,13 @@ const double eraserReach = 0.04;
 
 /// The parts of [line] that stay when the part eraser sweeps from [a] to [b]:
 /// runs of points farther than [eraserReach], each with at least two points.
-List<InkStroke> _piecesOutside(InkStroke line, Offset a, Offset b) {
+/// [newId] gives each piece its id in synced mode.
+List<InkStroke> _piecesOutside(
+  InkStroke line,
+  Offset a,
+  Offset b, {
+  String? Function()? newId,
+}) {
   final pieces = <InkStroke>[];
   InkStroke? current;
   for (final p in line.points) {
@@ -298,7 +569,11 @@ List<InkStroke> _piecesOutside(InkStroke line, Offset a, Offset b) {
       continue;
     }
     if (current == null) {
-      current = InkStroke(style: line.style, author: line.author);
+      current = InkStroke(
+        style: line.style,
+        author: line.author,
+        id: newId?.call(),
+      );
       pieces.add(current);
     }
     current.add(p);

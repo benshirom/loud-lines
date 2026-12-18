@@ -1,10 +1,13 @@
 // The app shell: language, text direction, sign-in, and moving between screens.
-// Owns app-wide state (language, the demo board, who is signed in) and the start screen for screenshots.
+// Owns app-wide state (language, the board, who is signed in) and the start screen for screenshots.
+// Signed in to a server, the board runs on the sync engine (decision 0012); without one it is the demo.
 // Used by main.dart and the widget tests.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'account/account_service.dart';
 import 'board/board_model.dart';
@@ -15,6 +18,7 @@ import 'screens/board_screen.dart';
 import 'screens/invite_screen.dart';
 import 'screens/line_lab_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'sync/board_opener.dart';
 
 /// Which demo state the app opens in. Screenshots and tests pick one;
 /// a normal start uses [boardWithFriend].
@@ -42,12 +46,17 @@ class LoudLinesApp extends StatefulWidget {
 }
 
 /// Holds the language, the demo board and the navigator.
-class _LoudLinesAppState extends State<LoudLinesApp> {
+class _LoudLinesAppState extends State<LoudLinesApp>
+    with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
   late AppLanguage _language = widget.language ?? _systemLanguage();
   late final BoardModel _board = _makeBoard();
   Timer? _friendDelay;
   StreamSubscription<Object?>? _authChanges;
+
+  /// The user whose board is open (or opening) in synced mode, and a retry after a failed open.
+  String? _boardUser;
+  Timer? _openRetry;
 
   /// Opens the invite or lab screen right away when the demo start asks for it.
   @override
@@ -56,7 +65,10 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
     // Rebuild when the session changes (signed in, signed out, or expired).
     _authChanges = widget.accounts?.changes.listen((_) {
       if (mounted) setState(() {});
+      unawaited(_followSignIn());
     });
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_followSignIn());
     if (widget.start == DemoStart.invite || widget.start == DemoStart.lineLab) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         widget.start == DemoStart.invite ? _openInvite() : _openLineLab();
@@ -66,10 +78,50 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _friendDelay?.cancel();
+    _openRetry?.cancel();
     _authChanges?.cancel();
+    unawaited(_board.detach());
     _board.dispose();
     super.dispose();
+  }
+
+  /// Back in front: send what waits and catch up.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_board.resume());
+  }
+
+  /// Opens my board on the server when someone signs in, and closes it when they sign out.
+  Future<void> _followSignIn() async {
+    final accounts = widget.accounts;
+    if (accounts == null) return;
+    final user = accounts.userId;
+    if (user == _boardUser) return;
+    _openRetry?.cancel();
+    if (_boardUser != null) await _board.detach();
+    _boardUser = user;
+    if (user == null) return;
+    try {
+      final support = await getApplicationSupportDirectory();
+      final strings = _language == AppLanguage.he ? Strings.he : Strings.en;
+      final opened = await openMyBoard(
+        accounts.client,
+        outboxFolder: Directory(
+          '${support.path}${Platform.pathSeparator}outbox',
+        ),
+        newBoardName: strings.boardName,
+      );
+      if (_boardUser != user || !mounted) return;
+      await _board.attach(opened.session, title: opened.name);
+    } on Object {
+      // No network or server trouble: try again soon. The board stays as it was.
+      if (_boardUser == user) {
+        _boardUser = null;
+        _openRetry = Timer(const Duration(seconds: 15), _followSignIn);
+      }
+    }
   }
 
   /// Hebrew when the system language is Hebrew, otherwise English.
@@ -82,6 +134,9 @@ class _LoudLinesAppState extends State<LoudLinesApp> {
   /// drawing after 3 seconds, so the empty board is seen first.
   BoardModel _makeBoard() {
     final model = BoardModel(withFakeFriend: false);
+    if (widget.accounts != null) {
+      return model; // synced: filled by _followSignIn
+    }
     switch (widget.start) {
       case DemoStart.boardWithFriend:
         _friendDelay = Timer(const Duration(seconds: 3), model.replayFriend);

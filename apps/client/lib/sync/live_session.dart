@@ -152,7 +152,9 @@ class LiveSession {
   void _tick() {
     final batch = batcher.tick(othersHere: link.othersHere);
     if (batch != null) link.send('pts', batch);
+    final before = ink.lines.length;
     ink.dropStale(_nowMs());
+    if (ink.lines.length != before) onChange?.call();
   }
 
   /// One of my operations was stored: the next batch tells the others to fetch it now. It costs no
