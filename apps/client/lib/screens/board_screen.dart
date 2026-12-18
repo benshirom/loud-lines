@@ -151,7 +151,7 @@ class _BoardScreenState extends State<BoardScreen> {
     );
   }
 
-  /// Pens, eraser and undo along the bottom, in thumb reach.
+  /// Pens, the two erasers and undo along the bottom, in thumb reach.
   Widget _toolBar(Strings strings) {
     final names = <String>[strings.redPen, strings.bluePen, strings.blackPen];
     return DecoratedBox(
@@ -197,9 +197,15 @@ class _BoardScreenState extends State<BoardScreen> {
                             ),
                           ToolButton(
                             icon: SignIcon.eraser,
-                            label: strings.eraser,
-                            selected: model.tool == Tool.eraser,
-                            onTap: model.pickEraser,
+                            label: strings.erasePart,
+                            selected: model.tool == Tool.erasePart,
+                            onTap: () => model.pickEraser(Tool.erasePart),
+                          ),
+                          ToolButton(
+                            icon: SignIcon.eraseLine,
+                            label: strings.eraseLine,
+                            selected: model.tool == Tool.eraseLine,
+                            onTap: () => model.pickEraser(Tool.eraseLine),
                           ),
                           ToolButton(
                             icon: SignIcon.undo,

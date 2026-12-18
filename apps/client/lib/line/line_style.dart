@@ -2,11 +2,15 @@
 // Owns the presets and their mapping to perfect_freehand options.
 // Used by ink_stroke.dart, the board and the line lab screen.
 
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:perfect_freehand/perfect_freehand.dart';
 
 import '../design/tokens.dart';
+
+/// How much real pen pressure changes the width (0 none, 1 from nothing to double).
+const double penThinning = 0.7;
 
 /// One person's line: color plus the shape rules of their pen.
 class LineStyle {
@@ -54,13 +58,18 @@ class LineStyle {
     pace: pace,
   );
 
-  /// The perfect_freehand options for this style.
-  StrokeOptions options({required bool isComplete}) => StrokeOptions(
+  /// The perfect_freehand options for this style. With [realPressure] (a pen
+  /// such as the S Pen) the width follows how hard the pen presses, not its
+  /// speed, and a light touch gives a clearly thin line.
+  StrokeOptions options({
+    required bool isComplete,
+    bool realPressure = false,
+  }) => StrokeOptions(
     size: size,
-    thinning: thinning,
+    thinning: realPressure ? math.max(thinning, penThinning) : thinning,
     smoothing: 0.6,
     streamline: streamline,
-    simulatePressure: true,
+    simulatePressure: !realPressure,
     start: StrokeEndOptions.start(customTaper: taperStart),
     end: StrokeEndOptions.end(customTaper: taperEnd),
     isComplete: isComplete,
@@ -69,12 +78,13 @@ class LineStyle {
 
 /// The three personalities of direction A. Each person on a board gets one.
 abstract final class LineStyles {
-  /// A loaded sign brush: thick, thins when fast, tapers out at the end.
+  /// A loaded sign brush: bold, thins a little when fast, tapers out at the end.
+  /// Ben's phone check (2026-12-18): thinner and less tied to speed than first tried.
   static const LineStyle brush = LineStyle(
     name: 'brush',
     color: Ink.red,
-    size: 16,
-    thinning: 0.65,
+    size: 12,
+    thinning: 0.35,
     streamline: 0.45,
     taperStart: 10,
     taperEnd: 48,

@@ -23,16 +23,24 @@ class Person {
   final LineStyle style;
 }
 
-/// What the local person is holding.
-enum Tool { pen, eraser }
+/// What the local person is holding: a pen, an eraser that takes a whole line,
+/// or an eraser that takes only the part of a line it passes over.
+enum Tool { pen, eraseLine, erasePart }
 
-/// One thing I did that undo can take back: lines added or lines erased.
+/// One thing I did that undo can take back: lines that appeared and lines that
+/// went away. Drawing adds one line; one erase gesture may remove some lines and
+/// add the pieces that are left of them.
 class _Action {
-  _Action.added(InkStroke line) : added = line, erased = const <InkStroke>[];
-  _Action.erased(this.erased) : added = null;
+  final List<InkStroke> added = <InkStroke>[];
+  final List<InkStroke> removed = <InkStroke>[];
 
-  final InkStroke? added;
-  final List<InkStroke> erased;
+  bool get isEmpty => added.isEmpty && removed.isEmpty;
+
+  /// Records that [line] went away. A piece made earlier in the same gesture
+  /// is simply forgotten, so undo does not bring back half-erased pieces.
+  void remove(InkStroke line) {
+    if (!added.remove(line)) removed.add(line);
+  }
 }
 
 /// Board state: finished lines, the line under my finger, and the friend's arriving line.
@@ -73,6 +81,7 @@ class BoardModel extends ChangeNotifier {
 
   DateTime? _liveStart;
   Offset? _lastErase;
+  _Action? _erasing;
 
   /// Finished lines, oldest first. Read only: change them through the methods.
   List<InkStroke> get finished => List<InkStroke>.unmodifiable(_finished);
@@ -116,45 +125,54 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Switches to the eraser.
-  void pickEraser() {
-    tool = Tool.eraser;
+  /// Switches to one of the two erasers.
+  void pickEraser(Tool eraser) {
+    assert(eraser != Tool.pen);
+    tool = eraser;
     notifyListeners();
   }
 
-  /// Starts a line, or erases, at [x], [y] in board widths.
-  void down(double x, double y) {
-    if (tool == Tool.eraser) {
+  /// True while an eraser is in hand.
+  bool get erasing => tool != Tool.pen;
+
+  /// Starts a line, or an erase, at [x], [y] in board widths. [pressure] is
+  /// the pen's real pressure (0 to 1), or null for a finger or mouse.
+  void down(double x, double y, {double? pressure}) {
+    if (erasing) {
       _lastErase = null;
+      _erasing = _Action();
       _eraseTo(Offset(x, y));
       return;
     }
     _liveStart = DateTime.now();
     live = InkStroke(style: me.style.withColor(penColor), author: me.id)
-      ..add(InkPoint(x, y, 0));
+      ..add(InkPoint(x, y, 0, pressure));
     notifyListeners();
   }
 
   /// Adds a point to my line, or keeps erasing.
-  void move(double x, double y) {
-    if (tool == Tool.eraser) {
+  void move(double x, double y, {double? pressure}) {
+    if (erasing) {
       _eraseTo(Offset(x, y));
       return;
     }
     final line = live;
     if (line == null) return;
     final ms = DateTime.now().difference(_liveStart!).inMilliseconds;
-    line.add(InkPoint(x, y, ms));
+    line.add(InkPoint(x, y, ms, pressure));
     notifyListeners();
   }
 
-  /// Finishes my line, or ends an erase.
+  /// Finishes my line, or ends an erase gesture as one undo step.
   void up() {
     _lastErase = null;
+    final erase = _erasing;
+    _erasing = null;
+    if (erase != null && !erase.isEmpty) _history.add(erase);
     final line = live;
     if (line == null) return;
     _finished.add(line);
-    _history.add(_Action.added(line));
+    _history.add(_Action()..added.add(line));
     live = null;
     notifyListeners();
   }
@@ -163,12 +181,8 @@ class BoardModel extends ChangeNotifier {
   void undo() {
     if (_history.isEmpty) return;
     final action = _history.removeLast();
-    final added = action.added;
-    if (added != null) {
-      _finished.remove(added);
-    } else {
-      _finished.addAll(action.erased);
-    }
+    _finished.removeWhere(action.added.contains);
+    _finished.addAll(action.removed);
     notifyListeners();
   }
 
@@ -229,20 +243,53 @@ class BoardModel extends ChangeNotifier {
     return false;
   }
 
-  /// Erases my lines touched by the eraser's path since its last position.
+  /// Erases along the eraser's path since its last position, on my lines only.
   /// Lines are tested segment by segment, so a fast, sparse line is still hit.
+  /// The whole-line eraser removes each line it touches; the part eraser
+  /// removes only the points it passes over and keeps the pieces around them.
   void _eraseTo(Offset to) {
-    const reach = 0.04;
     final from = _lastErase ?? to;
     _lastErase = to;
+    final action = _erasing ??= _Action();
     final hit = _finished
-        .where((s) => s.author == me.id && _lineNear(s, from, to, reach))
+        .where((s) => s.author == me.id && _lineNear(s, from, to, eraserReach))
         .toList();
     if (hit.isEmpty) return;
-    _finished.removeWhere(hit.contains);
-    _history.add(_Action.erased(hit));
+    for (final line in hit) {
+      final index = _finished.indexOf(line);
+      _finished.removeAt(index);
+      action.remove(line);
+      if (tool == Tool.erasePart) {
+        final pieces = _piecesOutside(line, from, to);
+        _finished.insertAll(index, pieces);
+        action.added.addAll(pieces);
+      }
+    }
     notifyListeners();
   }
+}
+
+/// How close the eraser must come to a line, in board widths (about a fingertip).
+const double eraserReach = 0.04;
+
+/// The parts of [line] that stay when the part eraser sweeps from [a] to [b]:
+/// runs of points farther than [eraserReach], each with at least two points.
+List<InkStroke> _piecesOutside(InkStroke line, Offset a, Offset b) {
+  final pieces = <InkStroke>[];
+  InkStroke? current;
+  for (final p in line.points) {
+    final near = _pointToSegment(Offset(p.x, p.y), a, b) < eraserReach;
+    if (near) {
+      current = null;
+      continue;
+    }
+    if (current == null) {
+      current = InkStroke(style: line.style, author: line.author);
+      pieces.add(current);
+    }
+    current.add(p);
+  }
+  return pieces.where((piece) => piece.points.length >= 2).toList();
 }
 
 /// True if any segment of [line] comes within [reach] of the segment [a]-[b].

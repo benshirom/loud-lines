@@ -10,6 +10,8 @@ import 'package:loudlines/board/board_model.dart';
 import 'package:loudlines/board/board_view.dart';
 import 'package:loudlines/design/icons.dart';
 import 'package:loudlines/l10n/strings.dart';
+import 'package:loudlines/line/ink_stroke.dart';
+import 'package:loudlines/line/line_style.dart';
 
 /// Sets the window size and text scale for one test.
 void setView(WidgetTester tester, Size size, {double textScale = 1}) {
@@ -41,7 +43,7 @@ void main() {
       ..move(0.3, 0.5)
       ..up();
     model
-      ..pickEraser()
+      ..pickEraser(Tool.eraseLine)
       ..down(0.2, 0.1)
       ..up();
     expect(model.finished.length, 1);
@@ -56,11 +58,62 @@ void main() {
       ..move(0.9, 0.5)
       ..up();
     model
-      ..pickEraser()
+      ..pickEraser(Tool.eraseLine)
       ..down(0.5, 0.3)
       ..move(0.5, 0.7)
       ..up();
     expect(model.finished, isEmpty);
+  });
+
+  test('part eraser cuts a line in two; one undo brings it back whole', () {
+    final model = BoardModel(withFakeFriend: false);
+    model.down(0.1, 0.5);
+    for (var i = 1; i <= 80; i++) {
+      model.move(0.1 + 0.8 * i / 80, 0.5);
+    }
+    model.up();
+    final before = model.finished.single.points.length;
+    model
+      ..pickEraser(Tool.erasePart)
+      ..down(0.5, 0.45)
+      ..move(0.5, 0.5)
+      ..move(0.5, 0.55)
+      ..up();
+    expect(model.finished.length, 2, reason: 'a left and a right piece');
+    final kept = model.finished.fold<int>(0, (n, s) => n + s.points.length);
+    expect(kept, lessThan(before));
+    model.undo();
+    expect(model.finished.single.points.length, before);
+  });
+
+  test('whole-line eraser: one gesture over two lines is one undo step', () {
+    final model = BoardModel(withFakeFriend: false);
+    for (final y in <double>[0.3, 0.6]) {
+      model
+        ..down(0.1, y)
+        ..move(0.9, y)
+        ..up();
+    }
+    model
+      ..pickEraser(Tool.eraseLine)
+      ..down(0.5, 0.2)
+      ..move(0.5, 0.7)
+      ..up();
+    expect(model.finished, isEmpty);
+    model.undo();
+    expect(model.finished.length, 2);
+  });
+
+  test('a light pen press draws a thinner line than a hard press', () {
+    double width(double pressure) {
+      final line = InkStroke(style: LineStyles.brush, author: 'me');
+      for (var i = 0; i <= 40; i++) {
+        line.add(InkPoint(0.1 + 0.8 * i / 40, 0.5, i * 8, pressure));
+      }
+      return line.fullPath(const Size(400, 400)).getBounds().height;
+    }
+
+    expect(width(0.1), lessThan(width(0.9) * 0.6));
   });
 
   testWidgets('a touch outside the board does not start a line', (

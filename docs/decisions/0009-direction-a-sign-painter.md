@@ -31,6 +31,14 @@ Date: 2026-12-18. Status: accepted. Ben chose A from the three directions on the
 - **App icon**: drawn by the app's own line code (`tool/make_icons_test.dart`): a red brush arch and an
   open blue loop on paper, inside the middle 66% so launcher masks cut nothing.
 
+## Changes after Ben's phone check (Galaxy S25 Ultra, 2026-12-18)
+- Brush thinner and less tied to speed: size 16 -> 12, thinning 0.65 -> 0.35. Ben: a normal-speed line was too thick.
+- S Pen: the width now follows the pen's real pressure (`penThinning` 0.7), not its speed.
+  Ben: the pen drew thick lines even when fast. Finger and mouse still use speed.
+- Two erasers: "erase part of a line" (only what the eraser passes over; the rest stays as pieces) and
+  "erase whole line". One erase gesture is one undo step.
+- The board edge is drawn only where the gap to the header or tool bar is over 16 px (it looked like a double line).
+
 ## Checks
 - `test/rtl1_a11y1_test.dart`: RTL-1 and A11Y-1 for the four Phase 2 screens, in both languages,
   at 4 window sizes and text scale 1.0, 1.3 and 2.0; Flutter's tap target (48 and 44), label and

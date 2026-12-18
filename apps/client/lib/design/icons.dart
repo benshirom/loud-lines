@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'tokens.dart';
 
 /// The icons the app has. Each one is drawn on a 24 by 24 grid.
-enum SignIcon { eraser, undo, replay, pin, close }
+enum SignIcon { eraser, eraseLine, undo, replay, pin, close }
 
 /// Draws one [SignIcon] at [size], mirrored in right-to-left text when it points a way.
 class SignIconView extends StatelessWidget {
@@ -81,6 +81,16 @@ class _IconPainter extends CustomPainter {
           ..moveTo(4, 11)
           ..lineTo(14, 11)
           ..arcToPoint(const Offset(14, 21), radius: const Radius.circular(5));
+      case SignIcon.eraseLine:
+        // A whole wavy line with a cross over it: the line goes, all of it.
+        p
+          ..moveTo(2, 14)
+          ..cubicTo(6, 6, 10, 6, 12, 12)
+          ..cubicTo(14, 18, 18, 18, 22, 10)
+          ..moveTo(8, 5)
+          ..lineTo(16, 19)
+          ..moveTo(16, 5)
+          ..lineTo(8, 19);
       case SignIcon.replay:
         // An open circle with an arrow head: play again.
         p

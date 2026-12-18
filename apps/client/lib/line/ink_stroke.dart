@@ -11,11 +11,14 @@ import 'line_style.dart';
 /// One input point in board space with its time in ms from the line start.
 /// Both axes are in board widths (x 0..1; y 0..height/width), so lines never stretch.
 class InkPoint {
-  const InkPoint(this.x, this.y, this.ms);
+  const InkPoint(this.x, this.y, this.ms, [this.pressure]);
 
   final double x;
   final double y;
   final int ms;
+
+  /// Real pen pressure from 0 to 1, or null for a finger or mouse.
+  final double? pressure;
 }
 
 /// A line drawn by one person. Points are kept in board space, so the same line
@@ -31,6 +34,9 @@ class InkStroke {
 
   Path? _cachedPath;
   Size? _cachedSize;
+
+  /// True if the line was drawn with a pen that reports pressure.
+  bool get hasPressure => points.isNotEmpty && points.first.pressure != null;
 
   /// How long the line took to draw, in ms.
   int get durationMs => points.isEmpty ? 0 : points.last.ms;
@@ -74,10 +80,20 @@ class InkStroke {
   Path _build(Size size, int count, {required bool isComplete}) {
     final input = <PointVector>[
       for (var i = 0; i < count; i++)
-        PointVector(points[i].x * size.width, points[i].y * size.width),
+        PointVector(
+          points[i].x * size.width,
+          points[i].y * size.width,
+          points[i].pressure,
+        ),
     ];
     return outlineToPath(
-      getStroke(input, options: style.options(isComplete: isComplete)),
+      getStroke(
+        input,
+        options: style.options(
+          isComplete: isComplete,
+          realPressure: hasPressure,
+        ),
+      ),
     );
   }
 }

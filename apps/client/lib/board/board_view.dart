@@ -80,14 +80,26 @@ class _BoardViewState extends State<BoardView>
     if (!_frame.contains(e.localPosition)) return;
     _pointer = e.pointer;
     final (x, y) = _frame.toBoard(e.localPosition);
-    widget.model.down(x, y);
+    widget.model.down(x, y, pressure: _penPressure(e));
   }
 
   /// Continues the line; a finger that leaves the board draws along its edge.
   void _onMove(PointerMoveEvent e) {
     if (e.pointer != _pointer) return;
     final (x, y) = _frame.toBoard(e.localPosition, clampInside: true);
-    widget.model.move(x, y);
+    widget.model.move(x, y, pressure: _penPressure(e));
+  }
+
+  /// The real pressure of a pen (S Pen, Windows pen) from 0 to 1; null for a
+  /// finger or mouse, whose lines get their width from speed instead.
+  double? _penPressure(PointerEvent e) {
+    if (e.kind != PointerDeviceKind.stylus &&
+        e.kind != PointerDeviceKind.invertedStylus) {
+      return null;
+    }
+    final range = e.pressureMax - e.pressureMin;
+    if (range <= 0) return null;
+    return ((e.pressure - e.pressureMin) / range).clamp(0.0, 1.0);
   }
 
   /// Ends the line when its pointer lifts or is cancelled.
@@ -228,14 +240,16 @@ class _LinesPainter extends CustomPainter {
     final paint = Paint()
       ..color = Ink.black
       ..strokeWidth = Sizes.border;
-    const half = Sizes.border / 2;
-    if (board.top > half) {
+    // A gap smaller than this would put the edge right next to the header or
+    // tool bar line and look like a double line, so no edge is drawn there.
+    const minGap = 16.0;
+    if (board.top > minGap) {
       canvas.drawLine(board.topLeft, board.topRight, paint);
     }
-    if (widgetSize.height - board.bottom > half) {
+    if (widgetSize.height - board.bottom > minGap) {
       canvas.drawLine(board.bottomLeft, board.bottomRight, paint);
     }
-    if (board.left > half) {
+    if (board.left > minGap) {
       canvas.drawLine(board.topLeft, board.bottomLeft, paint);
       canvas.drawLine(board.topRight, board.bottomRight, paint);
     }

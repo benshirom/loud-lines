@@ -36,7 +36,8 @@ class Strings {
   String get redPen => _he ? 'עט אדום' : 'Red pen';
   String get bluePen => _he ? 'עט כחול' : 'Blue pen';
   String get blackPen => _he ? 'עט שחור' : 'Black pen';
-  String get eraser => _he ? 'מחק' : 'Eraser';
+  String get eraseLine => _he ? 'מחק קו שלם' : 'Erase whole line';
+  String get erasePart => _he ? 'מחק חלק מקו' : 'Erase part of a line';
   String get undo => _he ? 'ביטול הקו האחרון' : 'Undo last line';
   String get menu => _he ? 'עוד' : 'More';
   String get close => _he ? 'סגור' : 'Close';
