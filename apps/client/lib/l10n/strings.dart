@@ -161,6 +161,15 @@ class Strings {
   String get supportTooMany => _he
       ? 'שלחתם 5 פניות היום. אפשר לשלוח שוב מחר.'
       : 'You sent 5 messages today. You can send more tomorrow.';
+  String get blockedPeople => _he ? 'אנשים שחסמתם' : 'People you blocked';
+  String get blockedNone =>
+      _he ? 'לא חסמתם אף אחד.' : 'You have not blocked anyone.';
+  String get unblock => _he ? 'ביטול חסימה' : 'Unblock';
+  String unblockedDone(String name) => _he
+      ? 'החסימה של $name בוטלה. אפשר להזמין אותם שוב.'
+      : '$name is unblocked. You can invite them again.';
+  String unblockLabel(String name) =>
+      _he ? 'ביטול חסימה של $name' : 'Unblock $name';
   String get updateTitle => _he ? 'צריך לעדכן' : 'Update needed';
   String get updateBody => _he
       ? 'הגרסה הזו של Loud Lines ישנה מדי. עדכנו את האפליקציה כדי להמשיך לצייר.'

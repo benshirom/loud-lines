@@ -16,7 +16,9 @@
   evals/admin1_hosted.mjs 53/53, site live at https://ll-admin-d5d82c4f.netlify.app, Ben is the only admin.
   Ben signed in with both steps (2026-12-19) and checked the new app screens on his phone against hosted:
   all work (2026-12-20). CI 7/7 on PR #18. NEXT FOR BEN: merge PR #18. Then Phase 7 (Gate C).
-  Open: no "unblock a person" in the app; app reports have no note or page.
+  2026-12-20: "people you blocked" list with unblock on the account page (migration 20261220160000, pgTAP 459,
+  app tests 567). Local only: the migration waits for Ben's OK to go to hosted.
+  Open: app reports have no note or page.
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19

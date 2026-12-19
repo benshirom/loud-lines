@@ -108,6 +108,22 @@ class FakeAccounts extends AccountService {
     return <String, dynamic>{'boards': <String>[]};
   }
 
+  /// The people the fake server says this user blocked.
+  List<BlockedPerson> blocked = <BlockedPerson>[];
+
+  @override
+  Future<List<BlockedPerson>> blockedPeople() async {
+    calls.add('blocked');
+    return List<BlockedPerson>.of(blocked);
+  }
+
+  @override
+  Future<bool> unblockPerson(String userId) async {
+    calls.add('unblock:$userId');
+    blocked.removeWhere((p) => p.userId == userId);
+    return true;
+  }
+
   /// The device fields of the last support message.
   Map<String, Object?>? supportDevice;
 
@@ -584,6 +600,35 @@ void main() {
       await tapText(tester, en.signOut);
       expect(accounts.calls, <String>['signOut']);
       expect(out, 1);
+    });
+
+    testWidgets('blocked list shows names and unblocks one', (tester) async {
+      final accounts = FakeAccounts()
+        ..blocked = <BlockedPerson>[
+          const BlockedPerson('u-omer', 'Omer'),
+          const BlockedPerson('u-noa', 'Noa'),
+        ];
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await tapText(tester, en.blockedPeople);
+      expect(find.text('Omer'), findsOneWidget);
+      expect(find.text('Noa'), findsOneWidget);
+      expect(find.bySemanticsLabel(en.unblockLabel('Omer')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(en.unblockLabel('Omer')));
+      await tester.pumpAndSettle();
+      expect(
+        accounts.calls,
+        containsAllInOrder(<String>['blocked', 'unblock:u-omer']),
+      );
+      expect(find.text('Omer'), findsNothing);
+      expect(find.text('Noa'), findsOneWidget);
+      expect(find.text(en.unblockedDone('Omer')), findsOneWidget);
+    });
+
+    testWidgets('an empty blocked list says so', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(tester, screen(accounts), AppLanguage.he);
+      await tapText(tester, Strings.he.blockedPeople);
+      expect(find.text(Strings.he.blockedNone), findsOneWidget);
     });
 
     testWidgets('support sends the message with device and version', (

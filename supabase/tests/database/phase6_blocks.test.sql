@@ -158,6 +158,8 @@ select throws_ok($$ select public.block_person('00000000-0000-0000-0000-00000000
   'only someone who shares a board can be blocked');
 select is((select public.block_person('00000000-0000-0000-0000-0000000008c1')), 2, 'Bo blocks Cy: Cy leaves both of Bo''s boards');
 select is((select count(*) from public.person_blocks), 1::bigint, 'Bo sees his block');
+select results_eq($$ select user_id, display_name from public.my_blocked_people() $$,
+  $$ values ('00000000-0000-0000-0000-0000000008c1'::uuid, 'Cy') $$, 'Bo''s blocked list shows Cy by name');
 insert into ids (name, code) select 'new_invite', c.code from public.create_invite(pg_temp.id('board')) c;
 select pg_temp.act_as_owner();
 select is((select count(*) from public.operations where board_id = pg_temp.id('board')
@@ -165,6 +167,7 @@ select is((select count(*) from public.operations where board_id = pg_temp.id('b
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000008c1');
 select is((select count(*) from public.person_blocks), 0::bigint, 'Cy does not see that Bo blocked her');
+select is((select count(*) from public.my_blocked_people()), 0::bigint, 'Cy''s blocked list is empty');
 select ok(not pg_temp.draw(pg_temp.id('board')), 'Cy no longer draws on Bo''s board');
 select throws_ok($$ select public.join_board(pg_temp.code('new_invite')) $$, 'P0001', 'join_not_allowed',
   'Cy cannot join Bo''s board again, even with a new invite');
@@ -172,6 +175,8 @@ select pg_temp.act_as_owner();
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000008b1');
 select is((select public.unblock_person('00000000-0000-0000-0000-0000000008c1')), true, 'Bo unblocks Cy');
+select is((select count(*) from public.my_blocked_people()), 0::bigint, 'after unblock the list is empty');
+select is((select public.unblock_person('00000000-0000-0000-0000-0000000008c1')), false, 'unblocking again changes nothing');
 select pg_temp.act_as_owner();
 select pg_temp.act_as('00000000-0000-0000-0000-0000000008c1');
 select is((select public.join_board(pg_temp.code('new_invite')) ->> 'status'), 'joined', 'after unblock Cy can join again');
@@ -250,6 +255,8 @@ select lives_ok($$ select id, status, note from public.reports $$, 'the reporter
 select throws_ok($$ select closed_by from public.reports $$, '42501', null, 'but not who closed it');
 select throws_ok($$ select admin_note from public.support_tickets $$, '42501', null, 'nor the admin note on a ticket');
 select pg_temp.act_as_owner();
+
+select ok(not has_function_privilege('anon', 'public.my_blocked_people()', 'execute'), 'anon cannot read a blocked list');
 
 select * from finish();
 rollback;

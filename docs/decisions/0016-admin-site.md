@@ -45,6 +45,8 @@ Ben's choices (2026-12-19): host on Netlify; plain TypeScript site (Vite + supab
 - Admin blocks a board: view-only for everyone. Nothing deleted.
 - A user blocks a person (Ben's choice): the person leaves boards I own and cannot join them again. On someone
   else's board I can leave or report. Their lines are not hidden.
+- A person sees the list of people they blocked (my_blocked_people, names from profiles even after leaving the
+  boards) and can unblock them from the account page (2026-12-20).
 - Blocks also cover renames and profile edits (review M2) and memberships moved by a guest transfer, which are
   skipped, not failed, so the transfer still finishes (review M3).
 - Reports from the app in V1 name the board and optionally a person; no note or page yet (the server takes both).

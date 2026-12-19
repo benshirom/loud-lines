@@ -53,6 +53,14 @@ class MoveNeedsRestart implements Exception {
   const MoveNeedsRestart();
 }
 
+/// Someone the user blocked (Phase 6): id and the name they had when the list was read.
+class BlockedPerson {
+  const BlockedPerson(this.userId, this.name);
+
+  final String userId;
+  final String name;
+}
+
 /// A sign-in that the person cancelled (closed the Google or Apple sheet).
 class SignInCancelled implements Exception {
   const SignInCancelled();
@@ -266,6 +274,21 @@ class AccountService {
       params: <String, Object?>{'p_body': text, 'p_device_info': device},
     );
   }
+
+  /// The people this user blocked, newest first.
+  Future<List<BlockedPerson>> blockedPeople() async {
+    final rows = await _client.rpc<List<dynamic>>('my_blocked_people');
+    return <BlockedPerson>[
+      for (final row in rows.cast<Map<String, dynamic>>())
+        BlockedPerson(row['user_id'] as String, row['display_name'] as String),
+    ];
+  }
+
+  /// Lifts a block: the person may join the user's boards again. False when there was no block.
+  Future<bool> unblockPerson(String userId) => _client.rpc<bool>(
+    'unblock_person',
+    params: <String, Object?>{'p_user_id': userId},
+  );
 
   /// The lowest app version the server allows on [platform] (android, ios, windows), or null.
   /// Readable before sign-in.

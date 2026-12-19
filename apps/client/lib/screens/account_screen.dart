@@ -49,11 +49,15 @@ class PlainTextButton extends StatelessWidget {
     required this.text,
     required this.onTap,
     this.boxed = false,
+    this.semanticLabel,
   });
 
   final String text;
   final VoidCallback onTap;
   final bool boxed;
+
+  /// What a screen reader says, when [text] alone is not clear (for example "Unblock Omer").
+  final String? semanticLabel;
 
   /// Builds the button inside a full touch target.
   @override
@@ -71,7 +75,7 @@ class PlainTextButton extends StatelessWidget {
           ? AlignmentDirectional.center
           : AlignmentDirectional.centerStart,
       child: Pressable(
-        label: text,
+        label: semanticLabel ?? text,
         onTap: onTap,
         child: boxed
             ? Container(
@@ -144,6 +148,10 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _supportOpen = false;
   final TextEditingController _supportText = TextEditingController();
   String? _supportLine;
+
+  /// The people the user blocked: null until the list is opened.
+  List<BlockedPerson>? _blocked;
+  String? _blockedLine;
 
   @override
   void dispose() {
@@ -297,7 +305,6 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
-  /// Saves everything the server stores about the user as a JSON file.
   /// Sends the support message with the device type, app version and language (Phase 6).
   Future<void> _sendSupport() async {
     final strings = Strings.of(context);
@@ -362,6 +369,69 @@ class _AccountScreenState extends State<AccountScreen> {
     ];
   }
 
+  /// Opens the list of people the user blocked.
+  Future<void> _openBlocked() async {
+    final strings = Strings.of(context);
+    try {
+      final people = await widget.accounts.blockedPeople();
+      if (mounted) {
+        setState(() {
+          _blocked = people;
+          _blockedLine = people.isEmpty ? strings.blockedNone : null;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _blockedLine = strings.errGeneric);
+    }
+  }
+
+  /// Lifts one block and takes the person off the list.
+  Future<void> _unblock(BlockedPerson person) async {
+    final strings = Strings.of(context);
+    try {
+      await widget.accounts.unblockPerson(person.userId);
+      if (mounted) {
+        setState(() {
+          _blocked = <BlockedPerson>[
+            for (final p in _blocked ?? const <BlockedPerson>[])
+              if (p.userId != person.userId) p,
+          ];
+          _blockedLine = strings.unblockedDone(person.name);
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _blockedLine = strings.errGeneric);
+    }
+  }
+
+  /// The "people you blocked" button, or the open list with an unblock button per person.
+  List<Widget> _blockedPart(Strings strings) {
+    final people = _blocked;
+    return <Widget>[
+      if (people == null)
+        PlainTextButton(text: strings.blockedPeople, onTap: _openBlocked)
+      else ...<Widget>[
+        Text(strings.blockedPeople, style: TextStyles.label),
+        for (final person in people)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.m,
+            children: <Widget>[
+              Text(person.name, style: TextStyles.body),
+              PlainTextButton(
+                text: strings.unblock,
+                semanticLabel: strings.unblockLabel(person.name),
+                onTap: () => _unblock(person),
+              ),
+            ],
+          ),
+      ],
+      if (_blockedLine case final line?)
+        Semantics(liveRegion: true, child: Text(line, style: TextStyles.body)),
+    ];
+  }
+
+  /// Saves everything the server stores about the user as a JSON file.
   Future<void> _export() async {
     final strings = Strings.of(context);
     await _run(() async {
@@ -566,6 +636,7 @@ class _AccountScreenState extends State<AccountScreen> {
   List<Widget> _dangerPart(Strings strings) {
     return <Widget>[
       ..._supportPart(strings),
+      ..._blockedPart(strings),
       PlainTextButton(text: strings.exportData, onTap: _export),
       if (_confirm == _Confirm.signOut)
         ..._confirmBox(strings, strings.signOutGuestWarn, _signOut)
