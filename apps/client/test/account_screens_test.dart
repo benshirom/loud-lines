@@ -217,60 +217,80 @@ void main() {
   const en = Strings.en;
 
   group('WelcomeScreen', () {
-    testWidgets('sign-in step offers Google only with the source and the server switch', (
-      tester,
-    ) async {
-      const on = <String, bool>{'google_sign_in': true};
-      Future<void> openEmailStep(FakeAccounts accounts, void Function() onIn) async {
+    testWidgets(
+      'sign-in step offers Google only with the source and the server switch',
+      (tester) async {
+        const on = <String, bool>{'google_sign_in': true};
+        Future<void> openEmailStep(
+          FakeAccounts accounts,
+          void Function() onIn,
+        ) async {
+          await pumpScreen(
+            tester,
+            WelcomeScreen(
+              key: UniqueKey(),
+              accounts: accounts,
+              onSignedIn: onIn,
+            ),
+            AppLanguage.en,
+          );
+          await tapText(tester, en.haveAccount);
+        }
+
+        await openEmailStep(
+          FakeAccounts(fakeState: AccountState.signedOut, serverFlags: on),
+          () {},
+        );
+        expect(
+          find.text(en.continueGoogle),
+          findsNothing,
+          reason: 'no Google in this build',
+        );
+        await openEmailStep(
+          FakeAccounts(fakeState: AccountState.signedOut, google: StubSource()),
+          () {},
+        );
+        expect(
+          find.text(en.continueGoogle),
+          findsNothing,
+          reason: 'server switch off',
+        );
+
+        final accounts = FakeAccounts(
+          fakeState: AccountState.signedOut,
+          google: StubSource(),
+          serverFlags: on,
+        );
+        var signedIn = 0;
+        await openEmailStep(accounts, () => signedIn++);
+        expect(find.text(en.continueGoogle), findsOneWidget);
+        await tapText(tester, en.continueGoogle);
+        expect(accounts.calls, <String>['google']);
+        expect(signedIn, 1);
+      },
+    );
+
+    testWidgets(
+      'a tap on a field that already has focus still shows the keyboard',
+      (tester) async {
         await pumpScreen(
           tester,
-          WelcomeScreen(key: UniqueKey(), accounts: accounts, onSignedIn: onIn),
+          WelcomeScreen(
+            accounts: FakeAccounts(fakeState: AccountState.signedOut),
+            onSignedIn: () {},
+          ),
           AppLanguage.en,
         );
-        await tapText(tester, en.haveAccount);
-      }
-
-      await openEmailStep(FakeAccounts(fakeState: AccountState.signedOut, serverFlags: on), () {});
-      expect(find.text(en.continueGoogle), findsNothing, reason: 'no Google in this build');
-      await openEmailStep(
-        FakeAccounts(fakeState: AccountState.signedOut, google: StubSource()),
-        () {},
-      );
-      expect(find.text(en.continueGoogle), findsNothing, reason: 'server switch off');
-
-      final accounts = FakeAccounts(
-        fakeState: AccountState.signedOut,
-        google: StubSource(),
-        serverFlags: on,
-      );
-      var signedIn = 0;
-      await openEmailStep(accounts, () => signedIn++);
-      expect(find.text(en.continueGoogle), findsOneWidget);
-      await tapText(tester, en.continueGoogle);
-      expect(accounts.calls, <String>['google']);
-      expect(signedIn, 1);
-    });
-
-    testWidgets('a tap on a field that already has focus still shows the keyboard', (
-      tester,
-    ) async {
-      await pumpScreen(
-        tester,
-        WelcomeScreen(
-          accounts: FakeAccounts(fakeState: AccountState.signedOut),
-          onSignedIn: () {},
-        ),
-        AppLanguage.en,
-      );
-      // The name field took focus by itself; on a phone the keyboard may not have come up.
-      tester.testTextInput.log.clear();
-      await tester.tap(find.byType(EditableText));
-      await tester.pump();
-      expect(
-        tester.testTextInput.log.map((c) => c.method),
-        contains('TextInput.show'),
-      );
-    });
+        // The name field took focus by itself; on a phone the keyboard may not have come up.
+        tester.testTextInput.log.clear();
+        await tester.tap(find.byType(EditableText));
+        await tester.pump();
+        expect(
+          tester.testTextInput.log.map((c) => c.method),
+          contains('TextInput.show'),
+        );
+      },
+    );
 
     testWidgets('guest name is trimmed, then onSignedIn is called', (
       tester,
