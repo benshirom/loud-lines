@@ -1,3 +1,4 @@
+PHASE 5 EXIT MET 2026-12-19 (WIDGET-1, WIDGET-2, WIN-1, WIN-2, Ben's phone and PC). Left: PR #17 ready + merge with Ben's OK.
 Phase: 5 (widget and Windows pane), started 2026-12-19 on branch phase-5/widget-pane (from main 75c4633).
 Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 (widget update path).
 Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_boards, board_images; pgTAP 198),
@@ -28,8 +29,8 @@ Email codes: hosted auth now sends through Resend SMTP (codes@mail.atom-projects
 2026-12-19 with Ben's OK; config diff clean). Real sign-in by email code: PASS (Ben, 2026-12-19 19:22: code from codes@mail.atom-projects.com, signed in). SETUP.md never reached the repo;
 docs/setup/email-resend.md replaces it.
 Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor. M1 and M2 fixed (ca80f69 and next); M3 done (iOS CI pass, ACCESS-1 covers widget
-images); all 7 Minors fixed (Minor 1 = migration 20261219130000 unregister_device, NOT on hosted yet; Minor 6 = fcm.ts, not
-deployed yet). No reviewer re-check run (weekly usage). Migration 20261219120000 and the new board-image are on hosted (2026-12-19, Ben's OK; dry run listed only that
+images); all 7 Minors fixed (Minor 1 = migration 20261219130000 unregister_device and Minor 6 = fcm.ts: both on hosted 2026-12-19
+with Ben's OK; stranger probe 401). No reviewer re-check run (weekly usage). Migration 20261219120000 and the new board-image are on hosted (2026-12-19, Ben's OK; dry run listed only that
 migration; stranger probe: release_board_push 401, function 401).
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
