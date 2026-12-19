@@ -1,0 +1,16 @@
+﻿{
+    "checks":  {
+                   "no title bar (WS_CAPTION off)":  true,
+                   "resizable frame (WS_THICKFRAME on)":  true,
+                   "size_logical":  "400 x 690 at dpi 96",
+                   "edges resize (left 10, right 11, corner 17, middle 1)":  true,
+                   "second start exits at once":  true,
+                   "one app running":  true,
+                   "closed":  true,
+                   "place restored after restart":  false,
+                   "size kept after restart":  true
+               },
+    "failed":  [
+                   "place restored after restart"
+               ]
+}

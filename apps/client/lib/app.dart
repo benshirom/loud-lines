@@ -23,11 +23,13 @@ import 'screens/join_screen.dart';
 import 'screens/line_lab_screen.dart';
 import 'screens/members_screen.dart';
 import 'screens/page_view_screen.dart';
+import 'screens/pane_bar.dart';
 import 'screens/welcome_screen.dart';
 import 'sync/board_directory.dart';
 import 'sync/board_opener.dart';
 import 'sync/demo_board_directory.dart';
 import 'sync/photo_store.dart';
+import 'platform/desktop_pane.dart';
 import 'widget/device_registration.dart';
 import 'widget/widget_host.dart';
 import 'widget/widget_publisher.dart';
@@ -58,6 +60,7 @@ class LoudLinesApp extends StatefulWidget {
     this.language,
     this.accounts,
     this.demoDirectory,
+    this.windowsPane = false,
   });
 
   final DemoStart start;
@@ -67,6 +70,9 @@ class LoudLinesApp extends StatefulWidget {
 
   /// The pretend boards of the demo; tests may pass their own. Ignored with [accounts].
   final DemoBoardDirectory? demoDirectory;
+
+  /// True in the Windows app: the pane bar (move, keep on top, close) sits on top (decision 0006).
+  final bool windowsPane;
 
   /// Null means: follow the phone or PC language (Hebrew if it is Hebrew, else English).
   final AppLanguage? language;
@@ -132,6 +138,10 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     });
     WidgetsBinding.instance.addObserver(this);
     _widgetHost.onOpenBoard = (board) => unawaited(_openFromWidget(board));
+    if (widget.windowsPane) {
+      // A second start of the app (for example from an invite link) lands here (single instance).
+      const DesktopPaneControl().onArgs = _openLink;
+    }
     unawaited(_followSignIn());
     final opener = switch (widget.start) {
       DemoStart.invite => _openInvite,
@@ -492,12 +502,24 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   }
 
   /// Opens the join page; a successful join opens that board.
-  void _openJoin() {
+  /// Opens the join page for the first invite code in a second start's command line.
+  void _openLink(String commandLine) {
+    for (final word in commandLine.split(RegExp(r'\s+'))) {
+      final code = parseInviteCode(word.replaceAll('"', ''));
+      if (code != null) {
+        _openJoin(code: code);
+        return;
+      }
+    }
+  }
+
+  void _openJoin({String? code}) {
     final directory = _directory;
     if (directory == null) return;
     _push(
       (close) => JoinScreen(
         directory: directory,
+        initialCode: code,
         onClose: close,
         onJoined: (boardId) => unawaited(_onJoined(directory, boardId)),
       ),
@@ -646,7 +668,14 @@ class _LoudLinesAppState extends State<LoudLinesApp>
           textDirection: _language.direction,
           child: DefaultTextStyle(
             style: const TextStyle(color: Ink.black),
-            child: child!,
+            child: widget.windowsPane
+                ? Column(
+                    children: <Widget>[
+                      const PaneBar(),
+                      Expanded(child: child!),
+                    ],
+                  )
+                : child!,
           ),
         ),
       ),

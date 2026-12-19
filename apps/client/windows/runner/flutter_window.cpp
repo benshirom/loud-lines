@@ -1,5 +1,5 @@
 // Hosts the Flutter view in a Win32 window and connects native helpers to Dart.
-// Owns the Flutter controller, and for spike S4 the desktop pane and its "loudlines/pane" channel.
+// Owns the Flutter controller, the desktop pane and its "loudlines/pane" channel (Phase 5 step 7).
 // Created by main.cpp.
 
 #include "flutter_window.h"
@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "utils.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -33,7 +34,6 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  pane_ = std::make_unique<DesktopPane>(GetHandle());
   pane_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "loudlines/pane",
@@ -42,9 +42,16 @@ bool FlutterWindow::OnCreate() {
       [this](const auto& call, auto result) {
         HandlePaneCall(call, std::move(result));
       });
+  pane_ = std::make_unique<DesktopPane>(GetHandle());
+  pane_->on_args = [this](const std::wstring& args) {
+    pane_channel_->InvokeMethod(
+        "args", std::make_unique<flutter::EncodableValue>(Utf8FromUtf16(args.c_str())));
+  };
+  pane_->Start(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
+    pane_->OnShown();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -68,22 +75,35 @@ void FlutterWindow::HandlePaneCall(
     }
     pane_->SetMode(*mode);
     result->Success();
+  } else if (method == "mode") {
+    result->Success(flutter::EncodableValue(std::string(DesktopPane::ModeName(pane_->mode()))));
+  } else if (method == "startDrag") {
+    pane_->StartDrag();
+    result->Success();
+  } else if (method == "minimize") {
+    ShowWindow(GetHandle(), SW_MINIMIZE);
+    result->Success();
+  } else if (method == "quit") {
+    result->Success();
+    PostMessageW(GetHandle(), WM_CLOSE, 0, 0);
   } else if (method == "state") {
     result->Success(flutter::EncodableValue(pane_->StateJson()));
+#ifdef LL_TEST_HOOKS
   } else if (method == "pressShowDesktop") {
     DesktopPane::PressShowDesktop();
     result->Success();
   } else if (method == "clickCenter") {
     pane_->ClickCenter();
     result->Success();
+#endif
   } else {
     result->NotImplemented();
   }
 }
 
 void FlutterWindow::OnDestroy() {
-  pane_channel_ = nullptr;
   pane_ = nullptr;
+  pane_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -95,7 +115,7 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  // The desktop pane sees every message first (z-order, minimize, Explorer restart).
+  // The desktop pane sees every message first (frame, edges, z-order, minimize, Explorer restart).
   if (pane_) {
     std::optional<LRESULT> handled =
         pane_->HandleMessage(message, wparam, lparam);

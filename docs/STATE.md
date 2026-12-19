@@ -9,6 +9,9 @@ Step 5 built (2026-12-19): Android widget per board (WidgetStore, BoardWidget, n
 server address, clears widgets on sign-out, opens the board a widget was tapped for, refreshes widget images on start
 and resume. Debug APK builds (C:\dev\tools\build-android.ps1, exit 0); app tests 551. NOT run on a phone: no device
 was connected. evals/widget1_s3.mjs is the old spike format and no longer matches the service (new WIDGET-1 eval: step 6).
+Step 7 built: Windows pane frameless, saved place, own size on scale change, single instance; evals/win_pane_check.ps1
+PASS 9/9. Phone checks run on the LOCAL stack (evals/phone_local.ps1: debug build, adb reverse 54321; debug-only
+cleartext to 127.0.0.1) with real FCM (evals/serve_functions_fcm.ps1 reads C:\dev\secrets\firebase-admin.json).
 Next: step 6 needs Ben's phone on USB (two widgets on two boards, WIDGET-1 full chain, Samsung sleeping apps, battery);
 step 7 (Windows pane) can go on without Ben.
 Draft PR #17.

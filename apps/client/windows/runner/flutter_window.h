@@ -1,5 +1,5 @@
 // Declares FlutterWindow: the main app window that hosts the Flutter view.
-// Owns the Flutter controller and, for spike S4, the desktop pane and its channel.
+// Owns the Flutter controller, the desktop pane and its "loudlines/pane" channel (Phase 5 step 7).
 // Created by main.cpp.
 
 #ifndef RUNNER_FLUTTER_WINDOW_H_
@@ -14,7 +14,7 @@
 #include "desktop_pane.h"
 #include "win32_window.h"
 
-// A window that hosts the Flutter view and, for spike S4, the desktop pane behavior.
+// A window that hosts the Flutter view and the desktop pane behavior.
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
@@ -35,11 +35,11 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Spike S4: desktop pane behavior and its channel to Dart.
+  // The desktop pane behavior and its channel to Dart.
   std::unique_ptr<DesktopPane> pane_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> pane_channel_;
 
-  // Answers "loudlines/pane" calls: setMode, state, pressShowDesktop, clickCenter.
+  // Answers "loudlines/pane" calls: setMode, mode, startDrag, minimize, quit, state (and test hooks).
   void HandlePaneCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
