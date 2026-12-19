@@ -151,6 +151,23 @@ void main() {
     },
   );
 
+  test('lines piled on one tile are drawn on top, and the tile is redrawn now and then', () async {
+    final tiles = layer();
+    final lines = <InkStroke>[line(0.1, 0.1, 0.9, 0.1)];
+    sync(tiles, lines);
+    await tiles.idle;
+    final before = tiles.rebuilds;
+    for (var i = 0; i < 100; i++) {
+      lines.add(line(0.53, 1.03, 0.57, 1.07, color: Color(0xFF000000 + i)));
+      sync(tiles, List.of(lines));
+      await tiles.idle;
+    }
+    // Each image drawn on top keeps the one under it alive, so the chain must be cut.
+    expect(tiles.rebuilds - before, greaterThanOrEqualTo(100 ~/ (maxOnTop + 1)));
+    expect(alphaAt(await render(tiles), 0.55, 1.05), greaterThan(0), reason: 'lines on top show');
+    tiles.dispose();
+  });
+
   test('a new size throws the old tiles away and builds all again', () async {
     final tiles = layer();
     final lines = [line(0.1, 0.1, 0.9, 1.5)];

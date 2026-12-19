@@ -366,8 +366,9 @@ class BoardModel extends ChangeNotifier {
   /// Used by the board benchmark (PERF-3) in the demo.
   void removeLines(Iterable<InkStroke> lines) {
     final gone = Set<InkStroke>.identity()..addAll(lines);
+    final before = _finished.length;
     _finished.removeWhere(gone.contains);
-    notifyListeners();
+    if (_finished.length != before) notifyListeners();
   }
 
   /// Picks a pen color and switches back to the pen.

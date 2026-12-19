@@ -55,8 +55,10 @@ phone: up to 10 dropped refreshes per undo, because making the image blocked the
 - `FrameRecorder` and `AutoDrawer` moved from the S1 spike to `lib/perf/`.
 
 ## Costs and limits
-- Memory: 104 tiles of about 135 x 135 device pixels on the phone, about 7.6 MB. A big Windows pane
-  uses more.
+- Memory: 104 tiles of about 135 x 135 device pixels on the phone, about 7.6 MB for the current images.
+  Each image drawn on top keeps the image under it alive, so a tile is drawn again from its lines after
+  12 on-top lines (`maxOnTop`, close review C1): at most about 13 images per tile. A big Windows pane uses more.
+- Texts are painted over the tiles in the same layer; its painter repaints when the texts change (review M1).
 - Tiles meet at fractional pixel positions. In the phone screenshot, no edges show; not checked
   by eye on Windows.
 - After an undo or erase, a far-reaching change (many tiles) shows its old tiles for a few frames:

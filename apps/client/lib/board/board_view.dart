@@ -23,6 +23,9 @@ import 'tile_layer.dart';
 /// line, so friends see the same thin line.
 const double mousePressure = 0.5;
 
+/// The smallest board width, in logical pixels, that gets baked tiles.
+const double minTileBoardWidth = 50;
+
 /// The board surface with its own play-in ticker.
 class BoardView extends StatefulWidget {
   const BoardView({super.key, required this.model, this.empty});
@@ -81,6 +84,9 @@ class _BoardViewState extends State<BoardView>
 
   /// Hands the finished lines and photos to the tile layer, which rebuilds only what changed.
   void _syncTiles() {
+    // No tiles for a board that is not laid out yet or is tiny (a minimized window): every
+    // line would cross every tile and the work would be wasted (review m1).
+    if (_frame.unit < minTileBoardWidth) return;
     final model = widget.model;
     _tiles.sync(
       lines: model.finished,
@@ -250,13 +256,22 @@ class _BoardViewState extends State<BoardView>
 }
 
 /// Paints the baked layer (photos and finished lines, from the tiles), the texts over them,
-/// and the board edge. Repaints when the tiles change or the board moves.
+/// and the board edge. Repaints when the tiles change, the texts change or the board moves.
 class _BasePainter extends CustomPainter {
-  _BasePainter(this.tiles, this.model, this.frame) : super(repaint: tiles);
+  _BasePainter(this.tiles, this.model, this.frame)
+    : texts = <BoardExtra>[
+        for (final extra in model.extras)
+          if (extra.kind == ExtraKind.text) extra,
+      ],
+      super(repaint: tiles);
 
   final TileLayer tiles;
   final BoardModel model;
   final BoardFrame frame;
+
+  /// The texts when this painter was made. Texts do not touch the tiles, so a text that came
+  /// or went must repaint through [shouldRepaint] (review M1).
+  final List<BoardExtra> texts;
 
   /// Paints the tiles and texts inside the board rectangle, then its painted edge.
   @override
@@ -267,8 +282,8 @@ class _BasePainter extends CustomPainter {
     canvas.translate(board.left, board.top);
     // Photos under the lines (inside the tiles), texts over them (decision 0013).
     tiles.paint(canvas);
-    for (final extra in model.extras) {
-      if (extra.kind == ExtraKind.text) _paintText(canvas, extra);
+    for (final text in texts) {
+      _paintText(canvas, text);
     }
     canvas.restore();
     // Only paint the edge where there is room around the board, so a phone
@@ -329,14 +344,23 @@ class _BasePainter extends CustomPainter {
     }
   }
 
-  /// Texts are read from the model, so a new model or a moved board repaints; the tiles
-  /// repaint through [repaint].
+  /// A new model, other texts or a moved board repaints; the tiles repaint through [repaint].
   @override
   bool shouldRepaint(_BasePainter old) =>
       !identical(old.model, model) ||
       !identical(old.tiles, tiles) ||
       old.frame.unit != frame.unit ||
-      old.frame.origin != frame.origin;
+      old.frame.origin != frame.origin ||
+      !_sameTexts(old.texts, texts);
+
+  /// True if both lists hold the same text items in the same order.
+  static bool _sameTexts(List<BoardExtra> a, List<BoardExtra> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
 }
 
 /// Paints the lines that move: friends' lines still arriving, the demo friend's line with an

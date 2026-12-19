@@ -21,6 +21,11 @@ const double tileSide = 0.125;
 /// longer, so one undo or erase never makes a single frame late (PERF-3).
 const int rebuildsPerFrame = 2;
 
+/// How many new lines may be drawn on top of a tile's image before the tile is drawn again from
+/// its lines. Each "on top" image keeps the image under it alive (its picture draws it), so
+/// without this a long drawing session would keep every old tile image in memory (review C1).
+const int maxOnTop = 12;
+
 /// Paints a photo in its box (board widths times [unit]); a photo still loading is an empty frame.
 void paintPhoto(Canvas canvas, BoardExtra photo, ui.Image? image, double unit) {
   final box = Rect.fromLTWH(
@@ -53,6 +58,9 @@ class _Tile {
 
   /// True when the image is out of date and the tile waits in the rebuild queue.
   bool dirty = false;
+
+  /// Lines drawn on top of the image since it was last drawn from scratch; see [maxOnTop].
+  int onTop = 0;
 }
 
 /// A photo as the tiles see it: where it is and which loaded image it shows.
@@ -111,6 +119,9 @@ class TileLayer extends ChangeNotifier {
 
   /// How many tile images were made; for tests and PERF-3.
   int builds = 0;
+
+  /// How many of them were drawn from scratch (from the lines, not on top); for tests.
+  int rebuilds = 0;
 
   /// Number of tiles waiting to be drawn again; for tests.
   int get queued => _queue.length;
@@ -183,7 +194,12 @@ class TileLayer extends ChangeNotifier {
         final line = lines[i];
         for (final tile in _tilesTouching(_boundsOf(line))) {
           // A queued tile is drawn again from all its lines, this one included.
-          if (!tile.dirty && tile.image != null) _addOnTop(tile, line);
+          if (tile.dirty || tile.image == null) continue;
+          if (tile.onTop >= maxOnTop) {
+            _queueTile(tile); // drawn again from its lines, which ends the image chain
+          } else {
+            _addOnTop(tile, line);
+          }
         }
       }
       return true;
@@ -276,6 +292,8 @@ class TileLayer extends ChangeNotifier {
       tile.dirty = false;
       _queue.remove(tile);
     }
+    tile.onTop = 0;
+    rebuilds++;
     _replaceImage(tile, (canvas) {
       _paintPhotos(canvas, tile.rect);
       _paintLines(canvas, _linesIn(tile.rect));
@@ -284,6 +302,7 @@ class TileLayer extends ChangeNotifier {
 
   /// Draws one new line on top of the tile's image.
   void _addOnTop(_Tile tile, InkStroke line) {
+    tile.onTop++;
     _replaceImage(
       tile,
       (canvas) => _paintLines(canvas, <InkStroke>[line]),
@@ -292,7 +311,8 @@ class TileLayer extends ChangeNotifier {
   }
 
   /// Gives [tile] a new image: [base] (if any) and then what [draw] paints in logical pixels.
-  /// The old image is freed; the new picture keeps what it needs of it.
+  /// The Dart handle of the old image is freed, but a new picture that draws it keeps it alive,
+  /// so on-top images form a chain; [maxOnTop] bounds it.
   void _replaceImage(
     _Tile tile,
     void Function(Canvas canvas) draw, {

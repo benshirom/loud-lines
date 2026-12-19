@@ -15,6 +15,12 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   board kept). Found and fixed on the phone first: the keyboard did not open in sign fields; no Google on the
   sign-in step (commit 594c7b4). Ben: Google sign-in was fast, but picking the Google account "was not
   comfortable" (to ask what exactly before Gate C).
+- Phase 4 close review (reviewer, 2026-12-19): 1 Critical, 2 Major, 9 Minor. Fixed: C1 tile image chain (maxOnTop),
+  M1 texts not repainted, m1, m5, m6, m7, m8. Open: M2 hosted Realtime "allow public access" still on (Ben must
+  switch it off in the dashboard: Realtime > Settings; then node evals/access1_public_hosted.mjs must pass); PERF
+  run with the memory check on the phone (phone was unplugged); Minors m2 (any reorder rebuilds all tiles), m3
+  (clear/board switch shows old tiles up to ~0.9 s), m4 (PERF-3 does not check the change shows), m9 (EVAL_REPORT
+  Phase 4 section). Google: works only for Ben until the consent screen is published and a release SHA-1 is added.
 - Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,
   joined by invite code; evals/windows_hosted.ps1). Ben: "works well". A hand check, not a measured SYNC-1 run.
 - Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
@@ -28,7 +34,7 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   BOARD-SCREEN 3/3. Not verified: a real S Pen on the new width; tiles on Windows; a signed-in cold start.
 - Step 11 is done (decision 0013 "Step 11":
   no line lab or demo friend items in the real app; real names in the drawing tag and people dots; app tests 526). Step 12 (hosted migrations, now two: 20261218110000 and
-  20261218120000) only after the merge. Steps 6, 7, 9, 10 and 11 are done (9 without PERF-2 on the phone).
+  20261218120000) was planned for after the merge; it was done early on 2026-12-19 (see the top). Steps 6, 7, 9, 10 and 11 are done (9 without PERF-2 on the phone).
 - Done step 10 (screens, decision 0013, 2026-12-18): board list with plan limits and view-only state (replaces "last
   joined or new"; the remembered board still opens offline per user); invite with a real code (current_invite reuses my
   open code; New code revokes), link and share sheet; join by code or link; members with leave and remove; earlier pages

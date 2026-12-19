@@ -148,6 +148,13 @@ class FrameRecorder {
     return dropped;
   }
 
+  /// How many frames started between [fromMicros] and [toMicros]. PERF-3 needs this above 0 for
+  /// every window, or droppedBetween would read 0 for a clock mismatch (review m5).
+  int framesBetween(int fromMicros, int toMicros) => _timings
+      .map((t) => t.timestampInMicroseconds(FramePhase.vsyncStart))
+      .where((s) => s >= fromMicros && s <= toMicros)
+      .length;
+
   /// Time between the starts of consecutive frames. Build and raster times
   /// miss work done outside a frame (for example in a touch handler), but
   /// such work still delays the next frame, so it shows up here as a gap.

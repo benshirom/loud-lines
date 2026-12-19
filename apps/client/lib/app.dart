@@ -125,7 +125,8 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       DemoStart.history => _openHistory,
       _ => null,
     };
-    if (opener != null) {
+    // Demo screens open only in the demo, never in the signed-in app (review m7).
+    if (opener != null && widget.accounts == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => opener());
     }
   }

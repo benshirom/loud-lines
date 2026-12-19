@@ -23,6 +23,10 @@ const int seedCount = int.fromEnvironment('PERF_STROKES', defaultValue: 2000);
 /// Undo or erase steps in each PERF-3 run, half a second apart.
 const int actions = 10;
 
+/// Lines added one by one for the memory check, and the most the app may grow meanwhile, in MB.
+const int memoryLines = 400;
+const double memoryLimitMb = 80;
+
 /// How long after an undo or erase its stutter is counted, in microseconds.
 const int actionWindowMicros = 400000;
 
@@ -127,13 +131,14 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
       model.removeLines(<InkStroke>[seeded[random.nextInt(seeded.length)]]);
     });
 
+    final memory = await _memoryAfterManyLines(model);
     final perf1 = drawStats.$1.toJson();
     final worst = max(
       undo['maxDroppedPerAction'] as int,
       erase['maxDroppedPerAction'] as int,
     );
     _emit(
-      'PERFRESULT ${jsonEncode(<String, Object>{'platform': Platform.operatingSystem, 'strokes': seedCount, 'logicalSize': '${area.width.round()}x${area.height.round()}', 'pixelRatio': view.devicePixelRatio, 'refreshRate': refresh, 'perf1': perf1, 'perf3Undo': undo, 'perf3Erase': erase, 'passesPerf1': perf1['passesPerf1']!, 'passesPerf3': worst <= 2})}',
+      'PERFRESULT ${jsonEncode(<String, Object>{'platform': Platform.operatingSystem, 'strokes': seedCount, 'logicalSize': '${area.width.round()}x${area.height.round()}', 'pixelRatio': view.devicePixelRatio, 'refreshRate': refresh, 'perf1': perf1, 'perf3Undo': undo, 'perf3Erase': erase, 'memory': memory, 'passesPerf1': perf1['passesPerf1']!, 'passesPerf3': worst <= 2 && undo['windowsHaveFrames'] == true && erase['windowsHaveFrames'] == true})}',
     );
   }
 
@@ -173,12 +178,43 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
     final perAction = <int>[
       for (final t in times) recorder.droppedBetween(t, t + actionWindowMicros),
     ];
+    final framesPerAction = <int>[
+      for (final t in times) recorder.framesBetween(t, t + actionWindowMicros),
+    ];
     return <String, Object>{
       'actions': times.length,
+      'framesPerAction': framesPerAction,
+      'windowsHaveFrames': framesPerAction.every((n) => n > 0),
       'droppedPerAction': perAction,
       'maxDroppedPerAction': perAction.reduce(max),
       'maxActionUiMs': (uiMs.reduce(max) * 100).roundToDouble() / 100,
       ...stats.toJson(),
+    };
+  }
+
+  /// Adds [memoryLines] lines one by one (one per frame) in the same small area, as a long drawing
+  /// session does, and returns how much the app's memory grew. Tile images drawn on top of each
+  /// other keep each other alive, so this catches an unbounded chain (review C1).
+  Future<Map<String, Object>> _memoryAfterManyLines(BoardModel model) async {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    final before = ProcessInfo.currentRss;
+    final random = Random(4);
+    for (var i = 0; i < memoryLines; i++) {
+      final line = InkStroke(style: model.myStyle, author: 'memory');
+      final x = 0.4 + random.nextDouble() * 0.2;
+      final y = 0.7 + random.nextDouble() * 0.2;
+      for (var p = 0; p < 10; p++) {
+        line.add(InkPoint(x + p * 0.004, y + p * 0.002, p * 16));
+      }
+      model.addFinished(line);
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    await Future<void>.delayed(const Duration(seconds: 3));
+    final grownMb = (ProcessInfo.currentRss - before) / (1024 * 1024);
+    return <String, Object>{
+      'lines': memoryLines,
+      'rssGrowthMb': (grownMb * 10).roundToDouble() / 10,
+      'passes': grownMb < memoryLimitMb,
     };
   }
 
