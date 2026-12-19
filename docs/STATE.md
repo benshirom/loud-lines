@@ -88,7 +88,7 @@ Next 3 steps:
 2. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
 Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6):
-1. Google sign-in. Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
+1. Google sign-in. 2026-12-19, done with Ben in Chrome: consent screen (External, Testing, Ben as test user), web client (redirect to the hosted callback) and Android client (debug key SHA-1 F0:1F...D8:CE); Ben set the Supabase Google provider. Migration 20261219100000 turns the flag on (local, pgTAP 162). The web client secret showed up once in a page read by Claude: Ben should add a new secret in Google, put it in Supabase and disable the old one. Was: Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
    Android client IDs, Supabase Google provider). Claude after "the Google clients exist": feature flag migration,
    build with the web client id, GUEST-1 for Google on Ben's phone.
 2. Real shared drawing with a second device or person.
