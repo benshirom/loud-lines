@@ -10,8 +10,11 @@
   Step 6 done: evals/admin1.mjs ADMIN-1 (now 115/115, 20 functions), in CI. Steps 7, 8, 9 done: apps/admin site
   (all six pages, checked by hand on the local stack), admin_system_stats. Local test admin: site-admin@example.test
   (local stack only). Step 10 done (app: block, report, contact support, update page; app tests 565).
-  Next: step 12 review can start on the local work; step 11 (hosted migrations, admin function, Netlify site,
-  Ben as first admin) needs Ben's OK first.
+  Step 12: reviewer 0 Critical / 3 Major / 7 Minor, all Major fixed in migration 20261220150000 (pgTAP 454,
+  ADMIN-1 120/120, ADMIN-FN 20/20); EVAL_REPORT "Phase 6" written. No reviewer re-check of the fixes yet.
+  WAITING FOR BEN: step 11 (5+1 migrations to hosted, TOTP in hosted auth config, deploy admin function,
+  Netlify site, Ben as first admin; steps in docs/setup/admin-site.md), then push the branch and open the PR.
+  Open: no "unblock a person" in the app; app reports have no note or page; new app screens not tried on a phone.
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19

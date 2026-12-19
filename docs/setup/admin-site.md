@@ -4,10 +4,11 @@ Needs Ben's OK before each part that touches the hosted project or Netlify (CLAU
 Nothing here deletes data. Secrets stay in C:\dev\secrets and are never printed.
 
 ## 1. Hosted database and auth (project lryqzlblhmaixhgjjmyd)
-1. `supabase db push --dry-run` must list exactly these five migrations:
+1. `supabase db push --dry-run` must list exactly these six migrations:
    20261220100000_admin_core, 20261220110000_admin_actions, 20261220120000_admin_delete_user,
-   20261220130000_blocks, 20261220140000_admin_stats. They add tables and functions; they change
-   board_is_writable, plan_of and delete_my_account (same behaviour plus blocks, plan end dates, ticket removal).
+   20261220130000_blocks, 20261220140000_admin_stats, 20261220150000_review_fixes. They add tables and functions; they change
+   board_is_writable, plan_of, delete_my_account, give_content_consent and two Phase 3 update policies (same
+   behaviour plus blocks, plan end dates, ticket removal, owner-only consent).
 2. `supabase db push`, then `supabase migration list` must match.
 3. `supabase config diff --workdir supabase/hosted` must show only the new `mfa.totp` lines, then push.
 4. `supabase functions deploy admin`.

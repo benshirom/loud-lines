@@ -77,7 +77,8 @@ insert into admin_calls values
   ('list_audit',       $$ select * from public.admin_list_audit() $$),
   ('delete_user',      $$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007d1', 'act-di@example.test', 'r') $$),
   ('system_stats',     $$ select public.admin_system_stats() $$),
-  ('set_setting',      $$ select public.admin_set_setting('realtime_quota_month', 5000000, 'r') $$);
+  ('set_setting',      $$ select public.admin_set_setting('realtime_quota_month', 5000000, 'r') $$),
+  ('record_ban_sync',  $$ select public.admin_record_ban_sync('00000000-0000-0000-0000-0000000007d1', false, 'r') $$);
 
 -- Every admin function is refused for anon (no right to call), a normal user and a one-step admin.
 select pg_temp.act_as_anon();
@@ -104,7 +105,7 @@ select is(
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007d1');
 select throws_ok($$ select public.report_content(pg_temp.id('board'), null, null, 'x') $$, '42501', 'not_member',
   'a stranger cannot report a board');
-select throws_ok($$ select public.give_content_consent(pg_temp.id('board')) $$, '42501', 'not_member',
+select throws_ok($$ select public.give_content_consent(pg_temp.id('board')) $$, '42501', 'not_owner',
   'a stranger cannot give consent for a board');
 select pg_temp.act_as_owner();
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007c1');
@@ -234,7 +235,11 @@ select lives_ok($$ select public.admin_unblock_board(pg_temp.id('board'), 'resol
 select pg_temp.act_as_owner();
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007c1');
-select ok((select public.give_content_consent(pg_temp.id('board'), 3)) > now(), 'a member gives consent for 3 days');
+select throws_ok($$ select public.give_content_consent(pg_temp.id('board')) $$, '42501', 'not_owner',
+  'a member who is not the owner cannot consent (review M1)');
+select pg_temp.act_as_owner();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007b1');
+select ok((select public.give_content_consent(pg_temp.id('board'), 3)) > now(), 'the owner gives consent for 3 days');
 select pg_temp.act_as_owner();
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
 select lives_ok($$ select public.admin_open_board(pg_temp.id('board'), null, 'support ticket') $$, 'with consent the board opens');
@@ -244,7 +249,7 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
 select throws_ok($$ select public.admin_open_board(pg_temp.id('board'), null, 'x') $$, '42501', 'no_report_or_consent',
   'an ended consent does not open the board');
 select pg_temp.act_as_owner();
-select pg_temp.act_as('00000000-0000-0000-0000-0000000007c1');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007b1');
 select lives_ok($$ select public.give_content_consent(pg_temp.id('board')) $$, 'consent again');
 select is((select public.revoke_content_consent(pg_temp.id('board'))), true, 'and take it back');
 select pg_temp.act_as_owner();

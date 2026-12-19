@@ -33,6 +33,9 @@ Ben's choices (2026-12-19): host on Netlify; plain TypeScript site (Vite + supab
 
 ## Privacy
 - Lists show names, counts and dates, never drawings.
+- Consent comes only from the board's current owner (give_content_consent), for 1 to 14 days; it ends when the
+  owner changes or the person leaves (review M1). Reads with no personal data (plans, system numbers, the log
+  itself) are not logged; every change and every read of people's data is.
 - Board content opens only through `admin_open_board(board, reason)`: it needs an open report on that board or
   the owner's recorded consent, and logs each opening with the reason.
 
@@ -42,6 +45,9 @@ Ben's choices (2026-12-19): host on Netlify; plain TypeScript site (Vite + supab
 - Admin blocks a board: view-only for everyone. Nothing deleted.
 - A user blocks a person (Ben's choice): the person leaves boards I own and cannot join them again. On someone
   else's board I can leave or report. Their lines are not hidden.
+- Blocks also cover renames and profile edits (review M2) and memberships moved by a guest transfer, which are
+  skipped, not failed, so the transfer still finishes (review M3).
+- Reports from the app in V1 name the board and optionally a person; no note or page yet (the server takes both).
 
 ## Delete on request
 Same hand-over as `delete_my_account` (0010), through the shared `private.remove_account`: owned boards go to the

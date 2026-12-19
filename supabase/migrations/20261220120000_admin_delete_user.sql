@@ -60,7 +60,8 @@ $$;
 
 /**
  * An admin deletes an account on the person's request. p_confirm_email must match the account's email,
- * so a wrong id from a list cannot delete someone else. Admin accounts are refused (disable them first).
+ * so a wrong id from a list cannot delete someone else. Any account in admin_users is refused, disabled or
+ * not (remove its row with the script first).
  * The audit row keeps the id and the board counts, not the email.
  */
 create function public.admin_delete_user(p_user_id uuid, p_confirm_email text, p_reason text)

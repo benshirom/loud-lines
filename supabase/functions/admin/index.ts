@@ -59,13 +59,18 @@ Deno.serve(async (request) => {
 
 /**
  * Blocks (or unblocks) the account in the database as the caller, then bans (or lifts the ban on) sign-in.
- * "already_blocked" / "not_blocked" still sync the sign-in ban, so pressing again repairs a half-done action.
+ * "already_blocked" / "not_blocked" repair the sign-in ban after admin_record_ban_sync checks and logs it.
  */
 async function setBan(asCaller: SupabaseClient, asServer: SupabaseClient, user: string, reason: string, ban: boolean) {
   const fn = ban ? "admin_block_user" : "admin_unblock_user";
   const repeat = ban ? "already_blocked" : "not_blocked";
   const { error } = await asCaller.rpc(fn, { p_user_id: user, p_reason: reason });
   if (error && error.message !== repeat) return dbError(error);
+  if (error) {
+    // A repeat only repairs the sign-in ban: checked and logged in the database first (review m1).
+    const { error: syncError } = await asCaller.rpc("admin_record_ban_sync", { p_user_id: user, p_ban: ban, p_reason: reason });
+    if (syncError) return dbError(syncError);
+  }
 
   const { error: authError } = await asServer.auth.admin.updateUserById(user, {
     ban_duration: ban ? BAN_FOREVER : "none",

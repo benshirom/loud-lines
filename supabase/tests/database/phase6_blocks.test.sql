@@ -180,5 +180,76 @@ select pg_temp.act_as_owner();
 select is((select count(*) from public.boards where id in (pg_temp.id('board'), pg_temp.id('group'), pg_temp.id('di_board'))), 3::bigint,
   'no block deleted a board');
 
+-------------------------------------------------------------------------------
+-- Review fixes (20261220150000).
+-------------------------------------------------------------------------------
+
+-- M2: no rename of a blocked board; a blocked account edits no profile.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008a1', 'aal2');
+select public.admin_block_board(pg_temp.id('board'), 'rename test');
+select public.admin_block_user('00000000-0000-0000-0000-0000000008d1', 'profile test');
+select pg_temp.act_as_owner();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008b1');
+select throws_ok($$ update public.boards set name = 'renamed' where id = pg_temp.id('board') $$, '42501', null,
+  'a blocked board cannot be renamed');
+select lives_ok($$ update public.boards set name = 'group renamed' where id = pg_temp.id('group') $$,
+  'the owner still renames a board that is not blocked');
+select pg_temp.act_as_owner();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008d1');
+select throws_ok($$ update public.profiles set display_name = 'X' where id = '00000000-0000-0000-0000-0000000008d1' $$,
+  '42501', null, 'a blocked account cannot change its name');
+select throws_ok($$ update public.boards set name = 'Di new' where id = pg_temp.id('di_board') $$, '42501', null,
+  'a blocked account cannot rename its own board');
+select pg_temp.act_as_owner();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008a1', 'aal2');
+select public.admin_unblock_board(pg_temp.id('board'), 'done');
+select public.admin_unblock_user('00000000-0000-0000-0000-0000000008d1', 'done');
+select pg_temp.act_as_owner();
+
+-- M3: Bo blocks Cy again; Cy joins Bo's group as a guest and moves the guest into her account.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008b1');
+select public.block_person('00000000-0000-0000-0000-0000000008c1');
+select pg_temp.act_as_owner();
+insert into auth.users (id, instance_id, aud, role, is_anonymous, raw_user_meta_data, created_at)
+values ('00000000-0000-0000-0000-0000000008e1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, '{"name":"Cy guest"}', now());
+insert into public.board_members (board_id, user_id) values (pg_temp.id('group'), '00000000-0000-0000-0000-0000000008e1');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008e1');
+insert into ids (name, code) select 'transfer', public.start_guest_transfer();
+select pg_temp.act_as_owner();
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008c1');
+select lives_ok($$ select public.claim_guest_transfer(pg_temp.code('transfer')) $$, 'the guest transfer still finishes');
+select pg_temp.act_as_owner();
+select is((select count(*) from public.board_members where board_id = pg_temp.id('group')
+           and user_id in ('00000000-0000-0000-0000-0000000008c1', '00000000-0000-0000-0000-0000000008e1')), 0::bigint,
+  'a person Bo blocked does not reach his board through a guest transfer');
+
+-- M1: a consent ends when the owner changes.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008d1');
+select public.give_content_consent(pg_temp.id('di_board'));
+select pg_temp.act_as_owner();
+select is((select count(*) from public.content_consents where board_id = pg_temp.id('di_board')), 1::bigint, 'the owner consented');
+insert into public.board_members (board_id, user_id) values (pg_temp.id('di_board'), '00000000-0000-0000-0000-0000000008b1');
+update public.boards set owner_id = '00000000-0000-0000-0000-0000000008b1' where id = pg_temp.id('di_board');
+select is((select count(*) from public.content_consents where board_id = pg_temp.id('di_board')), 0::bigint,
+  'the old owner''s consent ends when the owner changes');
+
+-- m1: a sign-in ban repair is checked against the block and logged.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008a1', 'aal2');
+select throws_ok($$ select public.admin_record_ban_sync('00000000-0000-0000-0000-0000000008d1', true, 'x') $$, 'P0001',
+  'block_state_differs', 'a ban repair needs the block to exist');
+select lives_ok($$ select public.admin_record_ban_sync('00000000-0000-0000-0000-0000000008d1', false, 'lift old ban') $$,
+  'lifting a ban for an unblocked account is allowed');
+select pg_temp.act_as_owner();
+select is((select count(*) from public.admin_audit_log where action = 'sync_ban' and target_id = '00000000-0000-0000-0000-0000000008d1'
+           and reason = 'lift old ban'), 1::bigint, 'the repair is logged');
+
+-- m3: a reporter reads the report but not the admin's id or note.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000008b1');
+select public.report_content(pg_temp.id('group'), null, null, 'test');
+select lives_ok($$ select id, status, note from public.reports $$, 'the reporter reads their report');
+select throws_ok($$ select closed_by from public.reports $$, '42501', null, 'but not who closed it');
+select throws_ok($$ select admin_note from public.support_tickets $$, '42501', null, 'nor the admin note on a ticket');
+select pg_temp.act_as_owner();
+
 select * from finish();
 rollback;

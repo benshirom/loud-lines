@@ -134,7 +134,7 @@ function userPanel(u: UserDetail, reload: () => void, gone: () => void) {
     status.el,
     h("h3", {}, t("user_boards")),
     u.boards.length === 0 ? h("p", {}, t("none")) : table([
-      { title: t("col_name"), cell: (b: UserDetail["boards"][number]) => h("span", {}, b.name, b.blocked ? h("span", { class: "sign red" }, t("blocked")) : null, !b.writable ? h("span", { class: "sign" }, t("view_only")) : null) },
+      { title: t("col_name"), cell: (b: UserDetail["boards"][number]) => h("span", {}, b.name, b.blocked ? h("span", { class: "sign red" }, t("blocked")) : null, !b.writable || u.block ? h("span", { class: "sign" }, t("view_only")) : null) },
       { title: t("col_kind"), cell: (b) => `${b.kind} · ${b.role === "owner" ? t("owner") : t("member")}` },
       { title: t("members"), cell: (b) => b.members, className: "num" },
       { title: t("col_joined"), cell: (b) => when(b.joined_at) },

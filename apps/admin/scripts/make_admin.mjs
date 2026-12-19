@@ -48,4 +48,8 @@ const r = await fetch(`${url}/rest/v1/admin_users?on_conflict=user_id`, {
   method: 'POST', headers: { ...headers, prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(body),
 });
 if (!r.ok) throw new Error(`saving the admin row failed: ${r.status} ${await r.text()}`);
-console.log(process.argv.includes('--disable') ? `disabled admin ${id}` : `admin ${id} is set; sign in on the admin site to connect the authenticator`);
+console.log(process.argv.includes('--disable') ? `disabled admin ${id}` : `admin ${id} is set.`);
+if (!process.argv.includes('--disable')) {
+  // Until the authenticator is connected, the email code alone lets someone connect theirs (review m5).
+  console.log('NOW: sign in on the admin site and connect the authenticator app right away.');
+}

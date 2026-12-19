@@ -188,8 +188,8 @@ async function main() {
     const log = await rpc('admin_list_audit', adaStrong, { p_limit: 200 });
     const mine = (log.body ?? []).filter((row) => row.target_id === cy.id || row.target_id === board);
     const actions = mine.map((row) => row.action).reverse();
-    check('the audit log has block, unblock and one opening, in order',
-      JSON.stringify(actions) === JSON.stringify(['block_user', 'unblock_user', 'open_board']), JSON.stringify(actions));
+    check('the audit log has block, the ban repair, unblock and one opening, in order',
+      JSON.stringify(actions) === JSON.stringify(['block_user', 'sync_ban', 'unblock_user', 'open_board']), JSON.stringify(actions));
     check('every audit row names Ada', mine.every((row) => row.admin_id === ada.id));
   } finally {
     server.kill();
