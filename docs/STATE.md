@@ -1,11 +1,25 @@
 # STATE (read this first)
 
-## Now: Phase 5 done, next is Phase 6 (admin site, docs/PLAN.md section "Phase 6: admin site")
-- Phase 5 (widget and Windows pane) exit met 2026-12-19. PR #17 (phase-5/widget-pane) merged to main when CI was green
-  (squash, auto-merge set with Ben's OK). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
-- Next session: read this file, docs/ATTEMPTS.md, Phase 6 in docs/PLAN.md; branch phase-6/... from main; write
-  docs/plans/phase-6.md and show it to Ben in Hebrew before building. Open question from PLAN: where to host the admin
-  site (Ben already uses Netlify).
+## Now: Phase 6 (admin site) started 2026-12-19, branch phase-6/admin-site (from main 1cb50e1)
+- Plan: docs/plans/phase-6.md, approved by Ben 2026-12-19 (Netlify, plain TypeScript site, block a person as assumed).
+  Design: decision 0016. Done: step 1, step 2 (migration 20261220100000 admin core), step 3 (migration
+  20261220110000 admin actions, reports, tickets, consent, min version, plan end dates), step 4 (migration
+  20261220120000 admin_delete_user + shared remove_account; Edge Function supabase/functions/admin: ban, unban,
+  open board with photo links; evals/admin_function.mjs ADMIN-FN 20/20, in CI). Local only; pgTAP 391 PASS.
+  Step 5 done (migration 20261220130000 blocks; pgTAP 423 PASS). TOTP on in the local config (stack restarted).
+  Step 6 done: evals/admin1.mjs ADMIN-1 (now 115/115, 20 functions), in CI. Steps 7, 8, 9 done: apps/admin site
+  (all six pages, checked by hand on the local stack), admin_system_stats. Local test admin: site-admin@example.test
+  (local stack only). Step 10 done (app: block, report, contact support, update page; app tests 565).
+  Step 12: reviewer 0 Critical / 3 Major / 7 Minor, all Major fixed in migration 20261220150000 (pgTAP 454,
+  ADMIN-1 120/120, ADMIN-FN 20/20); EVAL_REPORT "Phase 6" written. No reviewer re-check of the fixes yet.
+  Step 11 done with Ben's OK: 6 migrations on hosted (list matches), admin function deployed, hosted probe
+  evals/admin1_hosted.mjs 53/53, site live at https://ll-admin-d5d82c4f.netlify.app, Ben is the only admin.
+  Ben signed in with both steps (2026-12-19) and checked the new app screens on his phone against hosted:
+  all work (2026-12-20). CI 7/7 on PR #18. NEXT FOR BEN: merge PR #18. Then Phase 7 (Gate C).
+  2026-12-20: "people you blocked" list with unblock on the account page (migration 20261220160000, pgTAP 459,
+  app tests 567). Pushed to hosted with Ben's OK (list matches; hosted probe 55/55); app reinstalled on Ben's phone.
+  Open: app reports have no note or page.
+- Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19
 - Migrations up to 20261219130000 (widget_images, release_board_push, unregister_device). Function board-image deployed.

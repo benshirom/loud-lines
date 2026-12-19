@@ -1,0 +1,87 @@
+/* Admin site look: the app's sign-painter inks and fonts (decision 0009), flat, no shadows or rounded cards.
+   Owns every style of the site. Used by index.html. */
+
+@font-face { font-family: "Karantina"; src: url("/fonts/Karantina-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Karantina"; src: url("/fonts/Karantina-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url("/fonts/Rubik-wght.ttf") format("truetype"); font-weight: 300 900; font-display: swap; }
+
+:root {
+  --paper: #f2ebdd;
+  --ink: #141414;
+  --red: #e63b2e;
+  --blue: #1f4fd8;
+  --white: #ffffff;
+  --muted: #4a4640;
+  --rule: 2px solid var(--ink);
+  --display: "Karantina", "Rubik", sans-serif;
+  --text: "Rubik", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.45 var(--text); }
+@media (prefers-reduced-motion: no-preference) { * { transition: background-color 120ms, color 120ms; } }
+
+main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 64px; }
+
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 0.95; margin: 0 0 12px; letter-spacing: 0.01em; }
+h1 { font-size: 64px; }
+h2 { font-size: 44px; }
+h3 { font-size: 30px; }
+
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Header: the site name as a sign, the nav as painted tabs. */
+.top { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 4px solid var(--ink); padding-bottom: 8px; margin-bottom: 20px; }
+.top .name { font-family: var(--display); font-weight: 700; font-size: 48px; line-height: 0.9; margin-inline-end: auto; }
+.top .name span { color: var(--red); }
+nav { display: flex; gap: 6px; flex-wrap: wrap; }
+nav a { font-family: var(--display); font-size: 28px; text-decoration: none; color: var(--ink); padding: 6px 12px 2px; min-height: 44px; display: inline-flex; align-items: flex-end; border: var(--rule); border-bottom: none; }
+nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+
+/* Buttons and fields: at least 44 px high. */
+button, .button { font: 600 16px var(--text); min-height: 44px; padding: 8px 16px; border: var(--rule); background: var(--ink); color: var(--paper); cursor: pointer; }
+button.quiet { background: transparent; color: var(--ink); }
+button.danger { background: var(--red); border-color: var(--red); color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+input, select, textarea { font: 400 16px var(--text); min-height: 44px; padding: 8px 10px; border: var(--rule); background: var(--white); color: var(--ink); width: 100%; }
+textarea { min-height: 88px; }
+label { display: block; font-weight: 600; margin: 12px 0 4px; }
+.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row > * { flex: 1 1 160px; }
+.row > button { flex: 0 0 auto; }
+
+/* Tables: black rules, no stripes or cards. */
+table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+th { font-family: var(--display); font-size: 24px; font-weight: 700; text-align: start; border-bottom: 3px solid var(--ink); padding: 4px 8px; }
+td { border-bottom: 1px solid var(--ink); padding: 8px; vertical-align: top; }
+tr.pick { cursor: pointer; }
+tr.pick:hover td, tr.pick:focus-visible td { background: #e7dcc6; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; direction: ltr; unicode-bidi: isolate; text-align: start; }
+
+/* Panels and states. */
+.panel { border: var(--rule); padding: 16px; margin: 16px 0; background: var(--paper); }
+.sign { display: inline-block; font-family: var(--display); font-size: 22px; padding: 0 8px; border: var(--rule); }
+.sign.red { background: var(--red); border-color: var(--red); }
+.sign.blue { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.status { min-height: 24px; margin: 8px 0; font-weight: 600; }
+.status.error { color: #a3180e; }
+.muted { color: var(--muted); }
+.narrow { max-width: 460px; }
+.qr { width: 220px; height: 220px; background: var(--white); border: var(--rule); display: block; margin: 12px 0; }
+
+dialog { border: 4px solid var(--ink); background: var(--paper); color: var(--ink); padding: 20px; max-width: 520px; width: calc(100% - 32px); }
+dialog::backdrop { background: rgba(20, 20, 20, 0.45); }
+dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+.lang { margin-inline-start: 8px; }
+
+/* Added for the Phase 6 pages: kept text, photos from an opened board, number blocks, day bars. */
+.pre { white-space: pre-wrap; }
+.photo { display: block; max-inline-size: 320px; border: var(--rule); margin: 8px 0; }
+.numbers { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+.numbers > div { border: var(--rule); padding: 8px 12px; min-inline-size: 150px; }
+.numbers .big { display: block; font-family: var(--display); font-size: 44px; line-height: 1; }
+.bar-cell { display: flex; align-items: center; gap: 8px; }
+.bar { display: inline-block; block-size: 14px; background: var(--red); min-inline-size: 2px; }

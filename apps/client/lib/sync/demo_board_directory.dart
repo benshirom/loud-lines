@@ -180,6 +180,31 @@ class DemoBoardDirectory implements BoardDirectory {
     return list.length < before;
   }
 
+  /// The people I blocked and the reports I sent, for tests.
+  final List<String> blocked = <String>[];
+  final List<(String, String?)> reports = <(String, String?)>[];
+
+  @override
+  Future<int> blockPerson(String userId) async {
+    await _trip('blockPerson $userId');
+    blocked.add(userId);
+    var left = 0;
+    for (final board in boards.where((b) => b.isOwner)) {
+      final list = _members[board.id];
+      if (list == null) continue;
+      final before = list.length;
+      list.removeWhere((m) => m.userId == userId);
+      left += before - list.length;
+    }
+    return left;
+  }
+
+  @override
+  Future<void> report(String boardId, {String? userId}) async {
+    await _trip('report $boardId $userId');
+    reports.add((boardId, userId));
+  }
+
   @override
   Future<List<HistoryPage>> history(String boardId) async {
     await _trip('history $boardId');

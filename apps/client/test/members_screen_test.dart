@@ -184,6 +184,65 @@ void main() {
     expect(find.text('Only the owner can remove people.'), findsOneWidget);
   });
 
+  testWidgets('block asks first, then the person leaves my board', (
+    tester,
+  ) async {
+    final dir = DemoBoardDirectory();
+    await pumpScreen(tester, () => screen(dir), AppLanguage.en);
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(dir.blocked, isEmpty);
+    expect(find.textContaining('Block Omer?'), findsOneWidget);
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(dir.blocked, <String>['friend']);
+    expect(find.text('Omer is blocked.'), findsOneWidget);
+    expect(find.text('Omer'), findsNothing);
+  });
+
+  testWidgets('a plain member can block and report too', (tester) async {
+    await pumpScreen(tester, () => screen(memberDirectory()), AppLanguage.en);
+    expect(find.text('Block'), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Report this board'), findsOneWidget);
+  });
+
+  testWidgets('report a person sends board and person', (tester) async {
+    final dir = DemoBoardDirectory();
+    await pumpScreen(tester, () => screen(dir), AppLanguage.he);
+    await tester.tap(find.text('דיווח'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('לדווח על Omer'), findsOneWidget);
+    await tester.tap(find.text('לשלוח דיווח'));
+    await tester.pumpAndSettle();
+    expect(dir.reports, <(String, String?)>[('demo-board', 'friend')]);
+    expect(find.text('הדיווח נשלח. תודה.'), findsOneWidget);
+  });
+
+  testWidgets('report the board sends no person', (tester) async {
+    final dir = DemoBoardDirectory();
+    await pumpScreen(tester, () => screen(dir), AppLanguage.en);
+    await tester.tap(find.text('Report this board'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send report'));
+    await tester.pumpAndSettle();
+    expect(dir.reports, <(String, String?)>[('demo-board', null)]);
+  });
+
+  testWidgets('too many reports shows its text', (tester) async {
+    final dir = DemoBoardDirectory();
+    await pumpScreen(tester, () => screen(dir), AppLanguage.en);
+    await tester.tap(find.text('Report this board'));
+    await tester.pumpAndSettle();
+    dir.refuseWith = 'too_many_reports';
+    await tester.tap(find.text('Send report'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('You sent many reports today. You can send more tomorrow.'),
+      findsOneWidget,
+    );
+  });
+
   layoutAndA11y('members as owner', () => screen(DemoBoardDirectory()));
   layoutAndA11y('members member', () => screen(memberDirectory()));
 }

@@ -1,4 +1,5 @@
-// The members page: who is on the board, the owner's remove button, and leaving the board.
+// The members page: who is on the board, the owner's remove button, blocking and reporting a person,
+// reporting the board (Phase 6), and leaving the board.
 // Owns the list layout, the inline confirm steps, and the busy and error states.
 // Used by app.dart, opened from the board menu.
 
@@ -13,8 +14,8 @@ import '../l10n/strings_people.dart';
 import '../sync/board_directory.dart';
 import 'account_screen.dart' show PlainTextButton;
 
-/// Which confirm question is open: removing one person, or me leaving.
-enum _Confirm { none, remove, leave }
+/// Which confirm question is open: removing, blocking or reporting one person, reporting the board, or me leaving.
+enum _Confirm { none, remove, block, report, reportBoard, leave }
 
 /// The people on a board, on paper.
 class MembersScreen extends StatefulWidget {
@@ -46,6 +47,9 @@ class _MembersScreenState extends State<MembersScreen> {
   bool _busy = false;
   _Confirm _confirm = _Confirm.none;
   Member? _target;
+
+  /// A short success line after a block or a report.
+  String? _notice;
   Future<void> Function() _lastAction = () async {};
 
   @override
@@ -98,10 +102,35 @@ class _MembersScreenState extends State<MembersScreen> {
     if (done && mounted) widget.onLeft();
   }
 
+  /// Blocks the chosen person, then reloads the list (they left my boards).
+  Future<void> _block(String doneText) async {
+    final target = _target;
+    if (target == null) return;
+    await _run(() async {
+      await widget.directory.blockPerson(target.userId);
+      _confirm = _Confirm.none;
+      _target = null;
+      _notice = doneText;
+      await _load();
+    });
+  }
+
+  /// Reports the board, with the chosen person when there is one.
+  Future<void> _report(String doneText) async {
+    final target = _target;
+    await _run(() async {
+      await widget.directory.report(widget.boardId, userId: target?.userId);
+      _confirm = _Confirm.none;
+      _target = null;
+      _notice = doneText;
+    });
+  }
+
   void _openConfirm(_Confirm kind, [Member? target]) => setState(() {
     _confirm = kind;
     _target = target;
     _failure = null;
+    _notice = null;
   });
 
   void _closeConfirm() => setState(() {
@@ -171,6 +200,11 @@ class _MembersScreenState extends State<MembersScreen> {
         PlainTextButton(text: strings.tryAgain, onTap: () => _run(_lastAction)),
       if (members == null && failure == null)
         Text(strings.membersLoading, style: TextStyles.body),
+      if (_notice case final notice? when failure == null)
+        Semantics(
+          liveRegion: true,
+          child: SignPanel(child: Text(notice, style: TextStyles.body)),
+        ),
       if (_busy && members != null)
         Semantics(
           liveRegion: true,
@@ -178,6 +212,8 @@ class _MembersScreenState extends State<MembersScreen> {
         ),
       if (members != null) ...<Widget>[
         for (final member in members) _row(strings, member, members),
+        const SizedBox(height: Space.l),
+        ..._reportBoardPart(strings),
         const SizedBox(height: Space.l),
         ..._leavePart(strings, members),
       ],
@@ -188,8 +224,8 @@ class _MembersScreenState extends State<MembersScreen> {
   Widget _row(Strings strings, Member member, List<Member> members) {
     final iAmOwner = members.any((m) => m.isMe && m.isOwner);
     final name = member.name.isEmpty ? strings.someone : member.name;
-    final asking =
-        _confirm == _Confirm.remove && _target?.userId == member.userId;
+    // The confirm step open on this row, if any.
+    final asking = _target?.userId == member.userId ? _confirm : _Confirm.none;
     return DecoratedBox(
       decoration: const BoxDecoration(
         border: Border(
@@ -217,21 +253,67 @@ class _MembersScreenState extends State<MembersScreen> {
                   ],
                 ),
               ),
-            if (iAmOwner && !member.isMe && !asking)
-              PlainTextButton(
-                text: strings.removeMember,
-                onTap: () => _openConfirm(_Confirm.remove, member),
+            if (!member.isMe && asking == _Confirm.none)
+              Wrap(
+                spacing: Space.m,
+                children: <Widget>[
+                  if (iAmOwner)
+                    PlainTextButton(
+                      text: strings.removeMember,
+                      onTap: () => _openConfirm(_Confirm.remove, member),
+                    ),
+                  PlainTextButton(
+                    text: strings.blockPerson,
+                    onTap: () => _openConfirm(_Confirm.block, member),
+                  ),
+                  PlainTextButton(
+                    text: strings.reportPerson,
+                    onTap: () => _openConfirm(_Confirm.report, member),
+                  ),
+                ],
               ),
-            if (asking)
+            if (asking == _Confirm.remove)
               ..._confirmBox(
                 strings,
                 strings.removeQuestion(name),
                 strings.removeMember,
                 _remove,
               ),
+            if (asking == _Confirm.block)
+              ..._confirmBox(
+                strings,
+                strings.blockQuestion(name),
+                strings.blockPerson,
+                () => _block(strings.blockedDone(name)),
+              ),
+            if (asking == _Confirm.report)
+              ..._confirmBox(
+                strings,
+                strings.reportPersonQuestion(name),
+                strings.reportSend,
+                () => _report(strings.reportSent),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The "report this board" button, or its question.
+  List<Widget> _reportBoardPart(Strings strings) {
+    if (_confirm != _Confirm.reportBoard) {
+      return <Widget>[
+        PlainTextButton(
+          text: strings.reportBoard,
+          onTap: () => _openConfirm(_Confirm.reportBoard),
+        ),
+      ];
+    }
+    return _confirmBox(
+      strings,
+      strings.reportBoardQuestion,
+      strings.reportSend,
+      () => _report(strings.reportSent),
     );
   }
 

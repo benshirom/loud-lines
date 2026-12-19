@@ -210,6 +210,14 @@ abstract class BoardDirectory {
   /// The owner removes [userId] from [boardId]; all open invites stop working.
   Future<bool> removeMember(String boardId, String userId);
 
+  /// I block [userId] (someone on one of my boards): they leave the boards I own and cannot join
+  /// them again. Returns how many of my boards they left (decision 0016).
+  Future<int> blockPerson(String userId);
+
+  /// I report [boardId] to the Loud Lines team, and with [userId] one person on it. An open report
+  /// lets the team open the board's content (decision 0016).
+  Future<void> report(String boardId, {String? userId});
+
   /// Cleared pages of [boardId], newest first.
   Future<List<HistoryPage>> history(String boardId);
 
@@ -428,6 +436,27 @@ class SupabaseBoardDirectory implements BoardDirectory {
     () => client.rpc<bool>(
       'remove_member',
       params: <String, Object?>{'p_board_id': boardId, 'p_user_id': userId},
+    ),
+  );
+
+  @override
+  Future<int> blockPerson(String userId) => _call(
+    () => client.rpc<int>(
+      'block_person',
+      params: <String, Object?>{'p_user_id': userId},
+    ),
+  );
+
+  @override
+  Future<void> report(String boardId, {String? userId}) => _call(
+    () => client.rpc<String>(
+      'report_content',
+      params: <String, Object?>{
+        'p_board_id': boardId,
+        'p_page_id': null,
+        'p_user_id': userId,
+        'p_note': null,
+      },
     ),
   );
 

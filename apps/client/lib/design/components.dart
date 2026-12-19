@@ -479,6 +479,7 @@ class SignField extends StatefulWidget {
     this.maxLength,
     this.onSubmitted,
     this.autofillHints,
+    this.maxLines = 1,
   });
 
   /// Shown above the field and read by screen readers.
@@ -492,6 +493,9 @@ class SignField extends StatefulWidget {
   final int? maxLength;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
+
+  /// Lines shown; more than 1 makes a message box (Enter adds a line).
+  final int maxLines;
 
   @override
   State<SignField> createState() => _SignFieldState();
@@ -557,7 +561,10 @@ class _SignFieldState extends State<SignField> {
                 cursorColor: Ink.black,
                 backgroundCursorColor: Ink.black,
                 selectionColor: Ink.blue.withValues(alpha: 0.3),
-                keyboardType: widget.keyboardType,
+                keyboardType: widget.maxLines > 1
+                    ? TextInputType.multiline
+                    : widget.keyboardType,
+                maxLines: widget.maxLines,
                 textDirection: widget.forceLeftToRight
                     ? TextDirection.ltr
                     : null,

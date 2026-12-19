@@ -1,0 +1,609 @@
+{
+  "eval": "ADMIN-1",
+  "when": "2026-12-19T19:23:31.626Z",
+  "functions": 21,
+  "passed": 120,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "every admin function the API exposes is tested",
+      "ok": true,
+      "detail": "exposed [\"admin_block_board\",\"admin_block_user\",\"admin_close_report\",\"admin_close_ticket\",\"admin_delete_user\",\"admin_list_audit\",\"admin_list_plans\",\"admin_list_reports\",\"admin_list_tickets\",\"admin_open_board\",\"admin_record_ban_sync\",\"admin_search_users\",\"admin_set_feature_flag\",\"admin_set_min_version\",\"admin_set_plan\",\"admin_set_plan_limits\",\"admin_set_setting\",\"admin_system_stats\",\"admin_unblock_board\",\"admin_unblock_user\",\"admin_user_detail\"]"
+    },
+    {
+      "name": "no token: admin_list_audit",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_list_audit\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_list_audit",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_list_audit",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_list_audit",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_feature_flag",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_set_feature_flag\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_set_feature_flag",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_set_feature_flag",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_set_feature_flag",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_search_users",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_search_users\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_search_users",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_search_users",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_search_users",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_user_detail",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_user_detail\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_user_detail",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_user_detail",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_user_detail",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_block_user",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_block_user\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_block_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_block_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_block_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_unblock_user",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_unblock_user\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_unblock_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_unblock_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_unblock_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_plan",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_set_plan\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_set_plan",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_set_plan",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_set_plan",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_plans",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_list_plans\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_list_plans",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_list_plans",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_list_plans",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_plan_limits",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_set_plan_limits\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_set_plan_limits",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_set_plan_limits",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_set_plan_limits",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_reports",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_list_reports\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_list_reports",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_list_reports",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_list_reports",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_close_report",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_close_report\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_close_report",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_close_report",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_close_report",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_block_board",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_block_board\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_block_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_block_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_block_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_unblock_board",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_unblock_board\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_unblock_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_unblock_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_unblock_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_open_board",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_open_board\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_open_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_open_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_open_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_tickets",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_list_tickets\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_list_tickets",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_list_tickets",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_list_tickets",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_close_ticket",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_close_ticket\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_close_ticket",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_close_ticket",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_close_ticket",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_min_version",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_set_min_version\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_set_min_version",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_set_min_version",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_set_min_version",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_delete_user",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_delete_user\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_delete_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_delete_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_delete_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_system_stats",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_system_stats\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_system_stats",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_system_stats",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_system_stats",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_record_ban_sync",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_record_ban_sync\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_record_ban_sync",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_record_ban_sync",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_record_ban_sync",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_setting",
+      "ok": true,
+      "detail": "401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function admin_set_setting\"}"
+    },
+    {
+      "name": "normal user with a second step: admin_set_setting",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin with only the email step: admin_set_setting",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "server key: admin_set_setting",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "refused calls added no audit rows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_list_audit",
+      "ok": true,
+      "detail": "200 [{\"id\":1020,\"at\":\"2026-12-19T19:23:29.628159+00:00\",\"admin_id\":\"9b1b59dc-6d4b-4e39-93b7-587ac72e54a4\",\"action\":\"open_board\",\"target_kind\":\"board\",\"target_id\":\"72973548-d27e-47af-b340-b9550fa81263\",\"reason\":\"eval: checking the report\",\"details\":{\"report_id\":\"deefa635-5f74-4eee-99c2-a48229c531b4\",\"page_number\":1,\"consent_user_id\":null}},{\"id\":1019,\"at\":\"2026-12-19T19:23:27.466891+00:00\",\"admin_id\":\"9b1b59dc-6d4b-4e39-93b7-587ac72e54a4\",\"action\":\"unblock_user\",\"target_kind\":\"user\",\"target_id\":\"779928f4-1d29-4754-bf2c-99726d1a6d6e\",\"reason\":\"eval: mistake\",\"details\":{\"was\":{\"reason\":\"eval: spam\",\"user_id\":\"779928f4-1d29-4754-bf2c-99726d1a6d6e\",\"blocked_at\":\"2026-12-19T19:23:27.390289+00:00\",\"blocked_by\":\"9b1b59dc-6d4b-4e39-93b7-587ac72e54a4\"}}},{\"id\":1018,\"at\":\"2026-12-19T19:23:27.440549+00:00\",\"admin_id\":\"9b1b59dc-6d4b-4e39-93b7-587ac72e54a4\",\"action\":\"sync_ban\",\"target_kind\":\"user\",\"target_id\":\"779928f4-1d29-4754-bf2c-99726d1a6d6e\",\"reason\":\"eval: repeat\",\"details\":{\"ban\":true}},{\"id\":1017,\"at\":\"2026-12-19T19:23:27.390289+00:00\",\"admin_id\":\"9b1b59dc-6d4b-4e39-93b7-587ac72e54a4\",\"action\":\"block_user\",\"target_kind\":\"user\",\"target_id\":\"779928f4-1d29-4754-bf2c-99726d1a6d6e\",\"reason\":\"eval: spam\",\"details\":{}},{\"id\":748,\"at\":\"2026-12-19T19:19:03.441107+00:00\",\"admin_id\":\"16c19758-7b10-4550-ab81-7b0b31c980c8\",\"action\":\"list_tickets\",\"target_kind\":null,\"target_id\":null,\"reason\":null,\"details\":{\"status\":\"open\"}}]"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_set_feature_flag",
+      "ok": true,
+      "detail": "204 null"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_search_users",
+      "ok": true,
+      "detail": "200 [{\"user_id\":\"57ea83e7-3115-434f-88eb-ae4db3d51ea1\",\"display_name\":\"Bo\",\"email\":\"admin1-bo-1797708210850-541213@example.test\",\"is_anonymous\":false,\"created_at\":\"2026-12-19T19:23:30.917275+00:00\",\"last_sign_in_at\":\"2026-12-19T19:23:30.956534+00:00\",\"plan_id\":1,\"plan_kind\":null,\"plan_ends_at\":null,\"blocked\":false,\"boards_owned\":0,\"boards_joined\":0},{\"user_id\":\"5593d9df-4a6c-4da6-9f6e-89e450a1839d\",\"display_name\":\"Ada\",\"email\":\"admin1-ada-1797708210727-329677@example.test\",\"is_anonymous\":false,\"created_at\":\"2026-12-19T19:23:30.799153+00:00\",\"last_sign_in_at\":\"2026-12-19T19:23:30.843279+00:00\",\"plan_id\":1,\"plan_kind\":null,\"plan_ends_at\":null,\"blocked\":false,\"boards_owned\":0,\"boards_joined\":0},{\"user_id\":\"91348f34-eecb-4448-817e-577469cab4f6\",\"display_name\":\"Bo\",\"email\":\"admin1-bo-1797707942723-822744@example.test\",\"is_anonymous\":false,\"created_at\":\"2026-12-19T19:19:02.789199+00:00\",\"last_sign_in_at\":\"2026-12-19T19:19:02.830486+00:00\",\"plan_id\":1,\"plan_kind\":null,\"plan_ends_at\":null,\"blocked\":false,\"boards_owned\":0,\"boards_joined\":0},{\"user_id\":\"16c19758-7b10-4550-ab81-7b0b31c980c8\",\"display_name\":\"Ada\",\"email\":\"admin1-ada-1797707942594-236496@example.test\",\"is_anonymous\":false,\"created_at\":\"2026-12-19T19:19:02.666012+00:00\",\"last_sign_in_at\":\"2026-12-19T19:19:02.715046+00:00\",\"plan_id\":1,\"plan_kind\":null,\"plan_ends_at\":null,\"blocked\":false,\"boards_owned\":0,\"boards_joined\":0},{\"user_id\":\"98f88664-e1dd-42ef-bf4c-74ab03d8ddc8\",\"display_name\":\"Bo\",\"email\":\"admin1-bo-1797707758301-533247@example.test\",\"is_anonymous\":false,\"created_at\":\"2026-12-19T19:15:58.367079+00:00\",\"last_sign_in_at\":\"2026-12-19T19:15:58.408435+00:00\",\"plan_id\":1,\"plan_kind\":null,\"plan_ends_at\":null,\"blocked\":false,\"boards_owned\":0,\"boards_joined\":0}]"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_user_detail",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_user\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_block_user",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_user\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_unblock_user",
+      "ok": true,
+      "detail": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not_blocked\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_set_plan",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_user\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_list_plans",
+      "ok": true,
+      "detail": "200 [{\"name\":\"couple\",\"kinds\":[{\"kind\":\"couple\",\"max_boards\":1,\"max_members\":2}],\"users\":0,\"plan_id\":1,\"max_boards_total\":1},{\"name\":\"couple_and_friends\",\"kinds\":[{\"kind\":\"couple\",\"max_boards\":1,\"max_members\":2},{\"kind\":\"group\",\"max_boards\":1,\"max_members\":5}],\"users\":0,\"plan_id\":2,\"max_boards_total\":2},{\"name\":\"open\",\"kinds\":[{\"kind\":\"open\",\"max_boards\":20,\"max_members\":10}],\"users\":1,\"plan_id\":3,\"max_boards_total\":20}]"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_set_plan_limits",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_plan\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_list_reports",
+      "ok": true,
+      "detail": "200 [{\"report_id\":\"deefa635-5f74-4eee-99c2-a48229c531b4\",\"created_at\":\"2026-12-19T19:23:29.614691+00:00\",\"status\":\"open\",\"note\":\"eval\",\"admin_note\":null,\"board_id\":\"72973548-d27e-47af-b340-b9550fa81263\",\"board_name\":\"Admin eval\",\"board_blocked\":false,\"page_number\":null,\"reporter_id\":\"779928f4-1d29-4754-bf2c-99726d1a6d6e\",\"reporter_name\":\"Cy\",\"reported_user_id\":\"b3d11dab-b9b5-44b9-94c8-0a5f194b06b2\",\"reported_name\":\"Bo\"},{\"report_id\":\"df38274b-5720-4915-b088-0825cf892d62\",\"created_at\":\"2026-12-19T19:16:10.821599+00:00\",\"status\":\"open\",\"note\":\"eval\",\"admin_note\":null,\"board_id\":\"ca7f3525-2190-4213-a249-1383220ed527\",\"board_name\":\"Admin eval\",\"board_blocked\":false,\"page_number\":null,\"reporter_id\":\"a2bca160-4fab-4806-848b-0c703e314ac7\",\"reporter_name\":\"Cy\",\"reported_user_id\":\"0880e134-7599-4096-a5cb-aabadd2921c0\",\"reported_name\":\"Bo\"},{\"report_id\":\"920f1e29-33b1-44f9-97bc-4cbf27907366\",\"created_at\":\"2026-12-19T18:47:51.426025+00:00\",\"status\":\"open\",\"note\":\"eval\",\"admin_note\":null,\"board_id\":\"cee0eac8-e71b-40c5-9b6d-3827487ee055\",\"board_name\":\"Admin eval\",\"board_blocked\":false,\"page_number\":null,\"reporter_id\":\"8e649a18-5f2a-4e31-bc83-bbea27dc6c9a\",\"reporter_name\":\"Cy\",\"reported_user_id\":\"65b53be3-24b8-4b41-9cb6-b16a5f5f9064\",\"reported_name\":\"Bo\"},{\"report_id\":\"a61219ec-35ea-42dc-a9f5-a2d281fe3191\",\"created_at\":\"2026-12-19T18:47:29.125354+00:00\",\"status\":\"open\",\"note\":\"eval\",\"admin_note\":null,\"board_id\":\"f9050548-8ad1-4f08-bf85-f5ed4e906523\",\"board_name\":\"Admin eval\",\"board_blocked\":false,\"page_number\":null,\"reporter_id\":\"eca6c046-2901-4716-a0c6-58ca06191023\",\"reporter_name\":\"Cy\",\"reported_user_id\":\"901f4c77-4b7b-435b-a1c0-d3a6fa1e7713\",\"reported_name\":\"Bo\"},{\"report_id\":\"ed89c330-6060-4ec7-bc76-f9903eac04a5\",\"created_at\":\"2026-12-19T18:47:14.430036+00:00\",\"status\":\"open\",\"note\":\"eval\",\"admin_note\":null,\"board_id\":\"7966a7bf-2102-469e-9e2a-ec23f65b42ff\",\"board_name\":\"Admin eval\",\"board_blocked\":false,\"page_number\":null,\"reporter_id\":\"2691f814-dcfc-4594-a4b5-1fdf90574359\",\"reporter_name\":\"Cy\",\"reported_user_id\":\"78451a8e-17cd-4b2c-be4d-e25232e16f7e\",\"reported_name\":\"Bo\"}]"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_close_report",
+      "ok": true,
+      "detail": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"report_not_open\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_block_board",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_board\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_unblock_board",
+      "ok": true,
+      "detail": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"not_blocked\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_open_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"no_report_or_consent\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_list_tickets",
+      "ok": true,
+      "detail": "200 []"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_close_ticket",
+      "ok": true,
+      "detail": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"ticket_not_open\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_set_min_version",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_platform\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_delete_user",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_user\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_system_stats",
+      "ok": true,
+      "detail": "200 {\"at\":\"2026-12-19T19:23:31.570309+00:00\",\"open\":{\"reports\":6,\"tickets\":0},\"users\":{\"total\":45,\"guests\":4,\"new_7d\":45,\"blocked\":1,\"signed_in_7d\":45},\"boards\":{\"total\":8,\"blocked\":0,\"drawn_on_7d\":8},\"devices\":{\"ios\":0,\"android\":3,\"widget_boards\":3},\"realtime\":{\"quota_month\":2000000,\"share_of_quota\":0.002,\"messages_30d_upper\":4800,\"drawing_minutes_30d\":8,\"usd_above_quota_upper\":0},\"settings\":{\"realtime_quota_month\":2000000,\"live_batches_per_minute\":300,\"realtime_usd_per_million\":2.5},\"min_versions\":{\"ios\":\"0.0.0\",\"android\":\"0.0.0\",\"windows\":\"0.0.0\"},\"feature_flags\":[{\"key\":\"apple_sign_in\",\"note\":\"Turn on after the paid Apple account (Gate B, Phase 7).\",\"enabled\":false},{\"key\":\"google_sign_in\",\"note\":\"On since 2026-12-19: Google OAuth clients exist (web + Android debug key).\",\"enabled\":true}],\"drawing_by_day\":[{\"day\":\"2026-12-06\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-07\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-08\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-09\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-10\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-11\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-12\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-13\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-14\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-15\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-16\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-17\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-18\",\"people\":0,\"operations\":0},{\"day\":\"2026-12-19\",\"people\":8,\"operations\":8}]}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_record_ban_sync",
+      "ok": true,
+      "detail": "400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"block_state_differs\"}"
+    },
+    {
+      "name": "two-step admin passes the admin check: admin_set_setting",
+      "ok": true,
+      "detail": "500 {\"code\":\"P0002\",\"details\":null,\"hint\":null,\"message\":\"unknown_setting\"}"
+    },
+    {
+      "name": "each successful logged action added exactly one audit row",
+      "ok": true,
+      "detail": "4 rows, 4 expected"
+    },
+    {
+      "name": "every new audit row names the admin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "two-step admin cannot change an audit row",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "two-step admin cannot delete an audit row",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "two-step admin cannot add an audit row directly",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "server key cannot change an audit row",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "server key cannot delete an audit row",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "server key cannot add an audit row directly",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "the audit row is unchanged",
+      "ok": true,
+      "detail": "{\"id\":1037,\"at\":\"2026-12-19T19:23:31.551967+00:00\",\"admin_id\":\"5593d9df-4a6c-4da6-9f6e-89e450a1839d\",\"action\":\"list_tickets\",\"target_kind\":null,\"target_id\":null,\"reason\":null,\"details\":{\"status\":\"open\"}}"
+    },
+    {
+      "name": "a normal user cannot make themself an admin",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "a normal user cannot read the admin list",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "even an admin cannot change the admin list through the API",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "the normal user is still not an admin",
+      "ok": true,
+      "detail": "{\"aal\":\"aal2\",\"is_admin_user\":false}"
+    }
+  ]
+}

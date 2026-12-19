@@ -113,3 +113,23 @@ code fixes without tests; m4 and m5 are checked only by the phone run. Re-check 
 | App tests | pass, 555 | all | `flutter test` | +29 |
 
 Not verified in Phase 5: SmartScreen on a downloaded setup (unsigned; certificate is Gate B); WIN-TRAY, WIN-PANE and WIN-SETUP were not run again after the last review fixes (Loud Lines was running on Ben's PC); a real iPhone (Apple account, Gate B).
+
+## Phase 6: admin site (2026-12-19; local stack, hosted probe and Netlify)
+
+| ID | Result | Threshold | Evidence | Change since previous phase |
+|---|---|---|---|---|
+| ADMIN-1 (API, real sign-ins) | pass, 120/120: all 21 admin functions (list read from the API) refused for no token, a normal user with a second step, a one-step admin and the server key; a two-step admin passes; one audit row per logged action; audit log and admin_users cannot be changed through the API | every admin action needs the admin role and two-step sign-in, and is logged | `evals/admin1.mjs`, docs/evidence/phase-6/admin1-2026-12-19T19-23-31.json; mutation "no aal2" fails 20 checks (Lead) and 22 (reviewer) | new, in CI |
+| ADMIN-FN (admin Edge Function) | pass, 20/20: refusals, sign-in ban and unban, a repeat repairs a half-done ban (checked and logged), board opens only with a report, photo link downloads | all checks | `evals/admin_function.mjs`, admin-fn-2026-12-19T19-23-29.json; mutation "ban without the database check" fails 5 | new, in CI |
+| Exit: a normal user calling admin functions directly is refused | pass (ADMIN-1, pgTAP refusal list over every admin_* function, reviewer probes in SQL and through the API) | refused | as above | new |
+| pgTAP | pass, 459 | all | `supabase test db` | +249 (admin core, actions, delete, blocks, stats, review fixes); mutations for each part fail it |
+| Admin site | build (strict TypeScript) and 5 unit tests pass; checked by hand on the local stack: both sign-in steps with a QR setup, search, plan gift, block through the function, open a reported board with its photo, log, Hebrew and English | builds; works by hand | `apps/admin`, CI job "admin site build and test" | new. No automatic page tests |
+| App tests | pass, 567; analyze and format clean; members layout and A11Y checks pass with the new buttons | all | `flutter test` | +10 (block, report, support, version) |
+| SEC-1 (admin site) | `npm audit --omit=dev`: 0 issues; the bundle holds only the publishable key (reviewer) | no high issue | CI job | new |
+| App screens on Ben's phone (hosted) | pass: block and report confirm steps, report reaches the admin site, contact support reaches the admin site with device info, "update needed" shows for a high minimum and goes away at 0.0.0, all logged | works by hand | Ben, 2026-12-20, S25 Ultra, evals/phone_hosted.ps1 build | new |
+| ADMIN-1 hosted (stranger probe) | pass, 55/55 (2026-12-20, + blocked list closed to strangers): no token and a fresh guest refused by all 21 admin functions, the admin function and the admin tables; anyone reads min versions | refused | `evals/admin1_hosted.mjs`, docs/evidence/phase-6/admin1-hosted-2026-12-19T22-22-22.json | new |
+
+Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor; all Major and m1-m5, m7 fixed in migration 20261220150000
+and small code changes, each with a check that fails without the fix. m6 partly: see "Not verified".
+Ben signed in on the live site with both steps (one verified authenticator on hosted). Not verified in Phase 6:
+blocking a real person on hosted; the unblock list by hand on the phone (migration 20261220160000 is on hosted); reports from the app
+carry no note or page (the server accepts both).

@@ -53,6 +53,14 @@ class MoveNeedsRestart implements Exception {
   const MoveNeedsRestart();
 }
 
+/// Someone the user blocked (Phase 6): id and the name they had when the list was read.
+class BlockedPerson {
+  const BlockedPerson(this.userId, this.name);
+
+  final String userId;
+  final String name;
+}
+
 /// A sign-in that the person cancelled (closed the Google or Apple sheet).
 class SignInCancelled implements Exception {
   const SignInCancelled();
@@ -256,6 +264,41 @@ class AccountService {
   Future<Map<String, dynamic>> exportData() async {
     final data = await _client.rpc<Map<String, dynamic>>('export_my_data');
     return data;
+  }
+
+  /// Sends a message to support with [device] (platform, app version, language) attached.
+  /// The server allows 5 a day (decision 0016).
+  Future<void> contactSupport(String text, Map<String, Object?> device) async {
+    await _client.rpc<String>(
+      'open_support_ticket',
+      params: <String, Object?>{'p_body': text, 'p_device_info': device},
+    );
+  }
+
+  /// The people this user blocked, newest first.
+  Future<List<BlockedPerson>> blockedPeople() async {
+    final rows = await _client.rpc<List<dynamic>>('my_blocked_people');
+    return <BlockedPerson>[
+      for (final row in rows.cast<Map<String, dynamic>>())
+        BlockedPerson(row['user_id'] as String, row['display_name'] as String),
+    ];
+  }
+
+  /// Lifts a block: the person may join the user's boards again. False when there was no block.
+  Future<bool> unblockPerson(String userId) => _client.rpc<bool>(
+    'unblock_person',
+    params: <String, Object?>{'p_user_id': userId},
+  );
+
+  /// The lowest app version the server allows on [platform] (android, ios, windows), or null.
+  /// Readable before sign-in.
+  Future<String?> minVersion(String platform) async {
+    final row = await _client
+        .from('app_config')
+        .select('min_version')
+        .eq('platform', platform)
+        .maybeSingle();
+    return row?['min_version'] as String?;
   }
 
   /// The server's feature switches (for example "apple_sign_in"). Missing keys are off.

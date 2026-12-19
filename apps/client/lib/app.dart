@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'account/account_service.dart';
+import 'app_version.dart';
 import 'board/board_model.dart';
 import 'design/tokens.dart';
 import 'l10n/strings.dart';
@@ -24,6 +25,7 @@ import 'screens/line_lab_screen.dart';
 import 'screens/members_screen.dart';
 import 'screens/page_view_screen.dart';
 import 'screens/pane_bar.dart';
+import 'screens/update_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'sync/board_directory.dart';
 import 'sync/board_opener.dart';
@@ -122,6 +124,9 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   Timer? _checkTimer;
   bool _checking = false;
 
+  /// True when the server says this build is too old (app_config, Phase 6): only the update page shows.
+  bool _tooOld = false;
+
   /// Opens the start screen the demo asks for.
   @override
   void initState() {
@@ -142,6 +147,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       // A second start of the app (for example from an invite link) lands here (single instance).
       const DesktopPaneControl().onArgs = _openLink;
     }
+    unawaited(_checkVersion());
     unawaited(_followSignIn());
     final opener = switch (widget.start) {
       DemoStart.invite => _openInvite,
@@ -202,6 +208,29 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       publisher.dispose();
     }
     await _board.detach();
+  }
+
+  /// Asks the server for the lowest allowed version of this platform; an older build shows the update
+  /// page. A failed read never blocks the app (offline start keeps working).
+  Future<void> _checkVersion() async {
+    final accounts = widget.accounts;
+    if (accounts == null) return;
+    final platform = Platform.isAndroid
+        ? 'android'
+        : Platform.isIOS
+        ? 'ios'
+        : Platform.isWindows
+        ? 'windows'
+        : null;
+    if (platform == null) return;
+    try {
+      final minimum = await accounts.minVersion(platform);
+      if (minimum != null && versionBelow(appVersion, minimum) && mounted) {
+        setState(() => _tooOld = true);
+      }
+    } catch (_) {
+      // No answer: keep going.
+    }
   }
 
   /// The folder for each user's outbox and remembered board.
@@ -673,7 +702,9 @@ class _LoudLinesAppState extends State<LoudLinesApp>
           textDirection: _language.direction,
           child: DefaultTextStyle(
             style: const TextStyle(color: Ink.black),
-            child: widget.windowsPane
+            child: _tooOld
+                ? const UpdateScreen()
+                : widget.windowsPane
                 ? Column(
                     children: <Widget>[
                       const PaneBar(),
