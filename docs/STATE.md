@@ -87,6 +87,23 @@ Next 3 steps:
 1. Step 13 close review (reviewer), then merge PR #16 and step 12 (hosted migrations 20261218110000, 20261218120000).
 2. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
 
+Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6):
+1. Google sign-in. Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
+   Android client IDs, Supabase Google provider). Claude after "the Google clients exist": feature flag migration,
+   build with the web client id, GUEST-1 for Google on Ben's phone.
+2. Real shared drawing with a second device or person.
+   - Now, free: Ben's phone and PC on the local stack. Claude: a debug/profile network rule that allows plain http to
+     localhost only, adb reverse tcp:54321, phone and Windows builds with the local URL. Ben: sign in on both (codes
+     in local Mailpit), invite the phone from the PC, draw on both, report.
+   - A second person needs the hosted project: after the PR #16 merge and step 12 (hosted migrations), and item 4
+     for sign-in emails. Gate C applies before anyone else uses it.
+3. Windows sleep test (WIN-1, spike S4 pane). Ben: put the PC to sleep and wake it with the pane open, then press
+   Win+D and draw on it; Claude reads the pane's log (wake-up code has never run). Second screen: only if Ben has
+   one (his PC has one 3440x1440 screen). PC restart needs "start with Windows", which is Phase 5 work.
+4. Email provider for sign-in codes (SMTP for the hosted project), needed before Gate C. Ben: says whether he owns
+   a domain and creates the account (Claude never creates accounts). A paid plan goes through Gate B; prices are
+   checked when choosing [verify].
+
 Step 8 edge cases (not measured yet; decide in step 13 which need a test before Gate C):
 - turning the phone or resizing the Windows pane draws all 104 tiles in one frame (one long frame);
 - a clear, a big erase or a friend's change across many tiles shows old tiles for several frames (2 per frame);
