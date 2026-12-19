@@ -20,6 +20,8 @@ Hosted push works end to end (2026-12-19, Ben): Windows app draws, phone widget 
 the FCM secret format, see ATTEMPTS).
 Battery and sleep (Ben, 2026-12-19, hosted): phone unplugged, screen off 10 min, drew on Windows; widget showed it at once
 when the screen came on. PASS.
+Samsung sleeping apps (Ben, 2026-12-19, hosted): Loud Lines added to "sleeping apps", drew on Windows, the widget still
+updated. PASS. Ben took it out of the list afterwards.
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
 then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is
