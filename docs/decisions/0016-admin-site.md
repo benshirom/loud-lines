@@ -8,9 +8,12 @@ Ben's choices (2026-12-19): host on Netlify; plain TypeScript site (Vite + supab
   Every check is on the server, so a copy of the site, or a normal user calling the API directly, gets nothing.
 - The API calls only functions in exposed schemas, so admin functions are `public.admin_*`, granted to
   `authenticated` only, and each one starts with `private.require_admin()`. Anon cannot call them at all.
-- Actions that need the service role (ban a sign-in, delete an auth user) go through one Edge Function `admin`.
-  It checks the caller's own token by calling `private.require_admin()` through the database as that caller,
-  then acts with the service role, then writes the audit row.
+- Actions that need the service role (ban a sign-in, sign links for photos) go through one Edge Function `admin`.
+  It first calls the matching `admin_*` database function with the caller's own token, so the admin check and the
+  audit row happen in the database; only then does it act with the service role. A ban that half fails (database
+  blocked, sign-in not banned) is repaired by pressing again: "already_blocked" still sets the sign-in ban.
+- Deleting an account needs no service role: `admin_delete_user` runs the same `private.remove_account` as
+  `delete_my_account`, in the database (changed from the first plan, which put it in the Edge Function).
 
 ## Who is an admin
 - A row in `admin_users` (user id, added time, disabled time). Added only by a script Ben runs with the service role,
@@ -41,8 +44,11 @@ Ben's choices (2026-12-19): host on Netlify; plain TypeScript site (Vite + supab
   else's board I can leave or report. Their lines are not hidden.
 
 ## Delete on request
-Same hand-over as `delete_my_account` (0010): owned boards go to the longest-standing member, then the auth user is
-deleted. Running it on a real person's account is Gate D.
+Same hand-over as `delete_my_account` (0010), through the shared `private.remove_account`: owned boards go to the
+longest-standing member, the person's support tickets are deleted, then the auth user. The admin types the account's
+email to confirm; admin accounts are refused; the audit row keeps the id and board counts, not the email. Guests have
+no email, so they cannot be deleted from the site (they can delete themselves, and unused guests go after 30 days).
+Running it on a real person's account is Gate D.
 
 ## Rejected
 - A hidden admin web route inside the app: PLAN says no browser version for users, and it would mix admin code into

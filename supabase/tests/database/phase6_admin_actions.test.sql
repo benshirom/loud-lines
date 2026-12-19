@@ -70,7 +70,8 @@ insert into admin_calls values
   ('close_ticket',     $$ select public.admin_close_ticket(gen_random_uuid(), 'r') $$),
   ('set_min_version',  $$ select public.admin_set_min_version('android', '1.2.3', 'r') $$),
   ('set_feature_flag', $$ select public.admin_set_feature_flag('apple_sign_in', true, 'r') $$),
-  ('list_audit',       $$ select * from public.admin_list_audit() $$);
+  ('list_audit',       $$ select * from public.admin_list_audit() $$),
+  ('delete_user',      $$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007d1', 'act-di@example.test', 'r') $$);
 
 -- Every admin function is refused for anon (no right to call), a normal user and a one-step admin.
 select pg_temp.act_as_anon();
@@ -250,7 +251,30 @@ select lives_ok($$ select public.admin_close_ticket(pg_temp.id('ticket'), 'fixed
 select lives_ok($$ select public.admin_set_min_version('android', '0.0.2', 'old widget bug') $$, 'set a minimum version');
 select throws_ok($$ select public.admin_set_min_version('android', 'latest', 'x') $$, '23514', null, 'a bad version is refused');
 select throws_ok($$ select public.admin_set_min_version('linux', '1.0.0', 'x') $$, 'P0002', 'unknown_platform', 'unknown platform');
+
+-- Delete on request. Bo owns the board with Cy: the board goes to Cy. Cy's ticket stays (Cy is not deleted).
+select throws_ok($$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007b1', 'someone@example.test', 'asked') $$,
+  'P0001', 'email_does_not_match', 'a wrong confirm email is refused');
+select throws_ok($$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007a1', 'act-ada@example.test', 'x') $$,
+  'P0001', 'cannot_delete_admin', 'an admin account cannot be deleted from the site');
+select throws_ok($$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007b1', 'act-bo@example.test', '') $$,
+  'P0001', 'reason_needed', 'deleting needs a reason');
+select is((select public.admin_delete_user('00000000-0000-0000-0000-0000000007b1', 'ACT-BO@example.test', 'user asked by email')),
+  '{"boards_deleted": 0, "boards_handed_over": 1}'::jsonb, 'Bo is deleted; the board is handed over');
 select pg_temp.act_as_owner();
+select is((select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000007b1'), 0::bigint, 'the auth user is gone');
+select is((select owner_id from public.boards where id = pg_temp.id('board')), '00000000-0000-0000-0000-0000000007c1'::uuid,
+  'Cy owns the board now');
+select is((select count(*) from public.operations where board_id = pg_temp.id('board') and author_id is null), 1::bigint,
+  'Bo''s line stays on the board without an author');
+select is((select count(*) from public.admin_audit_log where action = 'delete_user' and details::text like '%act-bo%'), 0::bigint,
+  'the audit row does not keep the email');
+insert into public.support_tickets (user_id, body) values ('00000000-0000-0000-0000-0000000007d1', 'please delete me');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
+select lives_ok($$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007d1', 'act-di@example.test', 'asked') $$,
+  'Di is deleted');
+select pg_temp.act_as_owner();
+select is((select count(*) from public.support_tickets where body = 'please delete me'), 0::bigint, 'Di''s tickets are deleted too');
 
 -- The log: every opening has its basis; every row names the admin.
 select results_eq($$ select details ->> 'report_id' is not null, details ->> 'consent_user_id' is not null
@@ -263,7 +287,8 @@ select results_eq($$ select action from public.admin_audit_log order by id $$,
             ('view_user'), ('view_user'), ('block_user'), ('unblock_user'),
             ('set_plan'), ('set_plan'), ('set_plan_limits'),
             ('list_reports'), ('list_reports'), ('open_board'), ('open_board'), ('block_board'), ('close_report'),
-            ('unblock_board'), ('open_board'), ('list_tickets'), ('list_tickets'), ('close_ticket'), ('set_min_version') $$,
+            ('unblock_board'), ('open_board'), ('list_tickets'), ('list_tickets'), ('close_ticket'), ('set_min_version'),
+            ('delete_user'), ('delete_user') $$,
   'exactly one audit row per successful action, in order');
 
 select * from finish();

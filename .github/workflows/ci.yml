@@ -120,6 +120,8 @@ jobs:
         env:
           FLUTTER_EXE: flutter
         run: node evals/widget_push.mjs
+      - name: ADMIN-FN (admin Edge Function: refusals, sign-in ban, opening a board with photo links)
+        run: node evals/admin_function.mjs
       - name: SYNC-3 (draw offline, kill, reopen)
         env:
           DART_EXE: dart

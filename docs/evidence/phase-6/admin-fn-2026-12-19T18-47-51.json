@@ -1,0 +1,108 @@
+{
+  "eval": "ADMIN-FN",
+  "when": "2026-12-19T18:47:51.468Z",
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "no token is refused (401)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a normal user cannot ban (403 not_admin)",
+      "ok": true,
+      "detail": "{\"status\":403,\"body\":{\"error\":\"not_admin\"}}"
+    },
+    {
+      "name": "an admin with only the email step cannot ban (403)",
+      "ok": true,
+      "detail": "{\"status\":403,\"body\":{\"error\":\"not_admin\"}}"
+    },
+    {
+      "name": "after the refusals Cy is not banned",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a normal user cannot open a board (403)",
+      "ok": true,
+      "detail": "{\"status\":403,\"body\":{\"error\":\"not_admin\"}}"
+    },
+    {
+      "name": "a request without a reason is refused (400)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "an unknown action is refused (400)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a two-step admin bans a user (200)",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":{\"blocked\":true,\"repeated\":false}}"
+    },
+    {
+      "name": "the sign-in ban is set",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the banned user cannot refresh the session",
+      "ok": true,
+      "detail": "status 400"
+    },
+    {
+      "name": "banning again repairs a half-done ban",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":{\"blocked\":true,\"repeated\":true}}"
+    },
+    {
+      "name": "a two-step admin unbans (200)",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":{\"blocked\":false,\"repeated\":false}}"
+    },
+    {
+      "name": "the sign-in ban is lifted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the unbanned user signs in again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "without a report the board does not open (403)",
+      "ok": true,
+      "detail": "{\"status\":403,\"body\":{\"error\":\"no_report_or_consent\"}}"
+    },
+    {
+      "name": "with a report the board opens (200)",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":{\"page\":{\"number\":1,\"cleared_at\":null,\"created_at\":\"2026-12-19T18:47:49.004474+00:00\"},\"board\":{\"kind\":\"couple\",\"name\":\"Admin eval\",\"board_id\":\"cee0eac8-e71b-40c5-9b6d-3827487ee055\"},\"pages\":[{\"number\":1,\"op_count\":1,\"cleared_at\":null,\"created_at\":\"2026-12-19T18:47:49.004474+00:"
+    },
+    {
+      "name": "the opened board has a link for its photo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the photo link downloads the photo",
+      "ok": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "the audit log has block, unblock and one opening, in order",
+      "ok": true,
+      "detail": "[\"block_user\",\"unblock_user\",\"open_board\"]"
+    },
+    {
+      "name": "every audit row names Ada",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

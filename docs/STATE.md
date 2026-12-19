@@ -3,9 +3,11 @@
 ## Now: Phase 6 (admin site) started 2026-12-19, branch phase-6/admin-site (from main 1cb50e1)
 - Plan: docs/plans/phase-6.md, approved by Ben 2026-12-19 (Netlify, plain TypeScript site, block a person as assumed).
   Design: decision 0016. Done: step 1, step 2 (migration 20261220100000 admin core), step 3 (migration
-  20261220110000 admin actions, reports, tickets, consent, min version, plan end dates). Local only; pgTAP 378 PASS.
-  TOTP turned on in the local config (local stack needs a restart to pick it up).
-  Next: step 4 (Edge Function `admin`: sign-in ban, delete on request, photos for an opened board).
+  20261220110000 admin actions, reports, tickets, consent, min version, plan end dates), step 4 (migration
+  20261220120000 admin_delete_user + shared remove_account; Edge Function supabase/functions/admin: ban, unban,
+  open board with photo links; evals/admin_function.mjs ADMIN-FN 20/20, in CI). Local only; pgTAP 391 PASS.
+  TOTP on in the local config; the local stack was restarted 2026-12-19 to pick it up.
+  Next: step 5 (server enforcement of account blocks, board blocks and person blocks).
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19
