@@ -2,6 +2,7 @@
 // stored operations, its name is the page number and page_seq, the throttle retry reports again, a clear gives
 // the empty next page, and my own widget is shown at once. The image itself is checked by decoding the PNG.
 
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -158,6 +159,7 @@ void main() {
     host: host,
     deviceId: () => 'my-phone',
     pause: pause,
+    paintDelay: const Duration(milliseconds: 20),
     errorWait: const Duration(milliseconds: 50),
   )..start();
 
@@ -291,6 +293,94 @@ void main() {
       p.dispose();
     });
   });
+
+  testWidgets(
+    'in the background it sends the image painted in front and paints nothing',
+    (tester) async {
+      await tester.runAsync(() async {
+        var paintsInBackground = 0;
+        var inFront = true;
+        final p = WidgetPublisher(
+          engine: engine,
+          server: server,
+          host: host,
+          pause: const Duration(hours: 1),
+          paintDelay: const Duration(milliseconds: 20),
+          painter: (items, {photos = const {}}) async {
+            if (!inFront) paintsInBackground++;
+            return paintBoardPng(items, photos: photos);
+          },
+        )..start();
+        await engine.add(_line(engine));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(host.shown, <String>[
+          'board/1-1',
+        ], reason: 'painted in front after the short delay');
+        await engine.add(
+          _line(engine),
+        ); // drawn, then Home at once: seq 2 was never painted
+        inFront = false;
+        p.setInFront(false);
+        await p.flush();
+        expect(
+          paintsInBackground,
+          0,
+          reason: 'Android does not finish painting in the background',
+        );
+        expect(server.reports, <String>[
+          'board/widget/1-1.png',
+        ], reason: 'the newest painted image goes out');
+        expect(p.dirty, isTrue, reason: 'seq 2 still has to reach the widgets');
+        inFront = true;
+        p.setInFront(true);
+        await p.publishNow();
+        expect(
+          server.reports.last,
+          'board/widget/1-2.png',
+          reason: 'back in front, the rest is sent',
+        );
+        expect(p.dirty, isFalse);
+        p.dispose();
+      });
+    },
+  );
+
+  testWidgets(
+    'a painting that never finishes is given up and does not block the next one',
+    (tester) async {
+      await tester.runAsync(() async {
+        var calls = 0;
+        final p = WidgetPublisher(
+          engine: engine,
+          server: server,
+          host: host,
+          pause: const Duration(hours: 1),
+          paintDelay: const Duration(hours: 1),
+          paintTimeout: const Duration(milliseconds: 100),
+          errorWait: const Duration(hours: 1),
+          painter: (items, {photos = const {}}) {
+            calls++;
+            return calls == 1
+                ? Completer<Uint8List>().future
+                : paintBoardPng(items, photos: photos);
+          },
+        )..start();
+        await engine.add(_line(engine));
+        expect(
+          await p.publishNow(),
+          isFalse,
+          reason: 'the stuck painting timed out',
+        );
+        expect(
+          await p.publishNow(),
+          isTrue,
+          reason: 'the next try is not blocked',
+        );
+        expect(server.reports, <String>['board/widget/1-1.png']);
+        p.dispose();
+      });
+    },
+  );
 
   testWidgets('an empty page paints only paper', (tester) async {
     await tester.runAsync(() async {

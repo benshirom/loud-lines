@@ -137,9 +137,9 @@ object WidgetStore {
         File(context.filesDir, "widget").listFiles()?.forEach { it.delete() }
     }
 
-    /** Deletes image files of boards that no widget shows. */
+    /** Deletes image files of boards that no widget shows and that are not my boards anymore. */
     private fun dropUnusedImages(context: Context) {
-        val used = widgetBoards(context).toSet()
+        val used = widgetBoards(context).toSet() + boards(context).map { it.id }
         val edit = prefs(context).edit()
         File(context.filesDir, "widget").listFiles()?.forEach { file ->
             val board = file.nameWithoutExtension

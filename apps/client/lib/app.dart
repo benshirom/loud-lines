@@ -176,11 +176,14 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      // Widget rule 1: going to the background publishes a waiting widget image now.
+      // Widget rule 1: going to the background sends the waiting widget image now. It was painted while
+      // in front: Android does not finish painting in the background.
+      _publisher?.setInFront(false);
       unawaited(_publisher?.flush());
     }
     if (state == AppLifecycleState.resumed) {
       unawaited(_board.resume());
+      _publisher?.setInFront(true);
       // New widgets or a new push token since last time; images missed while asleep.
       unawaited(_devices?.sync());
       if (_boardId case final board?) unawaited(_checkBoard(board));

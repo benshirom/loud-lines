@@ -96,7 +96,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** My own new image: kept if newer and if a widget shows that board; decoded off the main thread. */
+    /** My own new image: kept if newer and if it is one of my boards; decoded off the main thread. */
     private fun showImage(call: MethodCall, result: MethodChannel.Result) {
         val board = call.argument<String>("board")
         val number = call.argument<Number>("number")?.toLong()
@@ -106,7 +106,8 @@ class MainActivity : FlutterActivity() {
             result.error("bad_args", "board, number, seq and png are needed", null)
             return
         }
-        if (board !in WidgetStore.widgetBoards(this)) {
+        // Kept for every board of mine, so a widget added later shows the drawing at once.
+        if (board !in WidgetStore.widgetBoards(this) && WidgetStore.boards(this).none { it.id == board }) {
             result.success(false)
             return
         }
