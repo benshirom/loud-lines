@@ -7,7 +7,11 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
 - Ben checked on his phone by hand on 2026-12-19 (S Pen width, new screens): "looks great". Phone only: the Windows app was not checked by hand. Ben saw that the home widget does not show the board: expected, the installed widget is the S3 spike and the app does not feed it yet (Phase 5). Windows hand check (2026-12-19): works; Ben found the line a bit thick there (mouse; width from speed, full base width). Fixed: a mouse line stores an even pressure of 0.5 (mousePressure in board_view.dart), so it gets the pen width (0.7) and friends see the same line. He expects edge cases
   to cover later; the known ones are listed under "Step 8 edge cases" below.
-- Next: step 12 (hosted migrations) after the merge and step 13 (close review, which also reviews steps 8 and 11).
+- Step 12 done early, 2026-12-19, with Ben's OK ("run freely"): hosted had 0 users and 0 operations (read-only
+  check), then `db push` applied 20261218110000, 20261218120000 and 20261219100000 (google_sign_in on). Hosted
+  advisors: only expected WARNs (security definer RPCs for signed-in users, anonymous guests), no errors.
+- Next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
+  panel; needs the phone on USB), then step 13 (close review, which also reviews steps 8 and 11).
 - Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
   (lib/board/tile_layer.dart: 8 x 13 tiles, new lines drawn on top at once, other changes rebuild only touched tiles,
   2 per frame, toImageSync); live lines in their own layer; pen base width 0.7 of the style. On Ben's phone
@@ -59,8 +63,7 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   editable boards = owner pick, then most recently used (pick_editable_board); can_write_board for the UI.
 - Local stack: `C:\dev\tools\supabase\supabase.exe start --workdir .`; `db reset`; `test db` (143 tests).
   Evals: access1, plan1, board1, guest1/guest2 `--runs 2`. Keep runs small (sign-in limit).
-- Hosted project: the new migration is NOT pushed. Push only after the Phase 4 merge. Before that, check that
-  the hosted operations table is empty (the migration numbers existing rows; Gate D if real user data exists).
+- Hosted project: all Phase 4 migrations pushed on 2026-12-19 (hosted was empty: 0 users, 0 operations).
 
 Done this session (2026-12-18), with evidence:
 - docs/plans/phase-4.md and decision 0011. Branch phase-4/live-board, 3 local commits, not pushed.
@@ -84,8 +87,7 @@ Done this session (2026-12-18), with evidence:
 Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). The synced board in a running app window and on a phone. Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Step 13 close review (reviewer), then merge PR #16 and step 12 (hosted migrations 20261218110000, 20261218120000).
-2. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
+1. Google sign-in on the phone (hosted build, evals/phone_hosted.ps1), then step 13 close review, then merge PR #16.
 
 Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6):
 1. Google sign-in. 2026-12-19, done with Ben in Chrome: consent screen (External, Testing, Ben as test user), web client (redirect to the hosted callback) and Android client (debug key SHA-1 F0:1F...D8:CE); Ben set the Supabase Google provider (Client IDs: web, then Android). Migration 20261219100000 turns the flag on (local, pgTAP 162). The web client secret showed up once in a page read by Claude: Ben should add a new secret in Google, put it in Supabase and disable the old one. Was: Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
