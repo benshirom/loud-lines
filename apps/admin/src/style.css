@@ -58,7 +58,7 @@ td { border-bottom: 1px solid var(--ink); padding: 8px; vertical-align: top; }
 tr.pick { cursor: pointer; }
 tr.pick:hover td, tr.pick:focus-visible td { background: #e7dcc6; }
 .num { font-variant-numeric: tabular-nums; }
-.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; direction: ltr; unicode-bidi: isolate; text-align: start; }
 
 /* Panels and states. */
 .panel { border: var(--rule); padding: 16px; margin: 16px 0; background: var(--paper); }
@@ -76,3 +76,12 @@ dialog::backdrop { background: rgba(20, 20, 20, 0.45); }
 dialog .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 
 .lang { margin-inline-start: 8px; }
+
+/* Added for the Phase 6 pages: kept text, photos from an opened board, number blocks, day bars. */
+.pre { white-space: pre-wrap; }
+.photo { display: block; max-inline-size: 320px; border: var(--rule); margin: 8px 0; }
+.numbers { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+.numbers > div { border: var(--rule); padding: 8px 12px; min-inline-size: 150px; }
+.numbers .big { display: block; font-family: var(--display); font-size: 44px; line-height: 1; }
+.bar-cell { display: flex; align-items: center; gap: 8px; }
+.bar { display: inline-block; block-size: 14px; background: var(--red); min-inline-size: 2px; }

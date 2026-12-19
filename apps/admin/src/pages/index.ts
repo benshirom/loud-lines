@@ -2,6 +2,11 @@
 // Owns the Page type. Used by main.ts. Add a new page here and give it a nav_* text in i18n.ts.
 
 import type { TextKey } from "../i18n";
+import { auditPage } from "./audit";
+import { plansPage } from "./plans";
+import { reportsPage } from "./reports";
+import { supportPage } from "./support";
+import { systemPage } from "./system";
 import { usersPage } from "./users";
 
 export type Page = {
@@ -10,4 +15,4 @@ export type Page = {
   render: (root: HTMLElement) => void | Promise<void>;
 };
 
-export const pages: Page[] = [usersPage];
+export const pages: Page[] = [usersPage, plansPage, reportsPage, supportPage, systemPage, auditPage];

@@ -43,6 +43,13 @@ function render(root: HTMLElement) {
   form.addEventListener("submit", (e) => { e.preventDefault(); void search(); });
   root.append(form, status.el, results, detail);
   query.focus();
+  // "Open user" on the Support page hands over an id.
+  const handed = sessionStorage.getItem("ll-admin-open-user");
+  if (handed) {
+    sessionStorage.removeItem("ll-admin-open-user");
+    query.value = handed;
+    void openUser(handed);
+  }
 }
 
 /** The results table. */

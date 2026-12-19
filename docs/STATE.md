@@ -7,7 +7,10 @@
   20261220120000 admin_delete_user + shared remove_account; Edge Function supabase/functions/admin: ban, unban,
   open board with photo links; evals/admin_function.mjs ADMIN-FN 20/20, in CI). Local only; pgTAP 391 PASS.
   Step 5 done (migration 20261220130000 blocks; pgTAP 423 PASS). TOTP on in the local config (stack restarted).
-  Step 6 done: evals/admin1.mjs ADMIN-1 105/105, in CI. Next: steps 7-8 (the site, apps/admin, Vite + TypeScript).
+  Step 6 done: evals/admin1.mjs ADMIN-1 (now 115/115, 20 functions), in CI. Steps 7, 8, 9 done: apps/admin site
+  (all six pages, checked by hand on the local stack), admin_system_stats. Local test admin: site-admin@example.test
+  (local stack only). Next: step 10 (app: report, block a person, contact support, update screen), then step 11
+  (hosted + Netlify: needs Ben's OK) and step 12 (reviewer, EVAL_REPORT, PR).
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19
