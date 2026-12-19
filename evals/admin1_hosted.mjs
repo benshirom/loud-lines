@@ -79,6 +79,10 @@ try {
   check('guest cannot make itself an admin', selfAdmin.status === 401 || selfAdmin.status === 403, `${selfAdmin.status}`);
   const who = await call('POST', '/rest/v1/rpc/admin_whoami', token, {});
   check('whoami says the guest is not an admin', who.body?.is_admin_user === false, JSON.stringify(who.body));
+  const blockedAnon = await call('POST', '/rest/v1/rpc/my_blocked_people', null, {});
+  check('no token cannot read a blocked list', [401, 403, 404].includes(blockedAnon.status), `${blockedAnon.status}`);
+  const blockedGuest = await call('POST', '/rest/v1/rpc/my_blocked_people', token, {});
+  check('a new guest has an empty blocked list', blockedGuest.status === 200 && Array.isArray(blockedGuest.body) && blockedGuest.body.length === 0, `${blockedGuest.status}`);
   const config = await call('GET', '/rest/v1/app_config?select=platform,min_version', null);
   check('anyone reads the minimum versions (3 platforms)', config.status === 200 && config.body.length === 3, `${config.status}`);
 } finally {

@@ -17,7 +17,7 @@
   Ben signed in with both steps (2026-12-19) and checked the new app screens on his phone against hosted:
   all work (2026-12-20). CI 7/7 on PR #18. NEXT FOR BEN: merge PR #18. Then Phase 7 (Gate C).
   2026-12-20: "people you blocked" list with unblock on the account page (migration 20261220160000, pgTAP 459,
-  app tests 567). Local only: the migration waits for Ben's OK to go to hosted.
+  app tests 567). Pushed to hosted with Ben's OK (list matches; hosted probe 55/55); app reinstalled on Ben's phone.
   Open: app reports have no note or page.
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 

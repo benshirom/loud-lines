@@ -126,10 +126,10 @@ Not verified in Phase 5: SmartScreen on a downloaded setup (unsigned; certificat
 | App tests | pass, 567; analyze and format clean; members layout and A11Y checks pass with the new buttons | all | `flutter test` | +10 (block, report, support, version) |
 | SEC-1 (admin site) | `npm audit --omit=dev`: 0 issues; the bundle holds only the publishable key (reviewer) | no high issue | CI job | new |
 | App screens on Ben's phone (hosted) | pass: block and report confirm steps, report reaches the admin site, contact support reaches the admin site with device info, "update needed" shows for a high minimum and goes away at 0.0.0, all logged | works by hand | Ben, 2026-12-20, S25 Ultra, evals/phone_hosted.ps1 build | new |
-| ADMIN-1 hosted (stranger probe) | pass, 53/53: no token and a fresh guest refused by all 21 admin functions, the admin function and the admin tables; anyone reads min versions | refused | `evals/admin1_hosted.mjs`, docs/evidence/phase-6/admin1-hosted-2026-12-19T20-18-22.json | new |
+| ADMIN-1 hosted (stranger probe) | pass, 55/55 (2026-12-20, + blocked list closed to strangers): no token and a fresh guest refused by all 21 admin functions, the admin function and the admin tables; anyone reads min versions | refused | `evals/admin1_hosted.mjs`, docs/evidence/phase-6/admin1-hosted-2026-12-19T22-22-22.json | new |
 
 Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor; all Major and m1-m5, m7 fixed in migration 20261220150000
 and small code changes, each with a check that fails without the fix. m6 partly: see "Not verified".
 Ben signed in on the live site with both steps (one verified authenticator on hosted). Not verified in Phase 6:
-blocking a real person on hosted; the unblock list on hosted (migration 20261220160000 not pushed yet); reports from the app
+blocking a real person on hosted; the unblock list by hand on the phone (migration 20261220160000 is on hosted); reports from the app
 carry no note or page (the server accepts both).
