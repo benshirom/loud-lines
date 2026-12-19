@@ -1,4 +1,10 @@
-Phase: 4 (live board), in progress on branch phase-4/live-board, draft PR #16. Plan: docs/plans/phase-4.md.
+Phase: 5 (widget and Windows pane), started 2026-12-19 on branch phase-5/widget-pane (from main 75c4633).
+Plan: docs/plans/phase-5.md, written and shown to Ben; waiting for his OK before building (step 1, decision 0015 next).
+Phase 4 is merged (PR #16). The iOS simulator check passed on attempt 3 (run 50480837229, docs/ATTEMPTS.md).
+Python is not installed on this PC (only the Store shortcut): use node or PowerShell for scripts.
+
+----- Phase 4 record below -----
+Phase: 4 (live board), done and merged (PR #16). Plan: docs/plans/phase-4.md.
 Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq); 0013 (screens).
 
 ## Start here (next session)

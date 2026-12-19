@@ -1,0 +1,62 @@
+# Phase 5 plan: widget and Windows pane
+
+Written 2026-12-19 at the start of Phase 5 (docs/PLAN.md section 11). Branch `phase-5/widget-pane`, from main at 75c4633.
+Exit: WIDGET-1, WIDGET-2, WIN-1, WIN-2, plus Ben's check on his own phone and computer.
+Builds on: decision 0005 (Android widget by silent FCM push, spike S3), 0006 (Windows pane owned by Progman, spike S4),
+0008 (iOS widget in CI), 0011 (operations and page_seq), 0014 (tiled board). Widget rules: PLAN.md section 5.
+Who does what: PLAN.md section 7A. The update path and the native pane are core areas: the Lead writes them.
+Phase 5 is several sessions; each session ends with STATE.md and this table updated.
+
+## The update path (to be fixed in decision 0015, step 1)
+1. The app sees a drawing pause of about 20 s on a board, or goes to the background.
+2. It paints the visible page into a small PNG (from the page state, not a screenshot), tagged with the page and its
+   `page_seq` (widget rule 2).
+3. It uploads the PNG to the private `board-files` bucket under `<board id>/widget/<seq>.png`.
+4. It calls one Edge Function, `board-image`. The function checks with the caller's own sign-in that the caller may
+   write on the board, keeps the image only if it is newer than the stored one, throttles per board (at most one push
+   per board every 15 s; the app retries after the time the function returns), and sends a data-only FCM push to the
+   devices that have a widget for this board. The push carries a short-lived signed URL on the storage host only.
+5. On each phone, the Kotlin service (no Flutter) checks the host, downloads, keeps the image only if it is complete
+   and newer, and redraws only the widgets set to that board.
+6. My own widget is updated at once by my app, with no push.
+
+Tables (new migration): `devices` (my push tokens, only my rows), `widget_boards` (which device has a widget for which
+board; only members), `board_images` (newest image per board: page, seq, path, time). RLS on all three; removed
+members get no pushes (the function checks membership at send time).
+
+## Steps
+
+| # | Step | Who | Check | Status |
+|---|---|---|---|---|
+| 1 | Plan and decision 0015 (update path, tables, throttle, image size, widget per board, hide option) | Lead | - | in progress |
+| 2 | Migration: `devices`, `widget_boards`, `board_images`, RPC "set newer image only"; storage rule for `<board>/widget/` | Lead | `supabase db reset`, pgTAP (incl. older seq refused, non-member refused, view-only refused); ACCESS-1 covers board images | |
+| 3 | Edge Function `board-image`: caller check, newer only, throttle, signed URL, FCM HTTP v1 send; FCM key as a Supabase secret | Lead | Deno tests with a fake FCM on the local stack; mutation runs | |
+| 4 | App: pause and background detection, page to PNG, upload, call the function, retry after throttle; register the FCM token; update my own widget directly | Lead | unit tests (pause timer, newer only, retry); end to end on the local stack | |
+| 5 | Android widget for real: each widget picks its board (setup screen when added), small and wide sizes, last good image offline, tap opens that board, "hide on home screen" per board (shows the board name, no drawing), never empty after setup | Lead (Kotlin, path), builder (setup screen from a packet) | widget tests; Kotlin build in CI; WIDGET-2 | |
+| 6 | Android checks on Ben's phone: WIDGET-1 for the full chain (draw, pause, export, upload, push, widget) 20 runs; WIDGET-2 (two widgets, two boards, never mixed); Samsung "sleeping apps"; phone asleep on battery | runner (20 runs), Ben (hand checks) | WIDGET-1 19 of 20 within 60 s; WIDGET-2 0 mixes | |
+| 7 | Windows pane in the real app: no title bar, own move and resize handles, remember place, size and mode, keep its own logical size after a scale change, single instance (a second start brings the first one forward and passes an invite link), test-only channel methods only in test builds | Lead | widget tests where possible; `evals/win2_s4.ps1` adapted | |
+| 8 | Tray icon and menu (show, pin, desktop or normal mode, start with Windows, quit); "start with Windows" opt-in, off by default | Lead (native tray), builder (Flutter settings rows) | build; hand check | |
+| 9 | WIN-1 and WIN-2 on the real pane: PC restart (with autostart), sleep, scale change, display change, Explorer restart, Win+D | Lead, Ben | WIN-1, WIN-2 evals and Ben's hand check | |
+| 10 | Windows installer: per-user install, no admin; check which warning screens appear unsigned (SmartScreen) and what signing would cost [verify] | builder (script from a packet), Lead | install, start, uninstall on Ben's PC | |
+| 11 | iOS: widget reads the last image from the App Group file; snapshot test of the widget view (design A from decision 0008) in CI. No push on iOS (needs the paid Apple account, Gate B) | Lead | `s5-ios-widget` workflow | |
+| 12 | Hosted project: push the migration, deploy `board-image`, set the FCM secret | Lead, with Ben's OK | `migration list`, function test on hosted | |
+| 13 | Close: reviewer, EVAL_REPORT, learning note, STATE.md, PR | reviewer, Lead | 0 Critical / 0 Major open | |
+
+## Needs Ben
+- His phone on USB for steps 6 and 9-type checks; two widgets on the home screen for WIDGET-2.
+- Samsung battery check by hand: phone unplugged, screen off for about 30 minutes, then a drawing from Windows.
+- A PC restart with "start with Windows" on (step 9). A second screen only if he has one (WIN-1 "display change").
+- OK before anything changes on the hosted project (step 12). The Firebase key stays in `C:\dev\secrets` and goes
+  straight into Supabase secrets; it is never printed.
+
+## Gates in this phase
+- Gate B: a code-signing certificate for the installer, if Ben wants one (not needed while only Ben installs).
+  The Apple account is not part of Phase 5.
+- Gate C: the installer or the widget reaching anyone except Ben.
+
+## Phase 1 Minors carried here
+Remove the S4 test-only channel methods from release builds (step 7); limit the push URL to the storage host
+(steps 3 and 5); the Firebase service account key is needed now for the function (step 3), so it stays.
+
+## Not in this phase
+A live widget on iOS (never promised; PLAN.md section 4), widget push on iOS (Gate B), Windows on ARM, a store listing.
