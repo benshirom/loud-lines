@@ -15,6 +15,8 @@ const status = JSON.parse(execFileSync(SUPABASE, ['status', '-o', 'json', '--wor
 export const API = status.API_URL;
 const MAIL = status.MAILPIT_URL;
 const PUBLIC_KEY = status.PUBLISHABLE_KEY;
+// The publishable key is public (it ships in the app); the SYNC-3 device script needs it.
+export const PUBLISHABLE_KEY = PUBLIC_KEY;
 const SERVER_KEY = status.SECRET_KEY;
 if (!/^http:\/\/127\.0\.0\.1:/.test(API)) throw new Error(`refusing to run against ${API}: local stack only`);
 
@@ -108,9 +110,9 @@ export async function makeAccount(label, name) {
   return { email, id: session.user.id, token: session.access_token };
 }
 
-/** Writes an eval summary to docs/evidence/phase-3 and prints its last line. */
-export function writeEvidence(name, summary) {
-  const out = join(REPO, 'docs', 'evidence', 'phase-3');
+/** Writes an eval summary to docs/evidence/<phase> (phase-3 unless given) and returns the file path. */
+export function writeEvidence(name, summary, phase = 'phase-3') {
+  const out = join(REPO, 'docs', 'evidence', phase);
   mkdirSync(out, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const file = join(out, `${name}-${stamp}.json`);

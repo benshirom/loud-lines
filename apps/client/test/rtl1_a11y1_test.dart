@@ -24,6 +24,10 @@ const List<DemoStart> screens = <DemoStart>[
   DemoStart.boardDrawing,
   DemoStart.invite,
   DemoStart.lineLab,
+  DemoStart.boardList,
+  DemoStart.join,
+  DemoStart.members,
+  DemoStart.history,
 ];
 
 /// Pumps one screen at one size, language and text scale, and lets motion finish.
@@ -93,10 +97,10 @@ void main() {
       tester,
     ) async {
       await pumpScreen(tester, DemoStart.invite, AppLanguage.he);
-      final code = tester.widget<Text>(find.text('K7Q 4M2'));
+      final code = tester.widget<Text>(find.text('K7Q4 M2HX'));
       expect(code.textDirection, TextDirection.ltr);
       final label = tester.getRect(find.text('קוד הזמנה'));
-      final codeRect = tester.getRect(find.text('K7Q 4M2'));
+      final codeRect = tester.getRect(find.text('K7Q4 M2HX'));
       expect(
         (codeRect.right - label.right).abs(),
         lessThan(4),

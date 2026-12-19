@@ -1,6 +1,6 @@
-// Spike S1: measures frame times while drawing, for eval PERF-1.
+// Frame timing for benchmarks (PERF-1, PERF-3): collects engine frame timings and sums them up.
 // Owns the collected FrameTiming list and the summary numbers.
-// Used by s1_main.dart. Throwaway code for Phase 1 only.
+// Used by the board benchmark (board_perf_main.dart) and the S1 spike.
 
 import 'dart:math';
 import 'dart:ui' show FramePhase;
@@ -128,6 +128,32 @@ class FrameRecorder {
       shareWithin8ms: share(8.3),
     );
   }
+
+  /// Screen refreshes with no new frame in the gaps that start between [fromMicros] and
+  /// [toMicros] (the engine clock, as Timeline.now gives it). Call after [stop].
+  /// Used by PERF-3 to count the stutter right after one undo or erase.
+  int droppedBetween(int fromMicros, int toMicros) {
+    final starts =
+        _timings
+            .map((t) => t.timestampInMicroseconds(FramePhase.vsyncStart))
+            .toList()
+          ..sort();
+    final period = 1000 / refreshRate;
+    var dropped = 0;
+    for (var i = 1; i < starts.length; i++) {
+      if (starts[i - 1] < fromMicros || starts[i - 1] > toMicros) continue;
+      final gap = (starts[i] - starts[i - 1]) / 1000;
+      if (gap > period * 1.5) dropped += (gap / period).round() - 1;
+    }
+    return dropped;
+  }
+
+  /// How many frames started between [fromMicros] and [toMicros]. PERF-3 needs this above 0 for
+  /// every window, or droppedBetween would read 0 for a clock mismatch (review m5).
+  int framesBetween(int fromMicros, int toMicros) => _timings
+      .map((t) => t.timestampInMicroseconds(FramePhase.vsyncStart))
+      .where((s) => s >= fromMicros && s <= toMicros)
+      .length;
 
   /// Time between the starts of consecutive frames. Build and raster times
   /// miss work done outside a frame (for example in a touch handler), but

@@ -51,3 +51,34 @@ lines (0.4 s), so that adds about 2.6 extra batches per second. Real drawing has
 - Budget for COST-2: at most 300 batches per drawing minute per device.
 - Use private channels with RLS (sync rule 9). The spike used a public channel with throwaway data.
 - Watch the peak rate per project. Before public release (Gate B, Pro plan), measure again with several pairs.
+
+## Phase 4: built and measured on the local stack (2026-12-18)
+- `lib/sync/live_channel.dart` (`LiveLink` interface, Supabase private channel `board:<id>`, presence key = device id,
+  so my other devices count as "others"), `live_points.dart` (batches only on the 200 ms tick, so one batch carries the
+  end of one line and the start of the next), `live_session.dart` (wiring with the sync engine; a stored line sends
+  a hint `{page, seq}` so others fetch it at once; friends' live lines go away when their operation lands).
+- A live line uses the id its stroke operation will get, so the live copy and the stored line are matched exactly.
+- `evals/sync1.mjs`, 60 s of fake-finger drawing between two devices on the local stack: 2950 of 2950 points arrived
+  live, p50 109 ms, p95 190 ms, max 231 ms (includes up to 200 ms waiting for the batch); 273 batches per drawing
+  minute (COST-2 <= 300); drawing alone sent 0 batches and 0 hints (COST-1); finished lines arrived through the hint
+  p95 76 ms. Local network: the hosted project in eu-central-1 adds the trip measured in S2 (p95 under 190 ms).
+- The client delivers broadcasts with our payload at the top level (realtime_client 2.13); the reader accepts both
+  shapes (first run: 0 points arrived).
+- Open: public channels off on the hosted project (Phase 4 step 12); a removed member may still receive until the
+  channel checks again (Minor).
+
+## Phase 4 review fixes (2026-12-18)
+- The "new operation" hint rides inside the next point batch (`op: {page, seq}`) instead of its own message. So
+  finishing a line costs no extra message (rule 6), and the hint always arrives with or after the end of the line,
+  which removed live "ghost" copies that came back after their line had landed. One batch per 200 ms tick at most,
+  hints included: 283 per drawing minute in the 60 s run; presence messages are counted too (0 during the run).
+- Receivers check every batch (types, at most 20 segments, 2000 points per segment, 20000 per line, finite numbers)
+  and ignore a broken one whole. Lines that landed are remembered, so a late batch cannot bring one back.
+- Broadcast carries no server-checked sender: `from` is what the sender wrote. Live lines are kept per named sender;
+  a member could still pretend to be another member in the live preview (the stored line is checked by RLS).
+  Hints for another page (a clear) cost a full sync, so they are taken at most once per 2 s.
+- My other device counts as "someone here" (presence key = device). PLAN.md rule 5 says "another person"; the device
+  reading is chosen so a line shows live on the same person's phone and PC.
+- A board closed while still opening never joins the channel or sends. `LiveSession.resume()` rejoins after a failed join.
+- Measured again (60 s, local stack): 100% of points live, p95 190 ms; finished lines through the hint p95 240 ms;
+  0 live copies left. A mutation that ignores hints fails 3 checks.

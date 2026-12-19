@@ -1,0 +1,796 @@
+{
+  "eval": "SYNC-3",
+  "pass": true,
+  "runs": 2,
+  "failed": [],
+  "results": [
+    {
+      "run": 1,
+      "case": "caseOffline",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 5,
+            "drawn": [
+              [
+                [
+                  0.5785,
+                  0.409,
+                  0
+                ],
+                [
+                  0.92,
+                  1.4978,
+                  16
+                ],
+                [
+                  0.4364,
+                  0.4598,
+                  32
+                ],
+                [
+                  0.4945,
+                  1.0447,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.522,
+                  1.2259,
+                  0
+                ],
+                [
+                  0.5945,
+                  1.4264,
+                  16
+                ],
+                [
+                  0.1376,
+                  0.4834,
+                  32
+                ],
+                [
+                  0.0949,
+                  0.9227,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.7732,
+                  0.8245,
+                  0
+                ],
+                [
+                  0.6722,
+                  0.534,
+                  16
+                ],
+                [
+                  0.775,
+                  0.9228,
+                  32
+                ],
+                [
+                  0.9314,
+                  0.1381,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 2,
+          "reopened": {
+            "pending": 0,
+            "page": "6e628a72-e691-49c6-89e7-e5e26db87c8f",
+            "visible": [
+              "012b8382-a53e-4ff3-952f-9b057e25a5fd",
+              "f1c7744d-8590-44c7-b89f-90d48c0ca423",
+              "25290d2f-8353-49ee-8ad1-16c6676f4679",
+              "1b7b7a2d-671a-46b6-9428-37b952254cd1",
+              "63f63888-123e-4ceb-8ecc-9e2176ad78bc"
+            ],
+            "server_visible": [
+              "012b8382-a53e-4ff3-952f-9b057e25a5fd",
+              "f1c7744d-8590-44c7-b89f-90d48c0ca423",
+              "25290d2f-8353-49ee-8ad1-16c6676f4679",
+              "1b7b7a2d-671a-46b6-9428-37b952254cd1",
+              "63f63888-123e-4ceb-8ecc-9e2176ad78bc"
+            ]
+          },
+          "after": [
+            [
+              "stroke",
+              1
+            ],
+            [
+              "stroke",
+              2
+            ],
+            [
+              "stroke",
+              3
+            ],
+            [
+              "stroke",
+              4
+            ],
+            [
+              "stroke",
+              5
+            ],
+            [
+              "erase",
+              6
+            ],
+            [
+              "undo",
+              7
+            ]
+          ]
+        },
+        "offline: nothing reached the server before the kill": true,
+        "offline: every offline line stored exactly once": true,
+        "offline: the erase and the undo arrived once each": true,
+        "offline: outbox empty after reopen": true,
+        "offline: reopened device shows what the server holds": true,
+        "offline: 5 lines visible (undo brought the erased one back)": true
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseLostAnswers",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 3,
+            "drawn": [
+              [
+                [
+                  0.2638,
+                  0.0105,
+                  0
+                ],
+                [
+                  0.0045,
+                  1.0135,
+                  16
+                ],
+                [
+                  0.6496,
+                  0.8414,
+                  32
+                ],
+                [
+                  0.9544,
+                  1.1963,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.2407,
+                  0.4484,
+                  0
+                ],
+                [
+                  0.5024,
+                  1.2929,
+                  16
+                ],
+                [
+                  0.2051,
+                  0.359,
+                  32
+                ],
+                [
+                  0.7164,
+                  0.1092,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.4124,
+                  0.9055,
+                  0
+                ],
+                [
+                  0.9804,
+                  1.2896,
+                  16
+                ],
+                [
+                  0.4521,
+                  1.4503,
+                  32
+                ],
+                [
+                  0.1312,
+                  1.5051,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 3,
+          "reopened": {
+            "pending": 0,
+            "page": "94d55158-e518-446f-b02b-92361fdc7593",
+            "visible": [
+              "b30d2f59-8a70-4e49-bf51-e1f5306a7863",
+              "84ea8992-ac6a-47e1-9cac-5eb99b258856",
+              "858fff65-9dd9-4a06-94f7-7d8ebde1cdb0",
+              "17fab6c6-f0a2-44e0-a16e-6443f56300ae",
+              "831dabb9-b692-415b-ac03-e77591351d5e"
+            ],
+            "server_visible": [
+              "b30d2f59-8a70-4e49-bf51-e1f5306a7863",
+              "84ea8992-ac6a-47e1-9cac-5eb99b258856",
+              "858fff65-9dd9-4a06-94f7-7d8ebde1cdb0",
+              "17fab6c6-f0a2-44e0-a16e-6443f56300ae",
+              "831dabb9-b692-415b-ac03-e77591351d5e"
+            ]
+          },
+          "after": 5
+        },
+        "lost answers: the first line was stored, all 3 still in the outbox at the kill": true,
+        "lost answers: every line stored exactly once after reopen": true,
+        "lost answers: outbox empty after reopen": true,
+        "lost answers: reopened device shows what the server holds": true
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseClearedMeanwhile",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 2,
+            "drawn": [
+              [
+                [
+                  0.3229,
+                  0.9675,
+                  0
+                ],
+                [
+                  0.2972,
+                  1.2736,
+                  16
+                ],
+                [
+                  0.6498,
+                  0.9542,
+                  32
+                ],
+                [
+                  0.3816,
+                  0.4802,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.875,
+                  0.6016,
+                  0
+                ],
+                [
+                  0.9038,
+                  0.8721,
+                  16
+                ],
+                [
+                  0.153,
+                  0.4273,
+                  32
+                ],
+                [
+                  0.6271,
+                  1.0216,
+                  48
+                ]
+              ]
+            ]
+          },
+          "reopened": {
+            "pending": 0,
+            "page": "b0564e6c-65ae-4714-8176-e58054d9d444",
+            "visible": [
+              "c76f0307-e74f-4416-bb9f-b55f558b1b0c",
+              "57e38392-d428-45b4-9a19-8a09d66efa56"
+            ],
+            "server_visible": [
+              "c76f0307-e74f-4416-bb9f-b55f558b1b0c",
+              "57e38392-d428-45b4-9a19-8a09d66efa56"
+            ]
+          },
+          "onNew": 2,
+          "onOld": 2
+        },
+        "cleared meanwhile: each offline line is on the new page exactly once": true,
+        "cleared meanwhile: the cleared page did not change": true,
+        "cleared meanwhile: device moved to the new page": true,
+        "cleared meanwhile: reopened device shows what the server holds": true
+      }
+    },
+    {
+      "run": 1,
+      "case": "caseStartOffline",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 2,
+            "drawn": [
+              [
+                [
+                  0.0382,
+                  0.108,
+                  0
+                ],
+                [
+                  0.0079,
+                  1.2197,
+                  16
+                ],
+                [
+                  0.4028,
+                  0.5545,
+                  32
+                ],
+                [
+                  0.1183,
+                  1.4493,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.0539,
+                  0.2827,
+                  0
+                ],
+                [
+                  0.0608,
+                  1.2708,
+                  16
+                ],
+                [
+                  0.1415,
+                  0.7043,
+                  32
+                ],
+                [
+                  0.6932,
+                  0.1211,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 2,
+          "reopened": {
+            "pending": 0,
+            "page": "bb725fdb-2f25-4b78-b169-1040e4706aa9",
+            "visible": [
+              "0c3df24c-7da5-431f-b893-0e915743bbfa",
+              "21b543cc-5f82-4f18-8c5d-528b1f5f92b0",
+              "9dd15954-0dc9-43fa-8358-b29f76f14470",
+              "a69b6701-85a0-49b0-99cb-d3638a7b9307"
+            ],
+            "server_visible": [
+              "0c3df24c-7da5-431f-b893-0e915743bbfa",
+              "21b543cc-5f82-4f18-8c5d-528b1f5f92b0",
+              "9dd15954-0dc9-43fa-8358-b29f76f14470",
+              "a69b6701-85a0-49b0-99cb-d3638a7b9307"
+            ]
+          },
+          "after": 4
+        },
+        "start offline: drawing worked with no network": true,
+        "start offline: every line stored exactly once after reopen": true,
+        "start offline: reopened device shows what the server holds": true
+      }
+    },
+    {
+      "run": 2,
+      "case": "caseOffline",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 5,
+            "drawn": [
+              [
+                [
+                  0.0008,
+                  0.0154,
+                  0
+                ],
+                [
+                  0.558,
+                  1.0664,
+                  16
+                ],
+                [
+                  0.3533,
+                  1.2795,
+                  32
+                ],
+                [
+                  0.1869,
+                  1.1615,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.7885,
+                  0.0655,
+                  0
+                ],
+                [
+                  0.3417,
+                  0.815,
+                  16
+                ],
+                [
+                  0.9674,
+                  1.0041,
+                  32
+                ],
+                [
+                  0.822,
+                  0.0202,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.6563,
+                  1.2803,
+                  0
+                ],
+                [
+                  0.0893,
+                  0.3931,
+                  16
+                ],
+                [
+                  0.5423,
+                  1.1061,
+                  32
+                ],
+                [
+                  0.9736,
+                  0.2154,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 2,
+          "reopened": {
+            "pending": 0,
+            "page": "fcab597c-18f2-418e-bf72-73ba287a2ff0",
+            "visible": [
+              "f24f6424-0d3d-43cd-a9dc-9b02abe9679c",
+              "fee6ebbc-7b9f-4116-bb6a-feb96bf42744",
+              "68375f44-ffa3-4fc7-b30b-bb1e161ab41b",
+              "9f139501-1762-40c3-a780-4ca2d21ff9d7",
+              "a2442070-6959-4c7a-8e27-6d95ed21520d"
+            ],
+            "server_visible": [
+              "f24f6424-0d3d-43cd-a9dc-9b02abe9679c",
+              "fee6ebbc-7b9f-4116-bb6a-feb96bf42744",
+              "68375f44-ffa3-4fc7-b30b-bb1e161ab41b",
+              "9f139501-1762-40c3-a780-4ca2d21ff9d7",
+              "a2442070-6959-4c7a-8e27-6d95ed21520d"
+            ]
+          },
+          "after": [
+            [
+              "stroke",
+              1
+            ],
+            [
+              "stroke",
+              2
+            ],
+            [
+              "stroke",
+              3
+            ],
+            [
+              "stroke",
+              4
+            ],
+            [
+              "stroke",
+              5
+            ],
+            [
+              "erase",
+              6
+            ],
+            [
+              "undo",
+              7
+            ]
+          ]
+        },
+        "offline: nothing reached the server before the kill": true,
+        "offline: every offline line stored exactly once": true,
+        "offline: the erase and the undo arrived once each": true,
+        "offline: outbox empty after reopen": true,
+        "offline: reopened device shows what the server holds": true,
+        "offline: 5 lines visible (undo brought the erased one back)": true
+      }
+    },
+    {
+      "run": 2,
+      "case": "caseLostAnswers",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 3,
+            "drawn": [
+              [
+                [
+                  0.0719,
+                  0.8163,
+                  0
+                ],
+                [
+                  0.0213,
+                  0.7659,
+                  16
+                ],
+                [
+                  0.0091,
+                  1.0411,
+                  32
+                ],
+                [
+                  0.1381,
+                  1.037,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.6526,
+                  0.088,
+                  0
+                ],
+                [
+                  0.903,
+                  0.8815,
+                  16
+                ],
+                [
+                  0.9998,
+                  1.5618,
+                  32
+                ],
+                [
+                  0.2545,
+                  0.0728,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.5522,
+                  0.7193,
+                  0
+                ],
+                [
+                  0.928,
+                  1.1087,
+                  16
+                ],
+                [
+                  0.2031,
+                  1.356,
+                  32
+                ],
+                [
+                  0.6338,
+                  1.2848,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 3,
+          "reopened": {
+            "pending": 0,
+            "page": "b2603d2f-d972-4e61-a7ea-6cf739db3534",
+            "visible": [
+              "c4e83a2c-5c79-42ed-883c-56691824ab49",
+              "c214a38b-51b9-4384-805e-6dfb737a60b9",
+              "cbbdb854-f77a-43cf-b951-c7e338c7231b",
+              "4a3839e0-11e5-4927-8712-8c30ba4bb9a0",
+              "8c13adf7-3d76-4626-9e87-18c607bc4f13"
+            ],
+            "server_visible": [
+              "c4e83a2c-5c79-42ed-883c-56691824ab49",
+              "c214a38b-51b9-4384-805e-6dfb737a60b9",
+              "cbbdb854-f77a-43cf-b951-c7e338c7231b",
+              "4a3839e0-11e5-4927-8712-8c30ba4bb9a0",
+              "8c13adf7-3d76-4626-9e87-18c607bc4f13"
+            ]
+          },
+          "after": 5
+        },
+        "lost answers: the first line was stored, all 3 still in the outbox at the kill": true,
+        "lost answers: every line stored exactly once after reopen": true,
+        "lost answers: outbox empty after reopen": true,
+        "lost answers: reopened device shows what the server holds": true
+      }
+    },
+    {
+      "run": 2,
+      "case": "caseClearedMeanwhile",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 2,
+            "drawn": [
+              [
+                [
+                  0.5275,
+                  0.0211,
+                  0
+                ],
+                [
+                  0.009,
+                  0.427,
+                  16
+                ],
+                [
+                  0.2992,
+                  0.0827,
+                  32
+                ],
+                [
+                  0.9088,
+                  0.7925,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.4814,
+                  0.8969,
+                  0
+                ],
+                [
+                  0.0049,
+                  0.9858,
+                  16
+                ],
+                [
+                  0.4103,
+                  0.7179,
+                  32
+                ],
+                [
+                  0.4329,
+                  0.2184,
+                  48
+                ]
+              ]
+            ]
+          },
+          "reopened": {
+            "pending": 0,
+            "page": "7ab8a5c6-0684-4160-a126-c77a94b92528",
+            "visible": [
+              "c026e724-e3c5-4b96-9747-e9980e4c4aad",
+              "a44ef67b-bdf8-406d-b783-938c448bcc0e"
+            ],
+            "server_visible": [
+              "c026e724-e3c5-4b96-9747-e9980e4c4aad",
+              "a44ef67b-bdf8-406d-b783-938c448bcc0e"
+            ]
+          },
+          "onNew": 2,
+          "onOld": 2
+        },
+        "cleared meanwhile: each offline line is on the new page exactly once": true,
+        "cleared meanwhile: the cleared page did not change": true,
+        "cleared meanwhile: device moved to the new page": true,
+        "cleared meanwhile: reopened device shows what the server holds": true
+      }
+    },
+    {
+      "run": 2,
+      "case": "caseStartOffline",
+      "checks": {
+        "data": {
+          "result": {
+            "ready": true,
+            "pending": 2,
+            "drawn": [
+              [
+                [
+                  0.1471,
+                  1.3126,
+                  0
+                ],
+                [
+                  0.8478,
+                  0.343,
+                  16
+                ],
+                [
+                  0.6405,
+                  0.0428,
+                  32
+                ],
+                [
+                  0.6796,
+                  1.0429,
+                  48
+                ]
+              ],
+              [
+                [
+                  0.6274,
+                  0.7325,
+                  0
+                ],
+                [
+                  0.8136,
+                  0.5208,
+                  16
+                ],
+                [
+                  0.7025,
+                  0.0873,
+                  32
+                ],
+                [
+                  0.3805,
+                  0.5189,
+                  48
+                ]
+              ]
+            ]
+          },
+          "before": 2,
+          "reopened": {
+            "pending": 0,
+            "page": "6afe7f2a-e108-4b99-8eb7-c8413b58a695",
+            "visible": [
+              "e4ceab85-c317-4472-ae09-e9e7e561cb17",
+              "7148afd9-bbc8-4ff4-a9bb-483e8d5b0bb1",
+              "67b4c37e-360b-4905-b1b1-693897b2532c",
+              "3a168582-ea20-4aed-9cd6-4b25d726ac5f"
+            ],
+            "server_visible": [
+              "e4ceab85-c317-4472-ae09-e9e7e561cb17",
+              "7148afd9-bbc8-4ff4-a9bb-483e8d5b0bb1",
+              "67b4c37e-360b-4905-b1b1-693897b2532c",
+              "3a168582-ea20-4aed-9cd6-4b25d726ac5f"
+            ]
+          },
+          "after": 4
+        },
+        "start offline: drawing worked with no network": true,
+        "start offline: every line stored exactly once after reopen": true,
+        "start offline: reopened device shows what the server holds": true
+      }
+    }
+  ]
+}

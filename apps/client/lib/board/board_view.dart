@@ -1,6 +1,8 @@
-// The drawing surface: takes pointer input, plays in the friend's line, and paints all lines.
+// The drawing surface: takes pointer input, plays in the friend's line (demo) or paints friends'
+// live lines (synced), and paints all lines.
 // Owns input handling, the play-in ticker, the board edge and painting; state lives in BoardModel.
-// Used by board_screen.dart. Phase 4 swaps vector painting for the baked layer (decision 0003).
+// Finished lines and photos come from the tiled baked layer (tile_layer.dart, decision 0014).
+// Used by board_screen.dart and the PERF board benchmark.
 
 import 'dart:math' as math;
 
@@ -11,8 +13,18 @@ import 'package:flutter/widgets.dart';
 import '../design/components.dart';
 import '../design/tokens.dart';
 import '../l10n/strings.dart';
+import '../l10n/strings_people.dart';
 import '../line/ink_stroke.dart';
+import 'board_extra.dart';
 import 'board_model.dart';
+import 'tile_layer.dart';
+
+/// The pressure stored for every point of a mouse line: a medium pen press. It travels with the
+/// line, so friends see the same thin line.
+const double mousePressure = 0.5;
+
+/// The smallest board width, in logical pixels, that gets baked tiles.
+const double minTileBoardWidth = 50;
 
 /// The board surface with its own play-in ticker.
 class BoardView extends StatefulWidget {
@@ -34,21 +46,56 @@ class _BoardViewState extends State<BoardView>
   Duration _last = Duration.zero;
   int? _pointer;
   BoardFrame _frame = const BoardFrame(1, Offset.zero);
+  double _pixelRatio = 1;
+  final TileLayer _tiles = TileLayer();
 
   /// Starts the play-in ticker, and restarts it whenever new friend lines are queued.
   @override
   void initState() {
     super.initState();
-    widget.model.addListener(_wake);
+    widget.model.addListener(_onModel);
     _wake();
   }
 
-  /// Stops listening and frees the ticker.
+  /// Follows a new model when the screen swaps it.
+  @override
+  void didUpdateWidget(BoardView old) {
+    super.didUpdateWidget(old);
+    if (identical(old.model, widget.model)) return;
+    old.model.removeListener(_onModel);
+    widget.model.addListener(_onModel);
+    _onModel();
+  }
+
+  /// Stops listening and frees the ticker and the tile images.
   @override
   void dispose() {
-    widget.model.removeListener(_wake);
+    widget.model.removeListener(_onModel);
     _ticker.dispose();
+    _tiles.dispose();
     super.dispose();
+  }
+
+  /// The model changed: wake the ticker and bring the tiles up to date.
+  void _onModel() {
+    _wake();
+    _syncTiles();
+  }
+
+  /// Hands the finished lines and photos to the tile layer, which rebuilds only what changed.
+  void _syncTiles() {
+    // No tiles for a board that is not laid out yet or is tiny (a minimized window): every
+    // line would cross every tile and the work would be wasted (review m1).
+    if (_frame.unit < minTileBoardWidth) return;
+    final model = widget.model;
+    _tiles.sync(
+      lines: model.finished,
+      extras: model.extras,
+      photoImages: model.photoImages,
+      unit: _frame.unit,
+      ratio: _pixelRatio,
+      height: _frame.height,
+    );
   }
 
   /// Moves the friend's line forward; with reduced motion it lands at once.
@@ -90,9 +137,11 @@ class _BoardViewState extends State<BoardView>
     widget.model.move(x, y, pressure: _penPressure(e));
   }
 
-  /// The real pressure of a pen (S Pen, Windows pen) from 0 to 1; null for a
-  /// finger or mouse, whose lines get their width from speed instead.
+  /// The real pressure of a pen (S Pen, Windows pen) from 0 to 1. A mouse gets an even
+  /// [mousePressure], so its line has the pen's thinner, steady width (Ben's Windows check:
+  /// speed-based mouse lines were too thick). Null for a finger, whose width comes from speed.
   double? _penPressure(PointerEvent e) {
+    if (e.kind == PointerDeviceKind.mouse) return mousePressure;
     if (e.kind != PointerDeviceKind.stylus &&
         e.kind != PointerDeviceKind.invertedStylus) {
       return null;
@@ -113,12 +162,14 @@ class _BoardViewState extends State<BoardView>
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
+    _pixelRatio = MediaQuery.devicePixelRatioOf(context);
     return Semantics(
       label: strings.board,
       container: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
           _frame = BoardFrame.fit(constraints.biggest);
+          _syncTiles();
           return Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: _onDown,
@@ -132,9 +183,15 @@ class _BoardViewState extends State<BoardView>
                 children: <Widget>[
                   if (widget.model.isEmpty && widget.empty != null)
                     Center(child: widget.empty),
+                  // The baked layer repaints only when the tiles change, never per finger move.
                   RepaintBoundary(
                     child: CustomPaint(
-                      painter: _LinesPainter(widget.model, _frame),
+                      painter: _BasePainter(_tiles, widget.model, _frame),
+                    ),
+                  ),
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _LivePainter(widget.model, _frame),
                     ),
                   ),
                   ..._drawingTag(strings, constraints.biggest),
@@ -147,6 +204,15 @@ class _BoardViewState extends State<BoardView>
     );
   }
 
+  /// Who is drawing: the demo friend's name, or in synced mode the real person's name from the
+  /// members list ("someone" until it is known).
+  String _drawingName(Strings strings) {
+    final model = widget.model;
+    if (!model.synced) return strings.friendName;
+    final id = model.drawingFriendId;
+    return (id == null ? null : model.nameOf(id)) ?? strings.someone;
+  }
+
   /// The "Omer is drawing" tag beside the friend's pen. Near the end edge it
   /// flips to the other side of the pen, and it never grows past the board.
   /// Screen readers hear it as a live region.
@@ -154,16 +220,17 @@ class _BoardViewState extends State<BoardView>
     if (!widget.model.friendIsDrawing) return const <Widget>[];
     final boardTip = widget.model.friendTip;
     if (boardTip == null) return const <Widget>[];
+    final name = _drawingName(strings);
     final tip = _frame.toWidget(boardTip);
     const gap = 14.0;
     final top = math.max(0.0, math.min(tip.dy + gap, size.height - 40));
     final onLeft = tip.dx > size.width / 2;
     final tag = Semantics(
       liveRegion: true,
-      label: strings.isDrawing(strings.friendName),
+      label: strings.isDrawing(name),
       child: ExcludeSemantics(
         child: SignTag(
-          text: strings.isDrawing(strings.friendName),
+          text: strings.isDrawing(name),
           background: Ink.blue,
           foreground: Ink.white,
         ),
@@ -188,41 +255,36 @@ class _BoardViewState extends State<BoardView>
   }
 }
 
-/// Paints the board edge, finished lines, the arriving line with an ink drop
-/// at its tip, and my live line.
-class _LinesPainter extends CustomPainter {
-  _LinesPainter(this.model, this.frame);
+/// Paints the baked layer (photos and finished lines, from the tiles), the texts over them,
+/// and the board edge. Repaints when the tiles change, the texts change or the board moves.
+class _BasePainter extends CustomPainter {
+  _BasePainter(this.tiles, this.model, this.frame)
+    : texts = <BoardExtra>[
+        for (final extra in model.extras)
+          if (extra.kind == ExtraKind.text) extra,
+      ],
+      super(repaint: tiles);
 
+  final TileLayer tiles;
   final BoardModel model;
   final BoardFrame frame;
 
-  /// Paints everything inside the board rectangle, then its painted edge.
+  /// The texts when this painter was made. Texts do not touch the tiles, so a text that came
+  /// or went must repaint through [shouldRepaint] (review M1).
+  final List<BoardExtra> texts;
+
+  /// Paints the tiles and texts inside the board rectangle, then its painted edge.
   @override
   void paint(Canvas canvas, Size widgetSize) {
     final board = frame.rect;
     canvas.save();
     canvas.clipRect(board);
     canvas.translate(board.left, board.top);
-    final size = frame.size;
-    for (final line in model.finished) {
-      _fill(canvas, line.fullPath(size), line);
-    }
-    final arriving = model.arriving;
-    if (arriving != null) {
-      _fill(canvas, arriving.partialPath(size, model.arrivingMs), arriving);
-      final tip = arriving.tipAt(size, model.arrivingMs);
-      if (tip != null) {
-        // The ink drop: a dot a bit wider than the line, so the eye finds the friend's pen.
-        canvas.drawCircle(
-          tip,
-          arriving.style.size * 0.9 + 3,
-          Paint()..color = arriving.style.color,
-        );
-      }
-    }
-    final live = model.live;
-    if (live != null) {
-      _fill(canvas, live.fullPath(size, isComplete: false), live);
+    // Photos under the lines (inside the tiles), texts over them (decision 0013).
+    // A board too small for tiles (see _syncTiles) would show old tiles of another size.
+    if (frame.unit >= minTileBoardWidth) tiles.paint(canvas);
+    for (final text in texts) {
+      _paintText(canvas, text);
     }
     canvas.restore();
     // Only paint the edge where there is room around the board, so a phone
@@ -230,9 +292,37 @@ class _LinesPainter extends CustomPainter {
     _paintEdge(canvas, board, widgetSize);
   }
 
-  /// Fills one line outline in its own color.
-  void _fill(Canvas canvas, Path path, InkStroke line) {
-    canvas.drawPath(path, Paint()..color = line.style.color);
+  /// Paints a text from its top-left corner, wrapped at the board's right edge. Hebrew text runs
+  /// right to left inside its box.
+  void _paintText(Canvas canvas, BoardExtra text) {
+    final unit = frame.unit;
+    final words = text.text!;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: words,
+        style: TextStyle(
+          fontFamily: 'Rubik',
+          fontWeight: FontWeight.w500,
+          fontSize: text.size! * unit,
+          height: 1.2,
+          color: Color(text.color!),
+        ),
+      ),
+      textDirection: _directionOf(words),
+    )..layout(maxWidth: math.max(1.0, (1 - text.x) * unit));
+    painter.paint(canvas, Offset(text.x * unit, text.y * unit));
+    painter.dispose();
+  }
+
+  /// Right to left when the first letter with a direction is Hebrew or Arabic.
+  static TextDirection _directionOf(String text) {
+    for (final rune in text.runes) {
+      if (rune >= 0x0590 && rune <= 0x08FF) return TextDirection.rtl;
+      final isLatin =
+          (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
+      if (isLatin) return TextDirection.ltr;
+    }
+    return TextDirection.ltr;
   }
 
   /// Draws the painted black edge on the sides of the board that have space.
@@ -255,9 +345,73 @@ class _LinesPainter extends CustomPainter {
     }
   }
 
+  /// A new model, other texts or a moved board repaints; the tiles repaint through [repaint].
+  @override
+  bool shouldRepaint(_BasePainter old) =>
+      !identical(old.model, model) ||
+      !identical(old.tiles, tiles) ||
+      old.frame.unit != frame.unit ||
+      old.frame.origin != frame.origin ||
+      !_sameTexts(old.texts, texts);
+
+  /// True if both lists hold the same text items in the same order.
+  static bool _sameTexts(List<BoardExtra> a, List<BoardExtra> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+}
+
+/// Paints the lines that move: friends' lines still arriving, the demo friend's line with an
+/// ink drop at its tip, and my own line under the finger.
+class _LivePainter extends CustomPainter {
+  _LivePainter(this.model, this.frame);
+
+  final BoardModel model;
+  final BoardFrame frame;
+
+  /// Paints the moving lines inside the board rectangle.
+  @override
+  void paint(Canvas canvas, Size widgetSize) {
+    final board = frame.rect;
+    canvas.save();
+    canvas.clipRect(board);
+    canvas.translate(board.left, board.top);
+    final size = frame.size;
+    // Friends' lines still being drawn (synced mode): whole, as far as they arrived.
+    for (final line in model.friendsLive) {
+      _fill(canvas, line.fullPath(size, isComplete: false), line);
+    }
+    final arriving = model.arriving;
+    if (arriving != null) {
+      _fill(canvas, arriving.partialPath(size, model.arrivingMs), arriving);
+      final tip = arriving.tipAt(size, model.arrivingMs);
+      if (tip != null) {
+        // The ink drop: a dot a bit wider than the line, so the eye finds the friend's pen.
+        canvas.drawCircle(
+          tip,
+          arriving.style.size * 0.9 + 3,
+          Paint()..color = arriving.style.color,
+        );
+      }
+    }
+    final live = model.live;
+    if (live != null) {
+      _fill(canvas, live.fullPath(size, isComplete: false), live);
+    }
+    canvas.restore();
+  }
+
+  /// Fills one line outline in its own color.
+  void _fill(Canvas canvas, Path path, InkStroke line) {
+    canvas.drawPath(path, Paint()..color = line.style.color);
+  }
+
   // The model notifies through ListenableBuilder, which builds a new painter.
   @override
-  bool shouldRepaint(_LinesPainter old) => true;
+  bool shouldRepaint(_LivePainter old) => true;
 }
 
 /// Where the board sits inside the widget: one board width in pixels, and the

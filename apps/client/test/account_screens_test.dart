@@ -13,6 +13,7 @@ import 'package:loudlines/account/account_service.dart';
 import 'package:loudlines/design/components.dart';
 import 'package:loudlines/design/tokens.dart';
 import 'package:loudlines/l10n/strings.dart';
+import 'package:loudlines/platform/file_export.dart';
 import 'package:loudlines/screens/account_screen.dart';
 import 'package:loudlines/screens/welcome_screen.dart';
 
@@ -31,8 +32,15 @@ class FakeAccounts extends AccountService {
     this.fakeState = AccountState.guest,
     this.linkResult = LinkEmailResult.codeSent,
     this.codeError,
+    this.serverFlags = const <String, bool>{},
     super.google,
   }) : super(testClient);
+
+  /// What featureFlags() answers, as the server's switches would.
+  final Map<String, bool> serverFlags;
+
+  @override
+  Future<Map<String, bool>> featureFlags() async => serverFlags;
 
   final AccountState fakeState;
   final LinkEmailResult linkResult;
@@ -209,6 +217,81 @@ void main() {
   const en = Strings.en;
 
   group('WelcomeScreen', () {
+    testWidgets(
+      'sign-in step offers Google only with the source and the server switch',
+      (tester) async {
+        const on = <String, bool>{'google_sign_in': true};
+        Future<void> openEmailStep(
+          FakeAccounts accounts,
+          void Function() onIn,
+        ) async {
+          await pumpScreen(
+            tester,
+            WelcomeScreen(
+              key: UniqueKey(),
+              accounts: accounts,
+              onSignedIn: onIn,
+            ),
+            AppLanguage.en,
+          );
+          await tapText(tester, en.haveAccount);
+        }
+
+        await openEmailStep(
+          FakeAccounts(fakeState: AccountState.signedOut, serverFlags: on),
+          () {},
+        );
+        expect(
+          find.text(en.continueGoogle),
+          findsNothing,
+          reason: 'no Google in this build',
+        );
+        await openEmailStep(
+          FakeAccounts(fakeState: AccountState.signedOut, google: StubSource()),
+          () {},
+        );
+        expect(
+          find.text(en.continueGoogle),
+          findsNothing,
+          reason: 'server switch off',
+        );
+
+        final accounts = FakeAccounts(
+          fakeState: AccountState.signedOut,
+          google: StubSource(),
+          serverFlags: on,
+        );
+        var signedIn = 0;
+        await openEmailStep(accounts, () => signedIn++);
+        expect(find.text(en.continueGoogle), findsOneWidget);
+        await tapText(tester, en.continueGoogle);
+        expect(accounts.calls, <String>['google']);
+        expect(signedIn, 1);
+      },
+    );
+
+    testWidgets(
+      'a tap on a field that already has focus still shows the keyboard',
+      (tester) async {
+        await pumpScreen(
+          tester,
+          WelcomeScreen(
+            accounts: FakeAccounts(fakeState: AccountState.signedOut),
+            onSignedIn: () {},
+          ),
+          AppLanguage.en,
+        );
+        // The name field took focus by itself; on a phone the keyboard may not have come up.
+        tester.testTextInput.log.clear();
+        await tester.tap(find.byType(EditableText));
+        await tester.pump();
+        expect(
+          tester.testTextInput.log.map((c) => c.method),
+          contains('TextInput.show'),
+        );
+      },
+    );
+
     testWidgets('guest name is trimmed, then onSignedIn is called', (
       tester,
     ) async {
@@ -489,12 +572,48 @@ void main() {
       expect(out, 1);
     });
 
-    testWidgets('export copies the data and says Copied', (tester) async {
+    testWidgets('export saves a file and shows where it went', (tester) async {
       final accounts = FakeAccounts();
-      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      Map<String, dynamic>? written;
+      await pumpScreen(
+        tester,
+        AccountScreen(
+          accounts: accounts,
+          flags: const <String, bool>{},
+          onClose: () {},
+          onSignedOut: () {},
+          exportFile: (data) async {
+            written = data;
+            return const ExportResult('C:\\Downloads\\x.json', shared: false);
+          },
+        ),
+        AppLanguage.en,
+      );
       await tapText(tester, en.exportData);
       expect(accounts.calls, <String>['export']);
-      expect(find.text(en.copied), findsOneWidget);
+      expect(written, <String, dynamic>{'boards': <String>[]});
+      expect(
+        find.text(en.exportSaved('C:\\Downloads\\x.json')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('export that was shared says it is ready', (tester) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(
+        tester,
+        AccountScreen(
+          accounts: accounts,
+          flags: const <String, bool>{},
+          onClose: () {},
+          onSignedOut: () {},
+          exportFile: (data) async =>
+              const ExportResult('/tmp/x.json', shared: true),
+        ),
+        AppLanguage.he,
+      );
+      await tapText(tester, Strings.he.exportData);
+      expect(find.text(Strings.he.exportReady), findsOneWidget);
     });
   });
 

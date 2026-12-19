@@ -22,12 +22,16 @@ class Pressable extends StatefulWidget {
     required this.onTap,
     required this.child,
     this.selected,
+    this.enabled = true,
   });
 
   /// What a screen reader says for this control.
   final String label;
   final VoidCallback onTap;
   final Widget child;
+
+  /// False makes the control inert and announced as disabled; it keeps its size.
+  final bool enabled;
 
   /// For toggles such as pen swatches; null when it is a plain button.
   final bool? selected;
@@ -46,12 +50,13 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: widget.enabled,
       selected: widget.selected,
       label: widget.label,
       excludeSemantics: true,
       // The child GestureDetector is excluded above, so the tap is given here,
       // or a screen reader could not press the control.
-      onTap: widget.onTap,
+      onTap: widget.enabled ? widget.onTap : null,
       child: FocusableActionDetector(
         onShowFocusHighlight: (on) => setState(() => _focused = on),
         shortcuts: const <ShortcutActivator, Intent>{
@@ -61,7 +66,7 @@ class _PressableState extends State<Pressable> {
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              widget.onTap();
+              if (widget.enabled) widget.onTap();
               return null;
             },
           ),
@@ -72,7 +77,7 @@ class _PressableState extends State<Pressable> {
           onTapDown: (_) => setState(() => _pressed = true),
           onTapCancel: () => setState(() => _pressed = false),
           onTapUp: (_) => setState(() => _pressed = false),
-          onTap: widget.onTap,
+          onTap: widget.enabled ? widget.onTap : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: Sizes.touch,
@@ -291,6 +296,7 @@ class ToolButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected,
+    this.enabled = true,
   });
 
   final SignIcon icon;
@@ -298,19 +304,26 @@ class ToolButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool? selected;
 
+  /// False draws the icon faded and ignores taps.
+  final bool enabled;
+
   /// Builds the icon; a selected tool gets a black underline like a painted mark.
   @override
   Widget build(BuildContext context) {
     return Pressable(
       label: label,
       selected: selected,
+      enabled: enabled,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          SignIconView(icon),
-          _SelectedMark(on: selected == true),
-        ],
+      child: Opacity(
+        opacity: enabled ? 1 : 0.35,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SignIconView(icon),
+            _SelectedMark(on: selected == true),
+          ],
+        ),
       ),
     );
   }
@@ -487,6 +500,7 @@ class SignField extends StatefulWidget {
 /// Owns the focus node and repaints the frame when focus changes.
 class _SignFieldState extends State<SignField> {
   final FocusNode _focus = FocusNode();
+  final GlobalKey<EditableTextState> _editable = GlobalKey<EditableTextState>();
 
   @override
   void initState() {
@@ -510,9 +524,13 @@ class _SignFieldState extends State<SignField> {
       children: <Widget>[
         ExcludeSemantics(child: Text(widget.label, style: TextStyles.label)),
         const SizedBox(height: Space.xs),
-        GestureDetector(
+        // A Listener, not a GestureDetector: the text inside keeps its own tap (it places the
+        // cursor and would win a gesture contest), and every touch on the field still asks for
+        // the keyboard. requestKeyboard, not requestFocus: a field that got focus by itself
+        // before the phone showed its keyboard is already focused (Ben's phone, 2026-12-19).
+        Listener(
           behavior: HitTestBehavior.opaque,
-          onTap: _focus.requestFocus,
+          onPointerUp: (_) => _editable.currentState?.requestKeyboard(),
           child: Container(
             constraints: const BoxConstraints(minHeight: Sizes.touch),
             alignment: AlignmentDirectional.centerStart,
@@ -531,6 +549,7 @@ class _SignFieldState extends State<SignField> {
               label: widget.label,
               textField: true,
               child: EditableText(
+                key: _editable,
                 controller: widget.controller,
                 focusNode: _focus,
                 autofocus: widget.autofocus,

@@ -1,0 +1,48 @@
+{
+  "eval": "SYNC-1, COST-1, COST-2 (local stack)",
+  "pass": false,
+  "failed": [
+    "every finished line arrived through the hint (before the final sync)",
+    "finished lines arrive within 1000 ms (p95)",
+    "no live copy is left after its line landed"
+  ],
+  "checks": {
+    "COST-1: alone, 0 live batches sent": true,
+    "COST-1: alone, 0 hints sent": true,
+    "COST-2: at most 300 batches per drawing minute": true,
+    "SYNC-1: every drawn point arrived live": true,
+    "SYNC-1: live point p95 under 1000 ms": true,
+    "every finished line arrived through the hint (before the final sync)": false,
+    "finished lines arrive within 1000 ms (p95)": false,
+    "no live copy is left after its line landed": false,
+    "rule 6: batches (hints inside) plus presence stay within 300 per minute": true,
+    "both devices end with the same board": true
+  },
+  "measured": {
+    "alone_batches_sent": 0,
+    "alone_hints_sent": 0,
+    "drawing_seconds": 16.061,
+    "lines": 12,
+    "batches_sent": 76,
+    "batches_per_minute": 283.917564286159,
+    "points_measured": 788,
+    "points_drawn": 788,
+    "point_latency_ms": {
+      "p50": 109,
+      "p95": 190,
+      "max": 212
+    },
+    "lines_arrived_by_hint": 0,
+    "line_latency_ms": {
+      "p50": null,
+      "p95": null,
+      "max": null
+    },
+    "hints_sent": 12,
+    "presence_events_received": 0,
+    "messages_per_minute": 283.917564286159,
+    "ghost_live_lines": 6,
+    "boards_identical": true,
+    "visible_lines": 17
+  }
+}

@@ -12,6 +12,10 @@ import '../design/tokens.dart';
 /// How much real pen pressure changes the width (0 none, 1 from nothing to double).
 const double penThinning = 0.7;
 
+/// A pen's base width as a share of the style's width. A pen tip is fine and pressure adds
+/// width back, so the same style is thinner with the S Pen than with a finger (S1 check).
+const double penSizeShare = 0.7;
+
 /// One person's line: color plus the shape rules of their pen.
 class LineStyle {
   const LineStyle({
@@ -60,12 +64,12 @@ class LineStyle {
 
   /// The perfect_freehand options for this style. With [realPressure] (a pen
   /// such as the S Pen) the width follows how hard the pen presses, not its
-  /// speed, and a light touch gives a clearly thin line.
+  /// speed, a light touch gives a clearly thin line, and the base width is thinner.
   StrokeOptions options({
     required bool isComplete,
     bool realPressure = false,
   }) => StrokeOptions(
-    size: size,
+    size: realPressure ? size * penSizeShare : size,
     thinning: realPressure ? math.max(thinning, penThinning) : thinning,
     smoothing: 0.6,
     streamline: streamline,
@@ -116,4 +120,18 @@ abstract final class LineStyles {
 
   /// All presets, in the order people join a board.
   static const List<LineStyle> all = <LineStyle>[brush, fineLiner, marker];
+
+  /// The stored key of a style (operations and profiles.line_style): brush, fineLiner or marker.
+  static String keyOf(LineStyle style) => switch (style.name) {
+    'fine liner' => 'fineLiner',
+    'marker' => 'marker',
+    _ => 'brush',
+  };
+
+  /// The style for a stored key; unknown keys draw as the brush.
+  static LineStyle fromKey(String? key) => switch (key) {
+    'fineLiner' => fineLiner,
+    'marker' => marker,
+    _ => brush,
+  };
 }

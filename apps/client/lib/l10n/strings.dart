@@ -68,6 +68,11 @@ class Strings {
   String get menuLanguage => _he ? 'English' : 'עברית';
   String get menuClearFake => _he ? 'לוח ריק' : 'Empty board';
   String get menuReplayFake => _he ? 'עומר מצייר שוב' : 'Omer draws again';
+  String get menuClearBoard => _he ? 'ניקוי הלוח' : 'Clear the board';
+  String get clearNeedsNetwork =>
+      _he ? 'אפשר לנקות רק עם חיבור לרשת' : 'Clearing needs a connection';
+  String get clearRefused =>
+      _he ? 'אי אפשר לנקות את הלוח הזה' : 'This board cannot be cleared';
 
   String get lineLabTitle => _he ? 'מעבדת קווים' : 'Line lab';
   String get lineLabHint => _he
@@ -141,7 +146,11 @@ class Strings {
   String get signedInAs => _he ? 'החשבון' : 'Signed in as';
   String get menuAccount => _he ? 'החשבון שלי' : 'My account';
   String get exportData => _he ? 'ייצוא הנתונים שלי' : 'Export my data';
-  String get copied => _he ? 'הועתק' : 'Copied';
+  String get exportReady => _he
+      ? 'הנתונים מוכנים לשמירה או לשליחה'
+      : 'Your data is ready to save or send.';
+  String exportSaved(String path) =>
+      _he ? 'נשמר ב-\u2066$path\u2069' : 'Saved to $path';
   String get signOut => _he ? 'יציאה' : 'Sign out';
   String get signOutGuestWarn => _he
       ? 'אורח שיוצא מאבד את הגישה ללוחות שלו. לצאת?'

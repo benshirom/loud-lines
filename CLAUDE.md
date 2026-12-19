@@ -6,6 +6,13 @@ The full plan is `docs/PLAN.md`. Read the current phase there before working.
 - Start: read `docs/STATE.md`, `docs/ATTEMPTS.md` and the current phase in `docs/PLAN.md`.
 - End: update `docs/STATE.md`.
 - Talk to Ben in Hebrew. Code, comments, commits and file names in simple English.
+
+## Language with Ben (always)
+- Every reply, progress note, interim message, summary and explanation to Ben is in plain, easy Hebrew,
+  from the first line of the session to the last. This includes short notes between tool calls and
+  task list steps. Never drift back to English mid-session.
+- Code, identifiers, file paths, commands, commit messages and PR text stay in English, as the repo does.
+- Any sub-session or agent that writes to Ben gets this rule in its brief.
 - Never claim something works without running it. Write "not verified" otherwise.
 
 ## Gates (stop and ask Ben)

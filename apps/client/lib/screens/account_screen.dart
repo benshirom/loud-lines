@@ -3,10 +3,8 @@
 // Used by app.dart, opened from the board menu. Welcome screen reuses its error text and buttons.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase/supabase.dart';
 
@@ -16,6 +14,7 @@ import '../design/icons.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../l10n/strings.dart';
+import '../platform/file_export.dart';
 
 /// One short message for a failed account call. Never shows the raw error text.
 /// [codeStep] is true when the person was typing an emailed code.
@@ -108,6 +107,7 @@ class AccountScreen extends StatefulWidget {
     required this.onClose,
     required this.onSignedOut,
     this.email,
+    this.exportFile = exportJsonFile,
   });
 
   final AccountService accounts;
@@ -119,6 +119,9 @@ class AccountScreen extends StatefulWidget {
 
   /// The account's email, when the caller knows it.
   final String? email;
+
+  /// Writes the export file; replaced in tests.
+  final ExportFile exportFile;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -287,15 +290,15 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
-  /// Copies everything the server stores about the user, as JSON.
+  /// Saves everything the server stores about the user as a JSON file.
   Future<void> _export() async {
     final strings = Strings.of(context);
     await _run(() async {
       final data = await widget.accounts.exportData();
-      await Clipboard.setData(
-        ClipboardData(text: const JsonEncoder.withIndent('  ').convert(data)),
-      );
-      _notice = strings.copied;
+      final result = await widget.exportFile(data);
+      _notice = result.shared
+          ? strings.exportReady
+          : strings.exportSaved(result.path);
     });
   }
 

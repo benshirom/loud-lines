@@ -1,3 +1,167 @@
+Phase: 4 (live board), in progress on branch phase-4/live-board, draft PR #16. Plan: docs/plans/phase-4.md.
+Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq); 0013 (screens).
+
+## Start here (next session)
+- Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decisions 0011, 0012, 0013,
+  and 0003 (tiles), 0004 (live transport), 0009 (line style).
+- Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
+- Ben checked on his phone by hand on 2026-12-19 (S Pen width, new screens): "looks great". Phone only: the Windows app was not checked by hand. Ben saw that the home widget does not show the board: expected, the installed widget is the S3 spike and the app does not feed it yet (Phase 5). Windows hand check (2026-12-19): works; Ben found the line a bit thick there (mouse; width from speed, full base width). Fixed: a mouse line stores an even pressure of 0.5 (mousePressure in board_view.dart), so it gets the pen width (0.7) and friends see the same line. He expects edge cases
+  to cover later; the known ones are listed under "Step 8 edge cases" below.
+- Step 12 done early, 2026-12-19, with Ben's OK ("run freely"): hosted had 0 users and 0 operations (read-only
+  check), then `db push` applied 20261218110000, 20261218120000 and 20261219100000 (google_sign_in on). Hosted
+  advisors: only expected WARNs (security definer RPCs for signed-in users, anonymous guests), no errors.
+- GUEST-1 for Google PASSED on Ben's phone (hosted, 2026-12-19): guest drew, then "Continue with Google" on the
+  account page; hosted read-only check: 1 user, not anonymous, 1 Google identity, 1 board, 1 operation (same user,
+  board kept). Found and fixed on the phone first: the keyboard did not open in sign fields; no Google on the
+  sign-in step (commit 594c7b4). Ben: Google sign-in was fast, but picking the Google account "was not
+  comfortable" (to ask what exactly before Gate C).
+- Phase 4 close review (reviewer, 2026-12-19): 1 Critical, 2 Major, 9 Minor. Fixed: C1 tile image chain (maxOnTop),
+  M1 texts not repainted, m1, m5, m6, m7, m8. M2: Ben switched off hosted Realtime "allow public access";
+  evals/access1_public_hosted.mjs now PASSES ("This project only allows private channels",
+  access1-public-hosted-2026-12-19T02-06-40.json). Phone PERF after the fixes (perf-board-android-20261219-041006):
+  PERF-1 100% within 16.7 ms, PERF-3 0 dropped for 10 undos and 10 erases with frames in every window. The RSS
+  memory check cannot see the C1 chain on the phone (mutation run also flat), so C1 on the phone is not verified
+  beyond the unit test. Minors m2, m3, m4, m9 fixed too (2026-12-19): order swaps redraw only moved lines, a clear or
+  board switch draws at once, PERF-3 checks every action reached the tiles, EVAL_REPORT has a Phase 4 section.
+  Last phone run perf-board-android-20261219-042149: PERF-1/2/3 pass. Google works only for Ben until the consent
+  screen is published and a release SHA-1 is added (before Gate C).
+- Phase 4 close re-check (reviewer, 2026-12-19): no Critical, no Major; verdict "Phase 4 can close". Its Minors 1-5 fixed
+  the same day (board open with many lines drawn at once; same line twice; tiny board paints no tiles; hosted probe
+  needs PrivateOnly; report wording). App tests 542, last phone run perf-board-android-20261219-125450: PERF-1/3 pass.
+  Phase 4 is done; merging PR #16 is Ben's call (with the parent session).
+- Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,
+  joined by invite code; evals/windows_hosted.ps1). Ben: "works well". A hand check, not a measured SYNC-1 run.
+- Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
+  panel; needs the phone on USB), then step 13 (close review, which also reviews steps 8 and 11).
+- Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
+  (lib/board/tile_layer.dart: 8 x 13 tiles, new lines drawn on top at once, other changes rebuild only touched tiles,
+  2 per frame, toImageSync); live lines in their own layer; pen base width 0.7 of the style. On Ben's phone
+  (evals/perf_board_android.ps1, run from the terminal panel): PERF-1 100% of frames within 16.7 ms, 0 dropped;
+  PERF-3 0 dropped refreshes for 10 undos and 10 erases while drawing; PERF-2 cold start 491 ms (demo build). The
+  first try (async toImage, vectors while waiting) failed PERF-3 (10 dropped), see ATTEMPTS. App tests 533,
+  BOARD-SCREEN 3/3. Not verified: a real S Pen on the new width; tiles on Windows; a signed-in cold start.
+- Step 11 is done (decision 0013 "Step 11":
+  no line lab or demo friend items in the real app; real names in the drawing tag and people dots; app tests 526). Step 12 (hosted migrations, now two: 20261218110000 and
+  20261218120000) was planned for after the merge; it was done early on 2026-12-19 (see the top). Steps 6, 7, 9, 10 and 11 are done (9 without PERF-2 on the phone).
+- Done step 10 (screens, decision 0013, 2026-12-18): board list with plan limits and view-only state (replaces "last
+  joined or new"; the remembered board still opens offline per user); invite with a real code (current_invite reuses my
+  open code; New code revokes), link and share sheet; join by code or link; members with leave and remove; earlier pages
+  read-only; text and photo on the board (photos cleaned to PNG without metadata, at most 1600 px, in board-files);
+  line style saved on the profile; undo greyed out; export as a file. The app re-checks the open board (removed,
+  deleted, view-only) after refusals, the list, resume and every minute. Screens by 3 builder packets (they had to work
+  in the main checkout: the builder worktree starts from an old commit). Checks: analyze clean, app tests 523 (RTL-1
+  and A11Y-1 cover board list, join, members, history, invite), pgTAP 159, BOARD-SCREEN 3/3 (test_stack: invite, join,
+  full board, members, remove with a refused line, leave, history, line style, text erase and undo, photo upload and
+  download), ACCESS-1 and BOARD-1 pass. Sixth reviewer: 0 Critical, 6 Major, ~15 Minor; all Major fixed.
+  Not verified: a running app window or phone; share sheet and export on phones; iOS camera; image_picker on Windows.
+- Done step 9 (snapshots): engine opens from the newest snapshot and writes one every 500 operations; snapshots keep
+  erased-item markers; the first concurrent partial erase decides; server refuses undo across a snapshot
+  (undo_too_old). Decision 0011 "Snapshots in the app". pgTAP 147, app tests 187, SYNC-2 with snapshots 100/100.
+  Fifth reviewer (snapshots): 0 Critical, 4 Major (double points, fold wiped undo, broken snapshot broke the page,
+  whole-page fetch on open), 5 Minor; all Major fixed.
+- Done (end of steps 6 and 7, decision 0012): BoardModel has a synced mode (attach a LiveSession); app.dart opens
+  "my board" on sign-in (lib/sync/board_opener.dart: last joined board, or a new one); outbox in the app support
+  folder (path_provider). Tests: test/board_sync_test.dart; test_stack/board_stack_test.dart end to end on the local
+  stack via evals/board_screen.mjs (in CI; erase, undo and clear reach the friend live, no polling). Fourth reviewer:
+  2 Critical, 4 Major, 5 Minor; all Critical and Major fixed (decision 0012 "Review fixes"). Not verified in a running
+  app window or on a phone.
+- Done in step 7 (local stack): lib/sync/live_points.dart (batcher, friends' live ink), live_channel.dart (LiveLink,
+  private channel), live_session.dart (wiring); evals/sync1.mjs runs tool/sync1_pair.dart (two devices).
+- Done in step 6: apps/client/lib/sync/supabase_op_server.dart and file_outbox.dart; evals/sync3.mjs runs
+  apps/client/tool/sync3_device.dart as a real process, kills it hard and reopens it (4 cases: offline with erase and
+  undo, lost answers, board cleared meanwhile, app started offline). In CI too (database job installs Flutter for it).
+- Second reviewer (sync engine): 1 Critical (unknown server errors deleted queued lines), 3 Major (save timing, a line
+  undone offline came back after a clear, no drawing when starting offline), 4 Minor. All fixed with tests
+  (test/sync_engine_test.dart, adapter tests with a local HTTP server); decision 0011 updated.
+- The engine is in apps/client/lib/sync: board_op.dart (operations and JSON), page_state.dart (what is visible;
+  depends only on the set of operations), sync_engine.dart (outbox, send in order, catch-up by page_seq, page
+  switch after a clear that re-homes my unsent lines after checking the old page). Tests: test/page_state_test.dart,
+  test/sync2_test.dart (SYNC-2), fake server in test/support/fake_op_server.dart. The board screen uses the engine
+  in synced mode (signed in to a server); the demo path stays for screenshots and widget tests.
+- Server rules (supabase/migrations/20261218110000_live_board.sql): see decision 0011. Key points: page_seq per
+  page with no gaps; resent id -> 23505/409; closed page -> page_closed; undo only own; clear_page returns the live
+  page; save_snapshot only for the live page; join_board returns {status}; remove_member revokes all open invites;
+  editable boards = owner pick, then most recently used (pick_editable_board); can_write_board for the UI.
+- Local stack: `C:\dev\tools\supabase\supabase.exe start --workdir .`; `db reset`; `test db` (143 tests).
+  Evals: access1, plan1, board1, guest1/guest2 `--runs 2`. Keep runs small (sign-in limit).
+- Hosted project: all Phase 4 migrations pushed on 2026-12-19 (hosted was empty: 0 users, 0 operations).
+
+Done this session (2026-12-18), with evidence:
+- docs/plans/phase-4.md and decision 0011. Branch phase-4/live-board, 3 local commits, not pushed.
+- Migration 20261218110000_live_board.sql and 78 new pgTAP tests (143 total pass). evals/board1.mjs (in CI): joins,
+  clears, join tries and inserts at the same moment; resent operation; page_seq with no gaps; no deadlock.
+- Reviewer on the server change: 1 Critical (removed member could rejoin), 4 Major (upgrade across kinds, snapshot
+  of history, page_seq hole, user picks the editable board), 4 Minor. All Critical and Major fixed with tests and
+  mutation runs; Minors fixed or written below.
+- Client engine and SYNC-2: 100 runs x 100 actions x 10 devices with lost requests and answers, offline, app kills
+  and clears: 100/100 identical, no line lost or doubled. Mutation runs make it fail. All 131 app tests pass.
+- ACCESS-1, PLAN-1, BOARD-1 re-run after the fixes: pass (docs/evidence/phase-4/).
+
+- SYNC-3 (engine level): 2/2 runs of 4 cases pass after the fixes (5/5 of 3 cases before); a mutation (outbox never written) fails 5 checks. Found on the
+  way: the Dart client sorts descending by default (fixed).
+
+- SYNC-1, COST-1, COST-2 on the local stack (after the third reviewer's fixes): all points live, p95 190 ms; finished
+  lines through the hint p95 240 ms; 283 messages per drawing minute with hints inside the batches; alone 0; no live
+  copy left after landing. Mutations (send when alone; hints ignored) fail it. In CI (30 s run).
+- Third reviewer (live channel): 0 Critical, 5 Major, 6 Minor; all Major fixed (decision 0004 "Phase 4 review fixes").
+
+Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). The synced board in a running app window and on a phone. Everything from the Phase 3 list below.
+
+Next 3 steps:
+1. Google sign-in on the phone (hosted build, evals/phone_hosted.ps1), then step 13 close review, then merge PR #16.
+
+Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6):
+1. Google sign-in. 2026-12-19, done with Ben in Chrome: consent screen (External, Testing, Ben as test user), web client (redirect to the hosted callback) and Android client (debug key SHA-1 F0:1F...D8:CE); Ben set the Supabase Google provider (Client IDs: web, then Android). Migration 20261219100000 turns the flag on (local, pgTAP 162). The web client secret showed up once in a page read by Claude (never written or sent anywhere); Ben decided on 2026-12-19 not to rotate it, so it is off the open list. Was: Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
+   Android client IDs, Supabase Google provider). Claude after "the Google clients exist": feature flag migration,
+   build with the web client id, GUEST-1 for Google on Ben's phone.
+2. Real shared drawing with a second device or person.
+   - Now, free: Ben's phone and PC on the local stack. Claude: a debug/profile network rule that allows plain http to
+     localhost only, adb reverse tcp:54321, phone and Windows builds with the local URL. Ben: sign in on both (codes
+     in local Mailpit), invite the phone from the PC, draw on both, report.
+   - A second person needs the hosted project: after the PR #16 merge and step 12 (hosted migrations), and item 4
+     for sign-in emails. Gate C applies before anyone else uses it.
+3. Windows sleep test (WIN-1, spike S4 pane). PASSED 2026-12-19 (evals/win1_s4_sleep.ps1, decision 0006): sleep and
+   wake logged, pane visible after Win+D, Ben drew on it. Still open for WIN-1: second screen, PC restart (Phase 5). Was: Ben: put the PC to sleep and wake it with the pane open, then press
+   Win+D and draw on it; Claude reads the pane's log (wake-up code has never run). Second screen: only if Ben has
+   one (his PC has one 3440x1440 screen). PC restart needs "start with Windows", which is Phase 5 work.
+4. Email provider for sign-in codes (SMTP for the hosted project), needed before Gate C. Ben: says whether he owns
+   a domain and creates the account (Claude never creates accounts). A paid plan goes through Gate B; prices are
+   checked when choosing [verify].
+
+Step 8 edge cases (not measured yet; decide in step 13 which need a test before Gate C):
+- turning the phone or resizing the Windows pane draws all 104 tiles in one frame (one long frame);
+- a clear, a big erase or a friend's change across many tiles shows old tiles for several frames (2 per frame);
+- a very long line or a big photo touches many tiles at once;
+- pages with far more than 2,000 lines; a big Windows pane on a 4K screen (memory, tile edges by eye);
+- the S Pen's eraser end (inverted stylus) and palm touches while the pen draws;
+- tile images after the app comes back from the background or a low-memory event;
+- a signed-in cold start that opens a remembered board (PERF-2 measured only the demo build).
+
+Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
+- snapshot markers of erased lines are never pruned (8 MB cap after very many erases; clear resets);
+- a device far behind replays the backlog instead of loading a newer snapshot;
+- a refused clear may read as "needs a connection" (decision 0012); (undo greyed out: done in step 10);
+- broadcast has no server-checked sender: a member can pose as another member in the live preview only;
+- latency is measured when the data arrives, not when it is painted (one frame missing);
+- a permanent server error not on the refusal list blocks the outbox head forever (needs an attempt count and a
+  message before Gate C);
+- SYNC-3 does not kill during the outbox write (temp file + rename is argued, not measured);
+- snapshot growth: clear, one line, 8 MB snapshot, repeated; needs a daily limit before Gate C;
+- a removed member may still receive live broadcasts until the channel re-checks (step 7);
+- the join-try lock is not proven by a mutation run (kept as a defense);
+- access1.mjs does not yet probe snapshots and invites over HTTP (pgTAP covers them);
+- step 10 Minors (sixth reviewer): no app test signs in (the synced app wiring is tested through BoardModel and
+  test_stack, and the demo path); text/photo inside a snapshot and moved after a clear not tested; PageViewScreen not
+  in RTL-1/A11Y-1; a failed history page open shows no message; photo errors do not say "wrong type" or "too big";
+  "no room of this kind" also shown for the total cap; a line under the finger when the board turns view-only stays
+  half-drawn at friends; history page models are not disposed; unsent lines of another board wait until it is opened
+  again (lost if I leave it); line style offline pick is overwritten by the server at the next online sign-in, and
+  carries over to the next person offline; the list's row label for screen readers leaves out "yours"; the photo path
+  check allows ".." (same host only); a narrow sign-out race inside attach; invite links do not open the app (Gate B);
+  the end-to-end test flake fix is shown by 3 runs only;
+- plus the Phase 3 list below.
+
+----- Phase 3 record below -----
 Phase: 3 (foundation), merged (PR #13, squash ee35b24; state PR #14). Plan: docs/plans/phase-3.md.
 Open before Phase 3 is fully closed: Google sign-in verification (Ben's OAuth clients). Phase 4 can start.
 
@@ -67,7 +231,7 @@ Open Critical / Major / Minor:
     focus and TalkBack activation on the code field;
   - if the app is killed between the account sign-in and the move, the guest session is not kept;
   - code guessing: no per-code attempt limit; add captcha or tighter limits before Gate C;
-  - export copies all data to the clipboard (large, readable by other apps): offer a file in Phase 4.
+  - export copies all data to the clipboard: fixed in Phase 4 step 10 (a file; Downloads on Windows, share sheet on phones).
 - Minor (Phase 1, still open): remove the S4 test-only channel methods before Phase 5; limit the S3 push URL
   to the storage host; revoke the Firebase service account key if not needed until Phase 5.
 - Notes: local Supabase stack for the main project is running (`supabase stop --workdir .` to stop).

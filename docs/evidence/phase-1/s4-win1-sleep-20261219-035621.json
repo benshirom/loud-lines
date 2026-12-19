@@ -1,0 +1,14 @@
+{
+  "sawSleep": true,
+  "sawWake": true,
+  "visibleAfterSleepAndWinD": true,
+  "modeAfter": "desktop",
+  "events": [
+    "96815968 mode desktop",
+    "96995609 going to sleep",
+    "97059125 woke up",
+    "97059796 display changed",
+    "97059796 work area changed",
+    "97073875 work area changed"
+  ]
+}

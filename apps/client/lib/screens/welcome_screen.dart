@@ -1,4 +1,4 @@
-// The welcome page: a big sign, a name field to enter as a guest, and email-code sign-in.
+// The welcome page: a big sign, a name field to enter as a guest, email-code sign-in and Google.
 // Owns the three steps (name, email, code) and their messages; server calls stay in AccountService.
 // Used by app.dart when nobody is signed in.
 
@@ -37,6 +37,24 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   _Step _step = _Step.name;
   bool _busy = false;
   String? _message;
+
+  /// True when this build can do Google sign-in and the server's "google_sign_in" switch is on.
+  bool _googleOn = false;
+
+  /// Reads the server switch for Google sign-in; off when it cannot be read.
+  @override
+  void initState() {
+    super.initState();
+    if (widget.accounts.google == null) return;
+    widget.accounts
+        .featureFlags()
+        .then((flags) {
+          if (mounted) {
+            setState(() => _googleOn = flags['google_sign_in'] ?? false);
+          }
+        })
+        .catchError((Object _) {});
+  }
 
   @override
   void dispose() {
@@ -113,6 +131,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       codeStep: true,
     );
     if (ok && mounted) widget.onSignedIn();
+  }
+
+  /// Signs in with Google: a new person gets an account, a returning one their own.
+  Future<void> _google() async {
+    if (await _run(widget.accounts.signInWithGoogle) && mounted) {
+      widget.onSignedIn();
+    }
   }
 
   /// Goes to another step and clears the message.
@@ -205,6 +230,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
           const SizedBox(height: Space.m),
           ActionBar(text: strings.sendCode, onTap: _sendCode),
+          if (_googleOn) ...<Widget>[
+            const SizedBox(height: Space.s),
+            PlainTextButton(text: strings.continueGoogle, onTap: _google),
+          ],
           const SizedBox(height: Space.s),
           PlainTextButton(text: strings.back, onTap: () => _go(_Step.name)),
         ];
