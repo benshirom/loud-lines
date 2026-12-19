@@ -7,6 +7,9 @@ Step 8 built 2026-12-19: tray icon and menu, start with Windows (opt-in), close 
 PASS 13/13 with a mutation run. Not verified by hand: menu by right click, real start at sign-in, Explorer restart.
 Step 9: WIN-2 PASS on the real pane (evals/win2_pane.ps1), with a new control window; WIN-1 (restart, sleep, scale, Explorer)
 still needs Ben at the PC. Note: never ship a build made with LL_TEST_HOOKS (win2_pane builds Profile with it).
+Step 10 built: Windows setup (installer/windows/build_installer.ps1 -> installer/windows/out/LoudLinesSetup.exe, per user,
+no admin); evals/win_installer_check.ps1 PASS 15/15, run from the terminal panel (outside the app sandbox), leaves it
+uninstalled. SmartScreen not checked (unsigned; certificate is Gate B).
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
 then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is
