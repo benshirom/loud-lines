@@ -204,18 +204,22 @@ void main() {
     tiles.dispose();
   });
 
-  test('a board that opens with many lines at once is drawn whole in that sync', () async {
-    final tiles = layer();
-    sync(tiles, const <InkStroke>[]);
-    await tiles.idle;
-    final lines = [
-      for (var i = 0; i < 300; i++) line(0.05, 0.05 + (i % 30) * 0.05, 0.95, 0.05 + (i % 30) * 0.05),
-    ];
-    sync(tiles, lines);
-    expect(tiles.queued, 0, reason: 'nothing left half drawn');
-    expect(alphaAt(await render(tiles), 0.5, 1.45), greaterThan(0));
-    tiles.dispose();
-  });
+  test(
+    'a board that opens with many lines at once is drawn whole in that sync',
+    () async {
+      final tiles = layer();
+      sync(tiles, const <InkStroke>[]);
+      await tiles.idle;
+      final lines = [
+        for (var i = 0; i < 300; i++)
+          line(0.05, 0.05 + (i % 30) * 0.05, 0.95, 0.05 + (i % 30) * 0.05),
+      ];
+      sync(tiles, lines);
+      expect(tiles.queued, 0, reason: 'nothing left half drawn');
+      expect(alphaAt(await render(tiles), 0.5, 1.45), greaterThan(0));
+      tiles.dispose();
+    },
+  );
 
   test('the same line twice in the list does not break the tiles', () async {
     final tiles = layer();

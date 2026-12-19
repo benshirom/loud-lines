@@ -38,5 +38,12 @@ scheme = Xcodeproj::XCScheme.new
 scheme.add_build_target(app)
 scheme.add_test_target(test)
 scheme.set_launch_target(app)
+# Like Flutter's own Runner scheme: prepare the Flutter framework before building. Without it,
+# plugins built as Swift packages (url_launcher_ios, since Phase 4 step 10) cannot find the Flutter module.
+prepare = Xcodeproj::XCScheme::ExecutionAction.new(nil, :shell_script)
+prepare.title = 'Run Prepare Flutter Framework Script'
+prepare.script_text = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" prepare\n"
+prepare.buildable_reference = Xcodeproj::XCScheme::BuildableReference.new(app)
+scheme.build_action.add_pre_action(prepare)
 scheme.save_as(project_path, 'WidgetUITests', true)
 puts 'WidgetUITests scheme saved.'
