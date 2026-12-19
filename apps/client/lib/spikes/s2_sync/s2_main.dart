@@ -9,7 +9,7 @@ import 'dart:math';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-import '../s1_drawing/auto_drawer.dart';
+import '../../perf/auto_drawer.dart';
 import '../s1_drawing/spike_board.dart';
 import '../s1_drawing/spike_painters.dart';
 import 'live_session.dart';

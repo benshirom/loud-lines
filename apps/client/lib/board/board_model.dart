@@ -362,6 +362,14 @@ class BoardModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Takes lines away with no undo step, the way a friend's erase arrives in synced mode.
+  /// Used by the board benchmark (PERF-3) in the demo.
+  void removeLines(Iterable<InkStroke> lines) {
+    final gone = Set<InkStroke>.identity()..addAll(lines);
+    _finished.removeWhere(gone.contains);
+    notifyListeners();
+  }
+
   /// Picks a pen color and switches back to the pen.
   void pickPen(Color color) {
     penColor = color;

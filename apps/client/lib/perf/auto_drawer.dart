@@ -1,6 +1,6 @@
-// Spike S1: draws by itself with fake touch events, so runs are repeatable.
+// Fake touch drawing for benchmarks: draws by itself with fake touch events, so runs repeat.
 // Owns the fake finger: one pointer move per screen frame, like a real finger.
-// Used by s1_main.dart. Throwaway code for Phase 1 only.
+// Used by the board benchmark (board_perf_main.dart) and the S1 and S2 spikes.
 
 import 'dart:async';
 import 'dart:math';

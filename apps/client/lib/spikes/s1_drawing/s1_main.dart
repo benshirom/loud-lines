@@ -8,8 +8,8 @@ import 'dart:io';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-import 'auto_drawer.dart';
-import 'frame_recorder.dart';
+import '../../perf/auto_drawer.dart';
+import '../../perf/frame_recorder.dart';
 import 'spike_board.dart';
 import 'spike_painters.dart';
 
