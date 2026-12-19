@@ -107,13 +107,20 @@ object WidgetStore {
         return number > haveNumber || (number == haveNumber && seq > haveSeq)
     }
 
+    /** Largest image side kept; the app sends 500 x 800. */
+    const val MAX_SIDE = 1000
+
     /**
-     * Keeps [bytes] as the image of [board] only if it is newer and decodes (widget rules 2 and 4).
+     * Keeps [bytes] as the image of [board] only if it is newer, not too large and decodes (widget rules 2 and 4).
      * Returns true when kept. The old image stays on any failure.
      */
     @Synchronized
     fun saveIfNewer(context: Context, board: String, number: Long, seq: Long, bytes: ByteArray): Boolean {
         if (!isNewer(context, board, number, seq)) return false
+        // Size first, without decoding: a tiny file can hold a huge picture the widget cannot show (review M2).
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth !in 1..MAX_SIDE || bounds.outHeight !in 1..MAX_SIDE) return false
         if (BitmapFactory.decodeByteArray(bytes, 0, bytes.size) == null) return false
         val target = imageFile(context, board)
         target.parentFile?.mkdirs()

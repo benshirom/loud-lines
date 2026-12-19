@@ -24,7 +24,8 @@ const PNG = Buffer.from(
 
 /** A fake Google: /token checks the JWT signature, /v1/projects/fake/messages:send records pushes. */
 function startFakeFcm(publicKey) {
-  const state = { tokens: 0, badJwt: 0, pushes: [] };
+  // dropNext: the next send gets its connection cut, so the function's push throws (review M1 check).
+  const state = { tokens: 0, badJwt: 0, pushes: [], dropNext: false };
   const server = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
@@ -44,6 +45,11 @@ function startFakeFcm(publicKey) {
       return;
     }
     if (req.url === '/v1/projects/fake/messages:send' && req.headers.authorization === 'Bearer fake-access') {
+      if (state.dropNext) {
+        state.dropNext = false;
+        req.socket.destroy();
+        return;
+      }
       const { message } = JSON.parse(body);
       state.pushes.push(message);
       if (message.token.startsWith('gone-')) {
@@ -199,6 +205,11 @@ async function run(fake) {
 
   // The retry after the window pushes the last image.
   await sleep((second.body.retry_after + 1) * 1000);
+  // Review M1: the push fails after the database marked it pushed; the retry must still push it.
+  fake.state.dropNext = true;
+  const failed = await report(ada.token, { board_id: board, page_id: page, page_seq: 1, path: `${board}/widget/1-1.png`, device_id: adaPhone });
+  checks['a push that fails is answered 502 push_failed'] = failed.status === 502 && failed.body?.error === 'push_failed';
+  await sleep(16000);
   const retry = await report(ada.token, { board_id: board, page_id: page, page_seq: 1, path: `${board}/widget/1-1.png`, device_id: adaPhone });
   checks.retry = retry.body;
   const last = fake.state.pushes.at(-1);

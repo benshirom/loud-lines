@@ -107,7 +107,8 @@ void DesktopPane::ApplyMode() {
   SetWindowLongPtrW(window_, GWL_EXSTYLE, ex_style);
   // For a top-level window, GWLP_HWNDPARENT sets the owner, not the parent.
   SetWindowLongPtrW(window_, GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(owner));
-  if (shown_ || was_visible) {
+  // Only a pane that was showing: one hidden to the tray stays hidden after sleep or an Explorer restart.
+  if (was_visible) {
     ShowWindow(window_, IsIconic(window_) ? SW_SHOWNOACTIVATE : SW_SHOWNA);
   }
   SetWindowPos(window_, z_order, 0, 0, 0, 0,

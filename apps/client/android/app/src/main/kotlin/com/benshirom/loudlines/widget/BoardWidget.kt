@@ -36,7 +36,14 @@ object BoardWidget {
     /** Redraws the given widgets. */
     fun render(context: Context, ids: IntArray): Int {
         val manager = AppWidgetManager.getInstance(context)
-        for (id in ids) manager.updateAppWidget(id, buildViews(context, id))
+        for (id in ids) {
+            // A picture the system refuses must never crash the app or the push service (review M2).
+            try {
+                manager.updateAppWidget(id, buildViews(context, id))
+            } catch (e: RuntimeException) {
+                android.util.Log.w("LLWIDGET", "FAIL render widget=$id ${e.javaClass.simpleName}")
+            }
+        }
         return ids.size
     }
 

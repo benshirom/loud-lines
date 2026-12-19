@@ -41,8 +41,24 @@ Deno.serve(async (request) => {
   const decision = data as Decision;
 
   await removeReplaced(asServer, decision, before, report.path);
-  const pushed = decision.push ? await pushToWidgets(asServer, report) : { sent: 0, gone: 0, failed: 0 };
-  return reply(200, { ...decision, ...pushed });
+  if (!decision.push) return reply(200, { ...decision, sent: 0, gone: 0, failed: 0 });
+  try {
+    return reply(200, { ...decision, ...(await pushToWidgets(asServer, report)) });
+  } catch (e) {
+    // The database already marked this image pushed: release it, so the app's retry pushes it again (review M1).
+    const { data: image } = await asServer.from("board_images").select("page_number, page_seq")
+      .eq("board_id", report.board_id).eq("page_id", report.page_id).eq("page_seq", report.page_seq).maybeSingle();
+    // Only this report's image: a newer one that arrived meanwhile keeps its own push.
+    if (image) {
+      await asServer.rpc("release_board_push", {
+        p_board_id: report.board_id,
+        p_page_number: image.page_number,
+        p_page_seq: image.page_seq,
+      });
+    }
+    console.error("push failed", e instanceof Error ? e.message : String(e));
+    return reply(502, { error: "push_failed" });
+  }
 });
 
 /** True when the report has the right shape (the database checks the meaning). */

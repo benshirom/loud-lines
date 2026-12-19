@@ -193,5 +193,24 @@ select throws_ok($$ select public.register_device('anon-token-aaaaaaaaaaaaaaaaaa
 select throws_ok($$ select public.set_board_image(gen_random_uuid(), gen_random_uuid(), 0, 'x') $$, '42501', null,
   'anon cannot set an image');
 
+-- Review M1: a failed push is released, so the retry of the same image pushes again.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000001a5');
+select throws_ok($ select public.release_board_push(pg_temp.id('board'), 1, 0) $, '42501', null,
+  'members cannot release a push');
+select pg_temp.act_as_owner();
+set local role service_role;
+select ok(public.release_board_push(pg_temp.id('board'),
+  (select pushed_number from public.board_images where board_id = pg_temp.id('board')),
+  (select pushed_seq from public.board_images where board_id = pg_temp.id('board'))), 'the function releases the pushed image');
+select ok(not public.release_board_push(pg_temp.id('board'), 99, 99), 'another image is not touched');
+select pg_temp.act_as_owner();
+select pg_temp.push_was(pg_temp.id('board'), 20);
+select pg_temp.act_as('00000000-0000-0000-0000-0000000001a5');
+select is((public.set_board_image(pg_temp.id('board'),
+  (select page_id from public.board_images where board_id = pg_temp.id('board')),
+  (select page_seq from public.board_images where board_id = pg_temp.id('board')),
+  (select path from public.board_images where board_id = pg_temp.id('board'))))->'push', 'true'::jsonb,
+  'the same image reported again is pushed again');
+
 select * from finish();
 rollback;
