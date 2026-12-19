@@ -88,7 +88,9 @@ for PERF; the hosted project for GUEST-1 Google, the public-channel probe and a 
 | PLAN-2 | **pass (server and UI)**: view-only past the plan, boards from a GUEST-2 move included | as plan | pgTAP PLAN-2, widget tests | |
 | GUEST-1 (Google) | **pass on Ben's phone, hosted**: guest drew, then "Continue with Google"; same user, not anonymous, Google identity, board kept | as Phase 3 | read-only hosted check (STATE) | Works only for Ben until the consent screen is published and a release SHA-1 is added |
 | ACCESS-1 (hosted public channels) | **pass** after Ben switched off Realtime public access: "This project only allows private channels" | stranger cannot join a public board channel | `evals/access1_public_hosted.mjs`, `access1-public-hosted-2026-12-19T02-06-40.json` (before: `...02-02-10-FAIL.json`) | Closes the Phase 3 Minor |
-| WIN-1 (sleep) | **pass** on Ben's PC: sleep and wake logged, pane visible after Win+D, Ben drew on it | pane survives | `evals/win1_s4_sleep.ps1`, `docs/evidence/phase-1/s4-win1-sleep-20261219-035621.json` | Spike S4 pane; second screen and restart in Phase 5 |
+| WIN-1 (sleep) | **pass** on Ben's PC: sleep and wake logged, pane visible after Win+D, Ben drew on it | pane survives | `evals/win1_s4_sleep.ps1`, `docs/evidence/phase-1/s4-win1-sleep-20261219-035621.json`; drawing after wake is Ben's own hand check | Spike S4 pane; second screen and restart in Phase 5 |
 
 Close review (reviewer, 2026-12-19): 1 Critical (tile image chain), 2 Major (texts not repainted; hosted public
-channels), 9 Minor. All fixed with tests and mutation checks, except where noted above as not measured.
+channels), 9 Minor. C1, M1, m2, m3 and the re-check Minors 1-2 (board opening with many lines; same line twice) are
+fixed with tests that a mutation run showed failing without the fix. m1, m6, m7 and the tiny-board paint guard are
+code fixes without tests; m4 and m5 are checked only by the phone run. Re-check (reviewer): Phase 4 can close.

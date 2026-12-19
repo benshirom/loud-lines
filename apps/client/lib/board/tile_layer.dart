@@ -203,6 +203,15 @@ class TileLayer extends ChangeNotifier {
     if (_sameList(old, lines)) return false;
     _lines = List<InkStroke>.of(lines);
     if (lines.length >= old.length && _samePrefix(old, lines)) {
+      // Many lines at once (a board opening with its history): draw their tiles from the lines
+      // now, not as thousands of on-top images followed by a slow queue (re-check Minor 1).
+      if (lines.length - old.length > maxOnTop) {
+        for (var i = old.length; i < lines.length; i++) {
+          _tilesTouching(_boundsOf(lines[i])).forEach(_queueTile);
+        }
+        _drawAllNow = true;
+        return true;
+      }
       for (var i = old.length; i < lines.length; i++) {
         final line = lines[i];
         for (final tile in _tilesTouching(_boundsOf(line))) {
@@ -226,7 +235,9 @@ class TileLayer extends ChangeNotifier {
     // under every kept line that changed place cover every such crossing (review m2).
     final keptOld = old.where(newSet.contains).toList();
     final keptNew = lines.where(oldSet.contains).toList();
-    for (var i = 0; i < keptNew.length; i++) {
+    // The same line twice in one list makes the kept lists differ in length; play safe.
+    if (keptOld.length != keptNew.length) _tiles.forEach(_queueTile);
+    for (var i = 0; i < keptNew.length && i < keptOld.length; i++) {
       if (!identical(keptOld[i], keptNew[i])) {
         _tilesTouching(_boundsOf(keptNew[i])).forEach(_queueTile);
       }

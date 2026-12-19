@@ -25,6 +25,10 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   board switch draws at once, PERF-3 checks every action reached the tiles, EVAL_REPORT has a Phase 4 section.
   Last phone run perf-board-android-20261219-042149: PERF-1/2/3 pass. Google works only for Ben until the consent
   screen is published and a release SHA-1 is added (before Gate C).
+- Phase 4 close re-check (reviewer, 2026-12-19): no Critical, no Major; verdict "Phase 4 can close". Its Minors 1-5 fixed
+  the same day (board open with many lines drawn at once; same line twice; tiny board paints no tiles; hosted probe
+  needs PrivateOnly; report wording). App tests 542, last phone run perf-board-android-20261219-125450: PERF-1/3 pass.
+  Phase 4 is done; merging PR #16 is Ben's call (with the parent session).
 - Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,
   joined by invite code; evals/windows_hosted.ps1). Ben: "works well". A hand check, not a measured SYNC-1 run.
 - Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal

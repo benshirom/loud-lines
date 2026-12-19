@@ -281,7 +281,8 @@ class _BasePainter extends CustomPainter {
     canvas.clipRect(board);
     canvas.translate(board.left, board.top);
     // Photos under the lines (inside the tiles), texts over them (decision 0013).
-    tiles.paint(canvas);
+    // A board too small for tiles (see _syncTiles) would show old tiles of another size.
+    if (frame.unit >= minTileBoardWidth) tiles.paint(canvas);
     for (final text in texts) {
       _paintText(canvas, text);
     }

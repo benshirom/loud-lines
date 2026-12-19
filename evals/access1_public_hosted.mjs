@@ -39,7 +39,10 @@ function joinPublic(topic) {
 
 const topic = `board:${randomUUID()}`;
 const result = await joinPublic(topic);
-const checks = { 'a stranger cannot join a public board-named channel': !result.ok };
+// Refused for the right reason only: a wrong key or a server error must not count as a pass.
+const checks = {
+  'a stranger cannot join a public board-named channel': !result.ok && /PrivateOnly/.test(result.reason),
+};
 const pass = Object.values(checks).every(Boolean);
 const out = join(REPO, 'docs', 'evidence', 'phase-4');
 mkdirSync(out, { recursive: true });
