@@ -7,6 +7,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- The audit log keeps rows from earlier runs on this database (it cannot be emptied): count only new rows.
+create temp table audit_start on commit drop as select coalesce(max(id), 0) as id from public.admin_audit_log;
+grant select on audit_start to authenticated;
+
 -- Ada: admin. Bo and Cy: users sharing a couple board owned by Bo. Di: a stranger.
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, raw_user_meta_data, created_at)
 values
@@ -38,7 +42,7 @@ $$;
 grant execute on function pg_temp.id(text) to authenticated, anon;
 
 create function pg_temp.audit_count() returns bigint language sql as $$
-  select count(*) from public.admin_audit_log;
+  select count(*) from public.admin_audit_log where id > (select id from audit_start);
 $$;
 
 -- Setup: Bo makes a board, Cy joins by invite.
@@ -267,7 +271,7 @@ select is((select owner_id from public.boards where id = pg_temp.id('board')), '
   'Cy owns the board now');
 select is((select count(*) from public.operations where board_id = pg_temp.id('board') and author_id is null), 1::bigint,
   'Bo''s line stays on the board without an author');
-select is((select count(*) from public.admin_audit_log where action = 'delete_user' and details::text like '%act-bo%'), 0::bigint,
+select is((select count(*) from public.admin_audit_log where id > (select id from audit_start) and action = 'delete_user' and details::text like '%act-bo%'), 0::bigint,
   'the audit row does not keep the email');
 insert into public.support_tickets (user_id, body) values ('00000000-0000-0000-0000-0000000007d1', 'please delete me');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
@@ -278,11 +282,11 @@ select is((select count(*) from public.support_tickets where body = 'please dele
 
 -- The log: every opening has its basis; every row names the admin.
 select results_eq($$ select details ->> 'report_id' is not null, details ->> 'consent_user_id' is not null
-                     from public.admin_audit_log where action = 'open_board' order by id $$,
+                     from public.admin_audit_log where id > (select id from audit_start) and action = 'open_board' order by id $$,
   $$ values (true, false), (true, false), (false, true) $$, 'each opening records its report or consent');
-select is((select count(*) from public.admin_audit_log where admin_id <> '00000000-0000-0000-0000-0000000007a1'), 0::bigint,
+select is((select count(*) from public.admin_audit_log where id > (select id from audit_start) and admin_id <> '00000000-0000-0000-0000-0000000007a1'), 0::bigint,
   'every audit row names the admin');
-select results_eq($$ select action from public.admin_audit_log order by id $$,
+select results_eq($$ select action from public.admin_audit_log where id > (select id from audit_start) order by id $$,
   $$ values ('search_users'), ('search_users'), ('search_users'), ('search_users'),
             ('view_user'), ('view_user'), ('block_user'), ('unblock_user'),
             ('set_plan'), ('set_plan'), ('set_plan_limits'),

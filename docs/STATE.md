@@ -6,8 +6,8 @@
   20261220110000 admin actions, reports, tickets, consent, min version, plan end dates), step 4 (migration
   20261220120000 admin_delete_user + shared remove_account; Edge Function supabase/functions/admin: ban, unban,
   open board with photo links; evals/admin_function.mjs ADMIN-FN 20/20, in CI). Local only; pgTAP 391 PASS.
-  TOTP on in the local config; the local stack was restarted 2026-12-19 to pick it up.
-  Next: step 5 (server enforcement of account blocks, board blocks and person blocks).
+  Step 5 done (migration 20261220130000 blocks; pgTAP 423 PASS). TOTP on in the local config (stack restarted).
+  Next: step 6 (ADMIN-1 eval over all admin functions through the API), then steps 7-8 (the site).
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19

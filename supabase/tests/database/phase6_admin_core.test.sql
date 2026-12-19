@@ -6,6 +6,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- The audit log keeps rows from earlier runs on this database (it cannot be emptied): count only new rows.
+create temp table audit_start on commit drop as select coalesce(max(id), 0) as id from public.admin_audit_log;
+grant select on audit_start to authenticated;
+
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, raw_user_meta_data, created_at)
 values
   ('00000000-0000-0000-0000-0000000006a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'adm-a@example.test', false, '{"name":"Admin"}', now()),
@@ -98,19 +102,19 @@ select throws_ok($$ select public.admin_set_feature_flag('google_sign_in', false
   'a disabled admin cannot set a feature switch');
 select pg_temp.act_as_owner();
 
-select is((select count(*) from public.admin_audit_log), 0::bigint, 'refused calls left no audit rows');
+select is((select count(*) from public.admin_audit_log where id > (select id from audit_start)), 0::bigint, 'refused calls left no audit rows');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000006a1', 'aal2');
 select lives_ok($$ select public.admin_set_feature_flag('apple_sign_in', true, 'test turn on') $$,
   'a two-step admin sets a feature switch');
 select throws_ok($$ select public.admin_set_feature_flag('no_such_flag', true, 'x') $$, 'P0002', 'unknown_flag',
   'an unknown switch is refused');
-select is((select count(*) from public.admin_list_audit()), 1::bigint, 'the admin reads exactly one audit row');
+select is((select count(*) from public.admin_list_audit() where id > (select id from audit_start)), 1::bigint, 'the admin reads exactly one audit row');
 select pg_temp.act_as_owner();
 
 select is((select enabled from public.feature_flags where key = 'apple_sign_in'), true, 'the switch changed');
 select results_eq(
-  $$ select admin_id, action, target_kind, target_id, reason, details from public.admin_audit_log $$,
+  $$ select admin_id, action, target_kind, target_id, reason, details from public.admin_audit_log where id > (select id from audit_start) $$,
   $$ values ('00000000-0000-0000-0000-0000000006a1'::uuid, 'set_feature_flag', 'feature_flag', 'apple_sign_in',
              'test turn on', '{"old": false, "new": true}'::jsonb) $$,
   'one audit row with who, what, old and new');
@@ -127,7 +131,7 @@ select throws_ok($$ insert into public.admin_audit_log (admin_id, action) values
   '42501', null, 'the service role cannot add a row directly');
 select throws_ok($$ delete from public.admin_audit_log $$, '42501', null, 'the service role cannot delete rows');
 reset role;
-select is((select count(*) from public.admin_audit_log), 1::bigint, 'the audit row is still there');
+select is((select count(*) from public.admin_audit_log where id > (select id from audit_start)), 1::bigint, 'the audit row is still there');
 
 select * from finish();
 rollback;
