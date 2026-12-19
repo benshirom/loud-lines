@@ -28,8 +28,8 @@ members get no pushes (the function checks membership at send time).
 
 | # | Step | Who | Check | Status |
 |---|---|---|---|---|
-| 1 | Plan and decision 0015 (update path, tables, throttle, image size, widget per board, hide option) | Lead | - | in progress |
-| 2 | Migration: `devices`, `widget_boards`, `board_images`, RPC "set newer image only"; storage rule for `<board>/widget/` | Lead | `supabase db reset`, pgTAP (incl. older seq refused, non-member refused, view-only refused); ACCESS-1 covers board images | |
+| 1 | Plan and decision 0015 (update path, tables, throttle, image size, widget per board, hide option) | Lead | - | done (decision 0015) |
+| 2 | Migration: `devices`, `widget_boards`, `board_images`, RPC "set newer image only"; storage rule for `<board>/widget/` | Lead | `supabase db reset`, pgTAP (incl. older seq refused, non-member refused, view-only refused); ACCESS-1 covers board images | done: migration 20261219110000, pgTAP +34 (197 total), mutation runs (no throttle, no newer check, no member filter) each fail it. ACCESS-1 script not yet extended |
 | 3 | Edge Function `board-image`: caller check, newer only, throttle, signed URL, FCM HTTP v1 send; FCM key as a Supabase secret | Lead | Deno tests with a fake FCM on the local stack; mutation runs | |
 | 4 | App: pause and background detection, page to PNG, upload, call the function, retry after throttle; register the FCM token; update my own widget directly | Lead | unit tests (pause timer, newer only, retry); end to end on the local stack | |
 | 5 | Android widget for real: each widget picks its board (setup screen when added), small and wide sizes, last good image offline, tap opens that board, "hide on home screen" per board (shows the board name, no drawing), never empty after setup | Lead (Kotlin, path), builder (setup screen from a packet) | widget tests; Kotlin build in CI; WIDGET-2 | |
