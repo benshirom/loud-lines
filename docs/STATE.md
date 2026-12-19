@@ -2,7 +2,11 @@ Phase: 5 (widget and Windows pane), started 2026-12-19 on branch phase-5/widget-
 Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 (widget update path).
 Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_boards, board_images; pgTAP 198),
 step 3 (Edge Function supabase/functions/board-image; evals/widget_push.mjs with a fake FCM, 12/12; added to CI).
-Mutation runs for steps 2 and 3 each fail their checks. Nothing on the hosted project yet (step 12, needs Ben's OK).
+Mutation runs for steps 2 and 3 each fail their checks.
+Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
+secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
+then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is
+now frozen: any change needs a new migration.
 Step 4 done in Dart (lib/widget, wired in app.dart; app tests 551; WIDGET-PUSH now also runs the app code end to end).
 Step 5 built (2026-12-19): Android widget per board (WidgetStore, BoardWidget, native WidgetConfigActivity with
 "hide on home screen", BoardMessagingService with host check, MainActivity channel); Dart sends the board list,

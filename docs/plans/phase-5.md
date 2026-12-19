@@ -39,7 +39,7 @@ members get no pushes (the function checks membership at send time).
 | 9 | WIN-1 and WIN-2 on the real pane: PC restart (with autostart), sleep, scale change, display change, Explorer restart, Win+D | Lead, Ben | WIN-1, WIN-2 evals and Ben's hand check | |
 | 10 | Windows installer: per-user install, no admin; check which warning screens appear unsigned (SmartScreen) and what signing would cost [verify] | builder (script from a packet), Lead | install, start, uninstall on Ben's PC | |
 | 11 | iOS: widget reads the last image from the App Group file; snapshot test of the widget view (design A from decision 0008) in CI. No push on iOS (needs the paid Apple account, Gate B) | Lead | `s5-ios-widget` workflow | |
-| 12 | Hosted project: push the migration, deploy `board-image`, set the FCM secret | Lead, with Ben's OK | `migration list`, function test on hosted | |
+| 12 | Hosted project: push the migration, deploy `board-image`, set the FCM secret | Lead, with Ben's OK | `migration list`, function test on hosted | Done 2026-12-19 with Ben's OK ("as long as it does not hurt the plans": the migration does not touch plans). Dry run listed only 20261219110000; pushed; `migration list` matches. Secret FCM_SERVICE_ACCOUNT set from C:\dev\secrets (temp file deleted, never printed). board-image deployed. Probe as a stranger: function 401 without a token, 400 for an empty report; devices, widget_boards, board_images 401; widget_push_targets not exposed (404). NOT verified: a real push on hosted to a phone (needs a hosted build installed by cable) |
 | 13 | Close: reviewer, EVAL_REPORT, learning note, STATE.md, PR | reviewer, Lead | 0 Critical / 0 Major open | |
 
 ## Needs Ben
