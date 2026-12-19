@@ -2,6 +2,7 @@
 // reduced motion and the friend's arriving tag. Fake data only, no network.
 // Run with: flutter test test/board_test.dart
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -233,6 +234,29 @@ void main() {
     expect(model.arriving, isNull);
     expect(model.finished.length, 3);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a mouse line gets the thin pen width, a finger line does not', (
+    tester,
+  ) async {
+    setView(tester, const Size(412, 915));
+    await tester.pumpWidget(
+      const LoudLinesApp(start: DemoStart.boardEmpty, language: AppLanguage.en),
+    );
+    final model = (tester.widget(find.byType(BoardView)) as BoardView).model;
+    final center = tester.getCenter(find.byType(BoardView));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.down(center);
+    await mouse.moveBy(const Offset(60, 0));
+    await mouse.moveBy(const Offset(60, 10));
+    await mouse.up();
+    await tester.pump();
+    final mouseLine = model.finished.last;
+    expect(mouseLine.hasPressure, isTrue);
+    expect(mouseLine.points.every((p) => p.pressure == mousePressure), isTrue);
+    await tester.dragFrom(center + const Offset(0, 80), const Offset(100, 0));
+    await tester.pump();
+    expect(model.finished.last.hasPressure, isFalse, reason: 'finger: width from speed');
   });
 
   testWidgets('undo icon points backwards in Hebrew only', (tester) async {

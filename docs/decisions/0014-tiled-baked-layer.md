@@ -63,3 +63,10 @@ phone: up to 10 dropped refreshes per undo, because making the image blocked the
   2 tiles per frame, 120 frames per second.
 - PERF-2 is measured on the app without server settings, which opens on the demo board. A signed-in
   start that opens a remembered board also waits for the network, and is not measured.
+
+## Mouse width (Ben's Windows check, 2026-12-19)
+Ben found mouse lines on Windows a bit thick: a mouse had the full base width, with the width set by
+speed. Now a mouse line stores an even pressure of 0.5 on every point (`mousePressure` in
+`board_view.dart`). So it is drawn like a pen line at a medium press: 0.7 of the base width, even
+along the line. The pressure travels with the points, so friends see the same line, and the stored
+data does not change. A finger keeps its speed-based width.

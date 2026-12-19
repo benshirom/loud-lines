@@ -19,6 +19,10 @@ import 'board_extra.dart';
 import 'board_model.dart';
 import 'tile_layer.dart';
 
+/// The pressure stored for every point of a mouse line: a medium pen press. It travels with the
+/// line, so friends see the same thin line.
+const double mousePressure = 0.5;
+
 /// The board surface with its own play-in ticker.
 class BoardView extends StatefulWidget {
   const BoardView({super.key, required this.model, this.empty});
@@ -127,9 +131,11 @@ class _BoardViewState extends State<BoardView>
     widget.model.move(x, y, pressure: _penPressure(e));
   }
 
-  /// The real pressure of a pen (S Pen, Windows pen) from 0 to 1; null for a
-  /// finger or mouse, whose lines get their width from speed instead.
+  /// The real pressure of a pen (S Pen, Windows pen) from 0 to 1. A mouse gets an even
+  /// [mousePressure], so its line has the pen's thinner, steady width (Ben's Windows check:
+  /// speed-based mouse lines were too thick). Null for a finger, whose width comes from speed.
   double? _penPressure(PointerEvent e) {
+    if (e.kind == PointerDeviceKind.mouse) return mousePressure;
     if (e.kind != PointerDeviceKind.stylus &&
         e.kind != PointerDeviceKind.invertedStylus) {
       return null;
