@@ -170,9 +170,9 @@ begin
   if p_page_seq < 0 or p_page_seq > v_op_count then
     raise exception 'seq_ahead' using errcode = '22023';
   end if;
-  -- Only a file in this board's widget folder that really exists (the app uploaded it first).
-  if p_path is null
-     or p_path !~ ('^' || p_board_id::text || '/widget/[0-9]+-[0-9]+\.png$')
+  -- Only "<board>/widget/<page number>-<page_seq>.png" for exactly this image, and only once uploaded.
+  -- The exact name means two different images never share a file, so the function may remove old ones.
+  if p_path is distinct from (p_board_id::text || '/widget/' || v_number::text || '-' || p_page_seq::text || '.png')
      or not exists (select 1 from storage.objects o where o.bucket_id = 'board-files' and o.name = p_path) then
     raise exception 'bad_path' using errcode = '22023';
   end if;

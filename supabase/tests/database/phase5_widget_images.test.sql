@@ -125,6 +125,9 @@ select pg_temp.act_as_owner();
 select pg_temp.file(pg_temp.id('board')::text || '/widget/1-1.png');
 select pg_temp.file(pg_temp.id('board')::text || '/widget/1-2.png');
 select pg_temp.act_as('00000000-0000-0000-0000-0000000001a5');
+select throws_ok($$ select public.set_board_image(pg_temp.id('board'), pg_temp.id('page1'), 2,
+  pg_temp.id('board')::text || '/widget/1-1.png') $$, '22023', 'bad_path',
+  'the file name must be this image''s own page number and seq');
 select is(public.set_board_image(pg_temp.id('board'), pg_temp.id('page1'), 2,
   pg_temp.id('board')::text || '/widget/1-2.png') - 'retry_after',
   '{"status": "kept", "push": false}'::jsonb, 'a newer image inside 15 s is kept but not pushed yet');

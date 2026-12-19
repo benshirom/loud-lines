@@ -111,6 +111,8 @@ jobs:
         run: node evals/plan1.mjs
       - name: BOARD-1 (joins, clears and join tries at once; resent operation)
         run: node evals/board1.mjs
+      - name: WIDGET-PUSH (board-image Edge Function with a fake FCM)
+        run: node evals/widget_push.mjs
       - name: Install Flutter (for SYNC-3, which runs the app's sync code as a separate process)
         run: .github/scripts/install-flutter.sh
       - name: Get app packages
