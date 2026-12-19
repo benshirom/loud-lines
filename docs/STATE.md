@@ -15,6 +15,8 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   board kept). Found and fixed on the phone first: the keyboard did not open in sign fields; no Google on the
   sign-in step (commit 594c7b4). Ben: Google sign-in was fast, but picking the Google account "was not
   comfortable" (to ask what exactly before Gate C).
+- Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,
+  joined by invite code; evals/windows_hosted.ps1). Ben: "works well". A hand check, not a measured SYNC-1 run.
 - Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
   panel; needs the phone on USB), then step 13 (close review, which also reviews steps 8 and 11).
 - Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
