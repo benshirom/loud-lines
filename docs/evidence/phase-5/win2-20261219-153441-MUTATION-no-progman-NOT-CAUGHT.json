@@ -1,0 +1,43 @@
+﻿{
+    "rounds":  5,
+    "controlMinimized":  16,
+    "normalModeVisible":  5,
+    "checks":  {
+                   "desktop: visible after Win+D every round":  true,
+                   "desktop: click works every round":  true,
+                   "pinned: visible after Win+D every round":  true,
+                   "pinned: click works every round":  true,
+                   "control window minimized by every Win+D round":  true
+               },
+    "failed":  [
+
+               ],
+    "s4":  {
+               "results":  {
+                               "normal":  {
+                                              "rounds":  5,
+                                              "visibleAfterShowDesktop":  5,
+                                              "clickWorked":  5
+                                          },
+                               "desktop":  {
+                                               "rounds":  5,
+                                               "visibleAfterShowDesktop":  5,
+                                               "clickWorked":  5
+                                           },
+                               "pinned":  {
+                                              "rounds":  5,
+                                              "visibleAfterShowDesktop":  5,
+                                              "clickWorked":  5
+                                          }
+                           },
+               "events":  [
+                              "10010359 mode normal",
+                              "10010531 placed where it was",
+                              "10010531 start, saved mode normal",
+                              "10035140 progman not found",
+                              "10035156 mode desktop",
+                              "10059875 mode pinned"
+                          ],
+               "dpi":  96
+           }
+}
