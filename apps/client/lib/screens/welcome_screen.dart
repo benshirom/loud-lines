@@ -49,8 +49,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     widget.accounts
         .featureFlags()
         .then((flags) {
-          if (mounted)
+          if (mounted) {
             setState(() => _googleOn = flags['google_sign_in'] ?? false);
+          }
         })
         .catchError((Object _) {});
   }
