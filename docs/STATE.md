@@ -5,8 +5,9 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decisions 0011, 0012, 0013,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
-- Next: Ben checks on his phone by hand: the S Pen line width and feel, and the new screens (share sheet, camera,
-  photo). Then step 12 (hosted migrations) after the merge and step 13 (close review, which also reviews steps 8 and 11).
+- Ben checked on his phone by hand on 2026-12-19 (S Pen width, new screens): "looks great". He expects edge cases
+  to cover later; the known ones are listed under "Step 8 edge cases" below.
+- Next: step 12 (hosted migrations) after the merge and step 13 (close review, which also reviews steps 8 and 11).
 - Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
   (lib/board/tile_layer.dart: 8 x 13 tiles, new lines drawn on top at once, other changes rebuild only touched tiles,
   2 per frame, toImageSync); live lines in their own layer; pen base width 0.7 of the style. On Ben's phone
@@ -83,9 +84,17 @@ Done this session (2026-12-18), with evidence:
 Not verified (open): SYNC-1 on the hosted project and on real devices; CI on PR #16 for the newest commit (SYNC-3 in CI is new). The synced board in a running app window and on a phone. Everything from the Phase 3 list below.
 
 Next 3 steps:
-1. Ben's hand check on the phone: S Pen width, share sheet, camera, photo (app installed by the PERF-2 run, demo build).
-2. Step 13 close review (reviewer), then merge PR #16 and step 12 (hosted migrations 20261218110000, 20261218120000).
-3. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
+1. Step 13 close review (reviewer), then merge PR #16 and step 12 (hosted migrations 20261218110000, 20261218120000).
+2. Ben: Google OAuth clients (docs/setup/google-sign-in.md), still open from Phase 3.
+
+Step 8 edge cases (not measured yet; decide in step 13 which need a test before Gate C):
+- turning the phone or resizing the Windows pane draws all 104 tiles in one frame (one long frame);
+- a clear, a big erase or a friend's change across many tiles shows old tiles for several frames (2 per frame);
+- a very long line or a big photo touches many tiles at once;
+- pages with far more than 2,000 lines; a big Windows pane on a 4K screen (memory, tile edges by eye);
+- the S Pen's eraser end (inverted stylus) and palm touches while the pen draws;
+- tile images after the app comes back from the background or a low-memory event;
+- a signed-in cold start that opens a remembered board (PERF-2 measured only the demo build).
 
 Open Critical / Major / Minor: Critical 0, Major 0. Minor (Phase 4):
 - snapshot markers of erased lines are never pruned (8 MB cap after very many erases; clear resets);
