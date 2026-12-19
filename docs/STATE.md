@@ -1,11 +1,10 @@
 # STATE (read this first)
 
-## Now: Phase 5 done, next is Phase 6 (admin site, docs/PLAN.md section "Phase 6: admin site")
-- Phase 5 (widget and Windows pane) exit met 2026-12-19. PR #17 (phase-5/widget-pane) merged to main when CI was green
-  (squash, auto-merge set with Ben's OK). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
-- Next session: read this file, docs/ATTEMPTS.md, Phase 6 in docs/PLAN.md; branch phase-6/... from main; write
-  docs/plans/phase-6.md and show it to Ben in Hebrew before building. Open question from PLAN: where to host the admin
-  site (Ben already uses Netlify).
+## Now: Phase 6 (admin site) started 2026-12-19, branch phase-6/admin-site (from main 1cb50e1)
+- Plan: docs/plans/phase-6.md, approved by Ben 2026-12-19 (Netlify, plain TypeScript site, block a person as assumed).
+  Design: decision 0016. Done: step 1, step 2 (migration 20261220100000 admin core, local only; pgTAP 256 PASS).
+  TOTP turned on in the local config (local stack needs a restart to pick it up). Next: step 3 (admin functions).
+- Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19
 - Migrations up to 20261219130000 (widget_images, release_board_push, unregister_device). Function board-image deployed.

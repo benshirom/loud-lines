@@ -1,0 +1,72 @@
+# Phase 6 plan: admin site
+
+Written 2026-12-19 at the start of Phase 6 (docs/PLAN.md section 11). Branch `phase-6/admin-site`, from main at 1cb50e1.
+Exit: ADMIN-1, and proof that a normal user calling the admin functions directly is refused.
+Builds on: decision 0010 (schema, RLS, plans, account deletion hand-over), 0011 (operations), 0015 (devices).
+Who does what: PLAN.md section 7A. Permissions, audit log and server functions are core areas: the Lead writes them.
+The builder makes the site's tables, forms, filters and charts from task packets.
+Status: approved by Ben 2026-12-19 (Netlify, plain TypeScript site, block a person as assumed). Design: decision 0016.
+
+## Shape (to be fixed in decision 0016, step 1)
+- **All power lives in the database and in Edge Functions.** The site holds only the public project URL and the
+  public key, like the app. A stolen copy of the site, or a normal user calling the API, gets nothing.
+- **Admin = a row in `admin_users` AND a two-step session.** Admins sign in with an email code (no passwords, as in
+  the app) and then a code from an authenticator app (Supabase Auth TOTP). Every admin function checks on the server
+  `private.is_admin()`: the caller is in `admin_users`, is not disabled, and the token says `aal = 'aal2'`.
+  An admin with only the email step is refused like a stranger.
+- **Every admin action is one server function that writes its audit row in the same transaction.** If the audit
+  write fails, the action does not happen. Reading lists is logged too when it shows personal data.
+- **The audit log cannot be edited:** no update or delete grant for anyone, plus a trigger that refuses update,
+  delete and truncate even for the service role. Only the admin functions add rows.
+- **Actions that need the service role** (ban a sign-in, delete an auth user) go through one Edge Function `admin`,
+  which first checks the caller's own token with `is_admin()`, then acts, then writes the audit row.
+- **Privacy:** board content (lines, photos, history) opens only through `admin_open_board(board, reason)`, which
+  needs an open report on that board or the owner's recorded consent. Each opening is logged with the reason.
+  All other lists show names, counts and dates, never drawings.
+
+## New tables (migrations)
+`admin_users`, `admin_audit_log`, `reports`, `support_tickets`, `account_blocks` (an admin blocks a user),
+`person_blocks` (a user blocks another user), `board_blocks` (an admin blocks a board), `content_consents`,
+`app_config` (minimum app version per platform). RLS on all. Existing `feature_flags` and `plans` get admin edit
+functions; the app's read paths do not change.
+
+## Steps
+
+| # | Step | Who | Check | Status |
+|---|---|---|---|---|
+| 1 | Plan and decision 0016 (shape above, block meanings, what "usage" can really show) | Lead | - | done (decision 0016) |
+| 2 | Migration: `admin_users`, `admin_audit_log` (append only), `private.is_admin()` with aal2, audit helper | Lead | pgTAP: audit update/delete/truncate refused for every role; is_admin false without aal2, disabled admin, or row | done: migration 20261220100000 (also admin_whoami, admin_list_audit, first action admin_set_feature_flag); pgTAP +26 (256 total); mutations "no aal2 check" (6 checks fail) and "update/delete trigger off" fail it. TOTP on in local config (decision 0016). Hosted: not yet (step 11) |
+| 3 | Migration: admin functions for users (search, block, unblock, device and account status), plans (change, gift with end date, trial, edit limits), feature switches, minimum app version, reports and board block, support tickets, content opening with its rule | Lead | pgTAP per function: anon, normal user, admin aal1 refused; admin aal2 passes and adds exactly one audit row | |
+| 4 | Edge Function `admin`: ban and unban sign-in, delete a user on request (same hand-over as `delete_my_account`, then delete the auth user) | Lead | eval on the local stack; mutation runs (no aal2 check, no audit row) must fail | |
+| 5 | Server enforcement of blocks: a blocked account cannot write (operations, joins, invites, uploads); a blocked board is view-only for all; a person block removes them from my owned boards and stops them joining again | Lead | pgTAP; ACCESS-1 extended | |
+| 6 | ADMIN-1 eval (`evals/admin1.mjs`): call every admin function and the `admin` Edge Function as anon, normal user, admin aal1, admin aal2; check refusals, audit rows, and that the log cannot be changed | Lead | ADMIN-1 PASS; added to CI | |
+| 7 | Admin site skeleton: sign-in (email code, then authenticator code, first-time QR enrolment), layout, Hebrew and English, own look from the design tokens (not a stock dashboard) | Lead (sign-in), builder (layout) | build; sign-in on the local stack | |
+| 8 | Site pages: Users, Plans, Reports, Support, System, Audit log (tables, forms, filters, charts) | builder, from packets | build; page tests against the local stack | |
+| 9 | System page data: our own counts (active users, boards, operations per day, live batches estimate vs. the Realtime quota, cost estimate); errors from Sentry if a read-only token is set; feature switches; minimum app version | Lead (server side), builder (page) | numbers match SQL counts on the local stack | |
+| 10 | In the app: report content (board or page, short note), block a person (from the members list), contact support (text plus device and app status attached), "please update" screen below the minimum version | builder (screens), Lead (calls and rules) | widget tests; RTL-1 and A11Y-1 on the new screens | |
+| 11 | Hosted: push migrations, deploy `admin`, publish the site, make Ben the first admin and enrol his authenticator | Lead, with Ben's OK | `migration list`; stranger probe on hosted; Ben signs in with both steps | |
+| 12 | Close: reviewer, EVAL_REPORT, STATE.md, PR | reviewer, Lead | 0 Critical / 0 Major open | |
+
+## Assumptions (Ben may change them)
+- **Block a person (in the app):** the blocked person is removed from boards I own and cannot join them again.
+  On someone else's board I cannot remove them; I can leave or report. Their lines are not hidden (the board stays
+  the same for everyone).
+- **Block a user (admin):** sign-in banned and all writes refused on the server; nothing is deleted. Unblock undoes it.
+- **Delete on request:** same hand-over as the user's own delete (boards go to the longest-standing member).
+  Running it on a real person's account is Gate D.
+- **Gift and trial:** a plan with an end date; at the end the user goes back to plan 1 and extra boards become
+  view-only (PLAN-2 rule), nothing deleted.
+- **Usage numbers** come from our own tables. Supabase's own usage needs a personal access token; not in this phase
+  unless Ben wants it.
+- **Admins** are added only by a script run by Ben (never from the site), so a taken-over admin cannot add others.
+
+## Needs Ben
+- Answered 2026-12-19: Netlify, plain TypeScript (Vite + supabase-js).
+- An authenticator app on his phone for the second step.
+- OK before anything changes on the hosted project (step 11), and before the site goes online (step 11).
+
+## Gates in this phase
+- Gate C: the site is only for Ben, so it is not "reaching other people"; the in-app report and support screens
+  reach others only in Phase 7.
+- Gate D: deleting a real user's account from the site.
+- Gate B: none expected (Netlify free plan, Supabase TOTP is free). Any paid add-on stops for Gate B.
