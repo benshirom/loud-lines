@@ -1,5 +1,5 @@
 // The thin bar on top of the Windows pane (Phase 5 step 7): drag strip to move the window, keep on top,
-// close. The pane has no Windows title bar (decision 0006), so this is how a person moves and closes it.
+// hide (it stays in the tray, step 8). The pane has no Windows title bar (decision 0006), so this is how a person moves and hides it.
 // Used by app.dart on Windows only.
 
 import 'package:flutter/gestures.dart';
@@ -12,7 +12,7 @@ import '../l10n/strings.dart';
 import '../l10n/strings_pane.dart';
 import '../platform/desktop_pane.dart';
 
-/// The pane bar: a drag strip with two buttons, on paper with a painted line under it.
+/// The pane bar: a drag strip with two buttons (keep on top, hide), on paper with a painted line under it.
 class PaneBar extends StatefulWidget {
   const PaneBar({super.key, this.control = const DesktopPaneControl()});
 
@@ -31,6 +31,15 @@ class _PaneBarState extends State<PaneBar> {
     widget.control.mode().then((mode) {
       if (mounted) setState(() => _mode = mode);
     });
+    widget.control.onModeChanged = (mode) {
+      if (mounted) setState(() => _mode = mode);
+    };
+  }
+
+  @override
+  void dispose() {
+    widget.control.onModeChanged = null;
+    super.dispose();
   }
 
   /// Pinned on top and back to the desktop (under other windows).
@@ -77,7 +86,7 @@ class _PaneBarState extends State<PaneBar> {
           ToolButton(
             icon: SignIcon.close,
             label: strings.paneClose,
-            onTap: () => widget.control.quit(),
+            onTap: () => widget.control.hide(),
           ),
         ],
       ),

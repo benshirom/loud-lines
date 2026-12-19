@@ -1,5 +1,6 @@
 // Hosts the Flutter view in a Win32 window and connects native helpers to Dart.
-// Owns the Flutter controller, the desktop pane and its "loudlines/pane" channel (Phase 5 step 7).
+// Owns the Flutter controller, the desktop pane, the tray icon and the "loudlines/pane" channel (Phase 5
+// steps 7 and 8). Closing hides the pane to the tray; only Quit ends the app.
 // Created by main.cpp.
 
 #include "flutter_window.h"
@@ -48,6 +49,13 @@ bool FlutterWindow::OnCreate() {
         "args", std::make_unique<flutter::EncodableValue>(Utf8FromUtf16(args.c_str())));
   };
   pane_->Start(flutter_controller_->view()->GetNativeWindow());
+  tray_ = std::make_unique<TrayIcon>(GetHandle(), pane_.get());
+  tray_->on_quit = [this]() { Quit(); };
+  tray_->on_mode_changed = [this](DesktopPane::Mode mode) {
+    pane_channel_->InvokeMethod(
+        "modeChanged", std::make_unique<flutter::EncodableValue>(std::string(DesktopPane::ModeName(mode))));
+  };
+  tray_->Add();
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -83,9 +91,12 @@ void FlutterWindow::HandlePaneCall(
   } else if (method == "minimize") {
     ShowWindow(GetHandle(), SW_MINIMIZE);
     result->Success();
-  } else if (method == "quit") {
+  } else if (method == "hide") {
     result->Success();
     PostMessageW(GetHandle(), WM_CLOSE, 0, 0);
+  } else if (method == "quit") {
+    result->Success();
+    Quit();
   } else if (method == "state") {
     result->Success(flutter::EncodableValue(pane_->StateJson()));
 #ifdef LL_TEST_HOOKS
@@ -101,7 +112,13 @@ void FlutterWindow::HandlePaneCall(
   }
 }
 
+void FlutterWindow::Quit() {
+  quitting_ = true;
+  PostMessageW(GetHandle(), WM_CLOSE, 0, 0);
+}
+
 void FlutterWindow::OnDestroy() {
+  tray_ = nullptr;
   pane_ = nullptr;
   pane_channel_ = nullptr;
   if (flutter_controller_) {
@@ -115,6 +132,17 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Closing (the pane's close button, Alt+F4) hides the pane; the tray icon brings it back.
+  if (message == WM_CLOSE && !quitting_) {
+    ShowWindow(hwnd, SW_HIDE);
+    return 0;
+  }
+  if (tray_) {
+    std::optional<LRESULT> handled = tray_->HandleMessage(message, wparam, lparam);
+    if (handled) {
+      return *handled;
+    }
+  }
   // The desktop pane sees every message first (frame, edges, z-order, minimize, Explorer restart).
   if (pane_) {
     std::optional<LRESULT> handled =

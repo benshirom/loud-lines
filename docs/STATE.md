@@ -3,6 +3,8 @@ Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 
 Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_boards, board_images; pgTAP 198),
 step 3 (Edge Function supabase/functions/board-image; evals/widget_push.mjs with a fake FCM, 12/12; added to CI).
 Mutation runs for steps 2 and 3 each fail their checks.
+Step 8 built 2026-12-19: tray icon and menu, start with Windows (opt-in), close hides to the tray; evals/win_tray_check.ps1
+PASS 13/13 with a mutation run. Not verified by hand: menu by right click, real start at sign-in, Explorer restart.
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
 then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is

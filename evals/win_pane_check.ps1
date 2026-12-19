@@ -34,7 +34,8 @@ function Find-Pane {
 }
 function Get-Rect($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); return $r }
 function Stop-Pane($h) {
-  [void][W]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  # WM_CLOSE
+  # The tray menu's Quit (WM_COMMAND 0x4C06); WM_CLOSE only hides the pane since step 8.
+  [void][W]::PostMessage($h, 0x0111, [IntPtr]0x4C06, [IntPtr]::Zero)
   for ($i = 0; $i -lt 40 -and (Get-Process loudlines -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
 }
 

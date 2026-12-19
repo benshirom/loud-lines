@@ -9,6 +9,8 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "desktop_pane.cpp"
   "pane_settings.cpp"
+  "start_with_windows.cpp"
+  "tray_icon.cpp"
   "flutter_window.cpp"
   "main.cpp"
   "utils.cpp"
