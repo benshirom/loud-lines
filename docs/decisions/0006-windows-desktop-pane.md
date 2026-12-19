@@ -31,7 +31,7 @@ code is already in place.
 | Win+D, normal mode (control) | 0 of 5: the check does catch a hidden window | same |
 | Explorer restart | Re-attached by itself, still on screen after Win+D | `evals/win1_s4_explorer.ps1` (automatic, with Ben's OK) |
 | Scale change 100% -> 125% -> 150% | Survived: the log has the dpi changes (120, 144) and Ben drew on it (63 touches). "Still there after Win+D" is Ben's report, plus one scripted Win+D after the changes (visible) | Ben, with the pane's event log |
-| Sleep and wake | **Not verified.** Not done yet; Ben will test it later. The "going to sleep" line in `s4-win1-manual-*.json` is a message I posted to the pane by hand to check the log path, not a real sleep, so the wake-up code has never run | - |
+| Sleep and wake | **Pass (2026-12-19).** Real sleep and wake: the pane logged "going to sleep", "woke up", "display changed", "work area changed"; still visible in desktop mode after a scripted Win+D; Ben drew on it after waking. Evidence `docs/evidence/phase-1/s4-win1-sleep-20261219-035621.json` | `evals/win1_s4_sleep.ps1` (Ben sleeps and wakes the PC by hand) |
 | Second monitor added or removed | Not verified: only one screen | - |
 | PC restart | Not verified: needs autostart and a saved position (Phase 5) | - |
 

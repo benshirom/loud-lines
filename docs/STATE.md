@@ -106,7 +106,8 @@ Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6
      in local Mailpit), invite the phone from the PC, draw on both, report.
    - A second person needs the hosted project: after the PR #16 merge and step 12 (hosted migrations), and item 4
      for sign-in emails. Gate C applies before anyone else uses it.
-3. Windows sleep test (WIN-1, spike S4 pane). Ben: put the PC to sleep and wake it with the pane open, then press
+3. Windows sleep test (WIN-1, spike S4 pane). PASSED 2026-12-19 (evals/win1_s4_sleep.ps1, decision 0006): sleep and
+   wake logged, pane visible after Win+D, Ben drew on it. Still open for WIN-1: second screen, PC restart (Phase 5). Was: Ben: put the PC to sleep and wake it with the pane open, then press
    Win+D and draw on it; Claude reads the pane's log (wake-up code has never run). Second screen: only if Ben has
    one (his PC has one 3440x1440 screen). PC restart needs "start with Windows", which is Phase 5 work.
 4. Email provider for sign-in codes (SMTP for the hosted project), needed before Gate C. Ben: says whether he owns
