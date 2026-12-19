@@ -1,0 +1,273 @@
+{
+  "eval": "ADMIN-1 hosted",
+  "when": "2026-12-19T20:18:22.511Z",
+  "passed": 53,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "no token: admin_list_audit",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_list_audit",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_feature_flag",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_set_feature_flag",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_search_users",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_search_users",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_user_detail",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_user_detail",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_block_user",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_block_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_unblock_user",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_unblock_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_plan",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_set_plan",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_plans",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_list_plans",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_plan_limits",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_set_plan_limits",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_reports",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_list_reports",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_close_report",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_close_report",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_block_board",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_block_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_unblock_board",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_unblock_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_open_board",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_open_board",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_list_tickets",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_list_tickets",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_close_ticket",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_close_ticket",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_min_version",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_set_min_version",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_delete_user",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_delete_user",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_system_stats",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_system_stats",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_record_ban_sync",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_record_ban_sync",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "no token: admin_set_setting",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "guest: admin_set_setting",
+      "ok": true,
+      "detail": "403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"not_admin\"}"
+    },
+    {
+      "name": "admin function, no token",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "admin function, guest",
+      "ok": true,
+      "detail": "403 {\"error\":\"not_admin\"}"
+    },
+    {
+      "name": "guest cannot read admin_users",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "guest cannot read admin_audit_log",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "guest cannot read account_blocks",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "guest cannot read board_blocks",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "guest cannot read admin_settings",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "guest cannot make itself an admin",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "name": "whoami says the guest is not an admin",
+      "ok": true,
+      "detail": "{\"aal\":\"aal1\",\"is_admin_user\":false}"
+    },
+    {
+      "name": "anyone reads the minimum versions (3 platforms)",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "the probe guest deleted itself",
+      "ok": true,
+      "detail": "204"
+    }
+  ]
+}

@@ -12,8 +12,9 @@
   (local stack only). Step 10 done (app: block, report, contact support, update page; app tests 565).
   Step 12: reviewer 0 Critical / 3 Major / 7 Minor, all Major fixed in migration 20261220150000 (pgTAP 454,
   ADMIN-1 120/120, ADMIN-FN 20/20); EVAL_REPORT "Phase 6" written. No reviewer re-check of the fixes yet.
-  WAITING FOR BEN: step 11 (5+1 migrations to hosted, TOTP in hosted auth config, deploy admin function,
-  Netlify site, Ben as first admin; steps in docs/setup/admin-site.md), then push the branch and open the PR.
+  Step 11 done with Ben's OK: 6 migrations on hosted (list matches), admin function deployed, hosted probe
+  evals/admin1_hosted.mjs 53/53, site live at https://ll-admin-d5d82c4f.netlify.app, Ben is the only admin.
+  NEXT FOR BEN: sign in on the site and connect an authenticator app right away. Then merge the PR.
   Open: no "unblock a person" in the app; app reports have no note or page; new app screens not tried on a phone.
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 

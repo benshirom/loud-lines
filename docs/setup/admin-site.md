@@ -15,14 +15,16 @@ Nothing here deletes data. Secrets stay in C:\dev\secrets and are never printed.
 5. Stranger probe: admin_* functions refused for a normal user (evals/admin1.mjs is local only; a short hosted probe
    like evals/access1_public_hosted.mjs).
 
-## 2. Ben as the first admin
-1. Ben signs in once in the app with his email (so the account exists).
-2. `node apps/admin/scripts/make_admin.mjs --url https://lryqzlblhmaixhgjjmyd.supabase.co --key-file C:\dev\secrets\<server key file> --email <Ben's email>`
-3. Ben opens the site, signs in with the email code, scans the QR code with an authenticator app, types the code.
-   Do this right away: until the authenticator is connected, anyone who can read Ben's email could connect theirs first.
+## 2. Ben as the first admin (done 2026-12-19)
+There is no server secret key on this machine, so the row was added with
+`supabase db query --workdir . --remote=lryqzlblhmaixhgjjmyd` (database password from C:\dev\secrets):
+`insert into public.admin_users (user_id, note) select id, '...' from auth.users where lower(email) = lower('<email>') and not is_anonymous`.
+make_admin.mjs still works where a secret key file exists. Then Ben signs in on the site with the email code and
+connects an authenticator app right away.
 
-## 3. Netlify (free plan)
-1. New site from apps/admin: build `npm ci && npm run build`, publish `dist`.
-2. Environment: `VITE_SUPABASE_URL=https://lryqzlblhmaixhgjjmyd.supabase.co`, `VITE_SUPABASE_KEY=<publishable key>`
-   (both public; the same values ship in the app).
-3. The site address stays private (noindex headers in public/_headers). Only Ben uses it, so Gate C is not reached.
+## 3. Netlify (done 2026-12-19)
+Project ll-admin-d5d82c4f on Ben's free team: https://ll-admin-d5d82c4f.netlify.app (noindex, CSP headers live).
+Deploy: copy package.json, package-lock.json, index.html, tsconfig.json, netlify.toml, src, public into an empty
+folder, write .env.production there with VITE_SUPABASE_URL and VITE_SUPABASE_KEY (public values from
+C:\dev\secrets\supabase-client.json), then run the deploy command the Netlify connector gives (it builds on Netlify).
+Netlify injects its own small "hud" script; the CSP blocks it, which is fine.

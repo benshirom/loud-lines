@@ -1,0 +1,8 @@
+# Netlify build for the admin site (Phase 6, decision 0016). Owns build command, publish folder and Node version.
+# Used by the Netlify project ll-admin-d5d82c4f; The deploy folder gets a .env.production with the public URL and publishable key.
+[build]
+  command = "npm ci --ignore-scripts && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
