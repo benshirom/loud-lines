@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase/supabase.dart';
 
 import 'package:loudlines/account/account_service.dart';
+import 'package:loudlines/app_version.dart';
 import 'package:loudlines/design/components.dart';
 import 'package:loudlines/design/tokens.dart';
 import 'package:loudlines/l10n/strings.dart';
@@ -105,6 +106,19 @@ class FakeAccounts extends AccountService {
   Future<Map<String, dynamic>> exportData() async {
     calls.add('export');
     return <String, dynamic>{'boards': <String>[]};
+  }
+
+  /// The device fields of the last support message.
+  Map<String, Object?>? supportDevice;
+
+  /// Thrown by contactSupport when set.
+  Object? supportError;
+
+  @override
+  Future<void> contactSupport(String text, Map<String, Object?> device) async {
+    calls.add('support:$text');
+    supportDevice = device;
+    if (supportError != null) throw supportError!;
   }
 }
 
@@ -570,6 +584,36 @@ void main() {
       await tapText(tester, en.signOut);
       expect(accounts.calls, <String>['signOut']);
       expect(out, 1);
+    });
+
+    testWidgets('support sends the message with device and version', (
+      tester,
+    ) async {
+      final accounts = FakeAccounts();
+      await pumpScreen(tester, screen(accounts), AppLanguage.en);
+      await tapText(tester, en.contactSupport);
+      await tapText(tester, en.supportSend);
+      expect(find.text(en.supportEmpty), findsOneWidget);
+      expect(accounts.calls.where((c) => c.startsWith('support')), isEmpty);
+      await tester.enterText(
+        find.byType(EditableText).last,
+        ' The widget is empty ',
+      );
+      await tapText(tester, en.supportSend);
+      expect(accounts.calls, contains('support:The widget is empty'));
+      expect(accounts.supportDevice?['app_version'], appVersion);
+      expect(accounts.supportDevice?['language'], 'en');
+      expect(find.text(en.supportSent), findsOneWidget);
+    });
+
+    testWidgets('too many support messages shows its text', (tester) async {
+      final accounts = FakeAccounts()
+        ..supportError = const PostgrestException(message: 'too_many_tickets');
+      await pumpScreen(tester, screen(accounts), AppLanguage.he);
+      await tapText(tester, Strings.he.contactSupport);
+      await tester.enterText(find.byType(EditableText).last, 'שלום');
+      await tapText(tester, Strings.he.supportSend);
+      expect(find.text(Strings.he.supportTooMany), findsOneWidget);
     });
 
     testWidgets('export saves a file and shows where it went', (tester) async {

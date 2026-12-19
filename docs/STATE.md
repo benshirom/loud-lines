@@ -9,8 +9,9 @@
   Step 5 done (migration 20261220130000 blocks; pgTAP 423 PASS). TOTP on in the local config (stack restarted).
   Step 6 done: evals/admin1.mjs ADMIN-1 (now 115/115, 20 functions), in CI. Steps 7, 8, 9 done: apps/admin site
   (all six pages, checked by hand on the local stack), admin_system_stats. Local test admin: site-admin@example.test
-  (local stack only). Next: step 10 (app: report, block a person, contact support, update screen), then step 11
-  (hosted + Netlify: needs Ben's OK) and step 12 (reviewer, EVAL_REPORT, PR).
+  (local stack only). Step 10 done (app: block, report, contact support, update page; app tests 565).
+  Next: step 12 review can start on the local work; step 11 (hosted migrations, admin function, Netlify site,
+  Ben as first admin) needs Ben's OK first.
 - Phase 5 done and merged (PR #17). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
 
 ## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19

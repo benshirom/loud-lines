@@ -36,6 +36,8 @@ extension PeopleStrings on Strings {
         'too_many_invites' => peopleTooManyInvites,
         'not_owner' => peopleNotOwner,
         'not_member' || 'not_allowed' => peopleNotMember,
+        'too_many_reports' => peopleTooManyReports,
+        'account_blocked' => peopleAccountBlocked,
         _ => peopleGeneric,
       };
     }
@@ -81,6 +83,35 @@ extension PeopleStrings on Strings {
   String removeQuestion(String name) => _he
       ? 'להסיר את $name? הקווים שלהם נשארים על הלוח. קודי הזמנה פתוחים יפסיקו לעבוד.'
       : 'Remove $name? Their lines stay on the board. Open invite codes stop working.';
+
+  // Block and report (Phase 6, decision 0016).
+  String get blockPerson => _he ? 'חסימה' : 'Block';
+  String get reportPerson => _he ? 'דיווח' : 'Report';
+  String get reportBoard => _he ? 'דיווח על הלוח' : 'Report this board';
+  String get reportSend => _he ? 'לשלוח דיווח' : 'Send report';
+
+  /// The question before blocking a person.
+  String blockQuestion(String name) => _he
+      ? 'לחסום את $name? הם יוצאים מהלוחות שלכם ולא יוכלו להצטרף אליהם שוב. בלוח של מישהו אחר אפשר לצאת או לדווח.'
+      : 'Block $name? They leave the boards you own and cannot join them again. On someone else\'s board you can leave or report.';
+
+  /// The question before reporting a person on this board.
+  String reportPersonQuestion(String name) => _he
+      ? 'לדווח על $name לצוות של Loud Lines? הצוות יוכל לפתוח את הלוח הזה כדי לבדוק.'
+      : 'Report $name to the Loud Lines team? The team can then open this board to check.';
+  String get reportBoardQuestion => _he
+      ? 'לדווח על הלוח לצוות של Loud Lines? הצוות יוכל לפתוח את הציורים שלו כדי לבדוק.'
+      : 'Report this board to the Loud Lines team? The team can then open its drawings to check.';
+  String get reportSent =>
+      _he ? 'הדיווח נשלח. תודה.' : 'Report sent. Thank you.';
+  String blockedDone(String name) =>
+      _he ? '$name חסומים.' : '$name is blocked.';
+  String get peopleTooManyReports => _he
+      ? 'שלחתם הרבה דיווחים היום. אפשר לשלוח שוב מחר.'
+      : 'You sent many reports today. You can send more tomorrow.';
+  String get peopleAccountBlocked => _he
+      ? 'החשבון הזה חסום. אפשר לפנות לתמיכה מדף החשבון.'
+      : 'This account is blocked. You can contact support from the account page.';
 
   /// What happens when the owner leaves and others stay.
   String leaveOwnerHeir(String name) =>

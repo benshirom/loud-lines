@@ -258,6 +258,26 @@ class AccountService {
     return data;
   }
 
+  /// Sends a message to support with [device] (platform, app version, language) attached.
+  /// The server allows 5 a day (decision 0016).
+  Future<void> contactSupport(String text, Map<String, Object?> device) async {
+    await _client.rpc<String>(
+      'open_support_ticket',
+      params: <String, Object?>{'p_body': text, 'p_device_info': device},
+    );
+  }
+
+  /// The lowest app version the server allows on [platform] (android, ios, windows), or null.
+  /// Readable before sign-in.
+  Future<String?> minVersion(String platform) async {
+    final row = await _client
+        .from('app_config')
+        .select('min_version')
+        .eq('platform', platform)
+        .maybeSingle();
+    return row?['min_version'] as String?;
+  }
+
   /// The server's feature switches (for example "apple_sign_in"). Missing keys are off.
   Future<Map<String, bool>> featureFlags() async {
     final rows = await _client.from('feature_flags').select('key, enabled');

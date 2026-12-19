@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:supabase/supabase.dart';
 
+import '../app_version.dart';
 import '../account/account_service.dart';
 import '../design/components.dart';
 import '../design/icons.dart';
@@ -139,10 +140,16 @@ class _AccountScreenState extends State<AccountScreen> {
   String? _error;
   String? _notice;
 
+  /// The support message box: open or not, its text, and the line under it after sending.
+  bool _supportOpen = false;
+  final TextEditingController _supportText = TextEditingController();
+  String? _supportLine;
+
   @override
   void dispose() {
     _email.dispose();
     _code.dispose();
+    _supportText.dispose();
     super.dispose();
   }
 
@@ -291,6 +298,70 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   /// Saves everything the server stores about the user as a JSON file.
+  /// Sends the support message with the device type, app version and language (Phase 6).
+  Future<void> _sendSupport() async {
+    final strings = Strings.of(context);
+    final text = _supportText.text.trim();
+    if (text.isEmpty) {
+      setState(() => _supportLine = strings.supportEmpty);
+      return;
+    }
+    try {
+      await widget.accounts.contactSupport(text, <String, Object?>{
+        'platform': Platform.operatingSystem,
+        'os_version': Platform.operatingSystemVersion,
+        'app_version': appVersion,
+        'language': strings.language.name,
+      });
+      _supportText.clear();
+      if (mounted) {
+        setState(() {
+          _supportOpen = false;
+          _supportLine = strings.supportSent;
+        });
+      }
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        setState(
+          () => _supportLine = e.message == 'too_many_tickets'
+              ? strings.supportTooMany
+              : strings.errGeneric,
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _supportLine = strings.errGeneric);
+    }
+  }
+
+  /// The support button, or the open message box with its send button.
+  List<Widget> _supportPart(Strings strings) {
+    return <Widget>[
+      if (_supportLine case final line?)
+        Semantics(liveRegion: true, child: Text(line, style: TextStyles.body)),
+      if (!_supportOpen)
+        PlainTextButton(
+          text: strings.contactSupport,
+          onTap: () => setState(() {
+            _supportOpen = true;
+            _supportLine = null;
+          }),
+        )
+      else ...<Widget>[
+        SignField(
+          label: strings.supportLabel,
+          controller: _supportText,
+          maxLength: 2000,
+          maxLines: 5,
+          autofocus: true,
+        ),
+        const SizedBox(height: Space.xs),
+        Text(strings.supportNote, style: TextStyles.label),
+        const SizedBox(height: Space.s),
+        ActionBar(text: strings.supportSend, onTap: _sendSupport),
+      ],
+    ];
+  }
+
   Future<void> _export() async {
     final strings = Strings.of(context);
     await _run(() async {
@@ -494,6 +565,7 @@ class _AccountScreenState extends State<AccountScreen> {
   /// Export, sign out and delete, with their confirm steps.
   List<Widget> _dangerPart(Strings strings) {
     return <Widget>[
+      ..._supportPart(strings),
       PlainTextButton(text: strings.exportData, onTap: _export),
       if (_confirm == _Confirm.signOut)
         ..._confirmBox(strings, strings.signOutGuestWarn, _signOut)
