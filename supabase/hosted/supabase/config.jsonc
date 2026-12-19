@@ -10,6 +10,11 @@
     "enable_anonymous_sign_ins": true,
     "enable_manual_linking": true,
     "additional_redirect_urls": ["com.benshirom.loudlines://login-callback"],
+    // Admin site second step (decision 0016): authenticator codes. Any user may enroll; only admin_users rows
+    // with a two-step session pass private.is_admin().
+    "mfa": {
+      "totp": { "enroll_enabled": true, "verify_enabled": true }
+    },
     "email": {
       // Must stay on: with it off, linking an email sends no code (decision 0007).
       "enable_confirmations": true,
