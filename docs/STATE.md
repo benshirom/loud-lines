@@ -10,7 +10,12 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Step 12 done early, 2026-12-19, with Ben's OK ("run freely"): hosted had 0 users and 0 operations (read-only
   check), then `db push` applied 20261218110000, 20261218120000 and 20261219100000 (google_sign_in on). Hosted
   advisors: only expected WARNs (security definer RPCs for signed-in users, anonymous guests), no errors.
-- Next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
+- GUEST-1 for Google PASSED on Ben's phone (hosted, 2026-12-19): guest drew, then "Continue with Google" on the
+  account page; hosted read-only check: 1 user, not anonymous, 1 Google identity, 1 board, 1 operation (same user,
+  board kept). Found and fixed on the phone first: the keyboard did not open in sign fields; no Google on the
+  sign-in step (commit 594c7b4). Ben: Google sign-in was fast, but picking the Google account "was not
+  comfortable" (to ask what exactly before Gate C).
+- Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
   panel; needs the phone on USB), then step 13 (close review, which also reviews steps 8 and 11).
 - Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
   (lib/board/tile_layer.dart: 8 x 13 tiles, new lines drawn on top at once, other changes rebuild only touched tiles,
