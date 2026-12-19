@@ -500,6 +500,7 @@ class SignField extends StatefulWidget {
 /// Owns the focus node and repaints the frame when focus changes.
 class _SignFieldState extends State<SignField> {
   final FocusNode _focus = FocusNode();
+  final GlobalKey<EditableTextState> _editable = GlobalKey<EditableTextState>();
 
   @override
   void initState() {
@@ -523,9 +524,13 @@ class _SignFieldState extends State<SignField> {
       children: <Widget>[
         ExcludeSemantics(child: Text(widget.label, style: TextStyles.label)),
         const SizedBox(height: Space.xs),
-        GestureDetector(
+        // A Listener, not a GestureDetector: the text inside keeps its own tap (it places the
+        // cursor and would win a gesture contest), and every touch on the field still asks for
+        // the keyboard. requestKeyboard, not requestFocus: a field that got focus by itself
+        // before the phone showed its keyboard is already focused (Ben's phone, 2026-12-19).
+        Listener(
           behavior: HitTestBehavior.opaque,
-          onTap: _focus.requestFocus,
+          onPointerUp: (_) => _editable.currentState?.requestKeyboard(),
           child: Container(
             constraints: const BoxConstraints(minHeight: Sizes.touch),
             alignment: AlignmentDirectional.centerStart,
@@ -544,6 +549,7 @@ class _SignFieldState extends State<SignField> {
               label: widget.label,
               textField: true,
               child: EditableText(
+                key: _editable,
                 controller: widget.controller,
                 focusNode: _focus,
                 autofocus: widget.autofocus,
