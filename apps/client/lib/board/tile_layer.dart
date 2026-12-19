@@ -209,7 +209,9 @@ class TileLayer extends ChangeNotifier {
           // A queued tile is drawn again from all its lines, this one included.
           if (tile.dirty || tile.image == null) continue;
           if (tile.onTop >= maxOnTop) {
-            _queueTile(tile); // drawn again from its lines, which ends the image chain
+            _queueTile(
+              tile,
+            ); // drawn again from its lines, which ends the image chain
           } else {
             _addOnTop(tile, line);
           }

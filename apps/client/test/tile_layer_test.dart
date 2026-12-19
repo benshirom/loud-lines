@@ -163,27 +163,44 @@ void main() {
     final cross = ((1.06 * unit).round() * width + (0.56 * unit).round()) * 4;
     expect(before.getUint8(cross + 2), greaterThan(before.getUint8(cross)));
     sync(tiles, [far, blue, red]);
-    expect(tiles.queued, inInclusiveRange(1, 8), reason: 'not the whole board of 104 (review m2)');
+    expect(
+      tiles.queued,
+      inInclusiveRange(1, 8),
+      reason: 'not the whole board of 104 (review m2)',
+    );
     await tiles.idle;
     final (after, _) = await render(tiles);
-    expect(after.getUint8(cross), greaterThan(after.getUint8(cross + 2)), reason: 'red on top now');
+    expect(
+      after.getUint8(cross),
+      greaterThan(after.getUint8(cross + 2)),
+      reason: 'red on top now',
+    );
     tiles.dispose();
   });
 
   test('a clear or another board shows the new lines at once, with no old tiles left', () async {
     final tiles = layer();
     sync(tiles, [
-      for (var i = 0; i < 30; i++) line(0.05, 0.05 + i * 0.05, 0.95, 0.05 + i * 0.05),
+      for (var i = 0; i < 30; i++)
+        line(0.05, 0.05 + i * 0.05, 0.95, 0.05 + i * 0.05),
     ]);
     await tiles.idle;
     sync(tiles, [line(0.5, 0.3, 0.6, 0.3)]);
     expect(tiles.queued, 0, reason: 'nothing waits (review m3)');
     final shot = await render(tiles);
     expect(alphaAt(shot, 0.2, 0.05), 0, reason: 'old board gone at once');
-    expect(alphaAt(shot, 0.55, 0.3), greaterThan(0), reason: 'new board shown at once');
+    expect(
+      alphaAt(shot, 0.55, 0.3),
+      greaterThan(0),
+      reason: 'new board shown at once',
+    );
     sync(tiles, const <InkStroke>[]);
     expect(tiles.queued, 0);
-    expect(alphaAt(await render(tiles), 0.55, 0.3), 0, reason: 'clear shows at once');
+    expect(
+      alphaAt(await render(tiles), 0.55, 0.3),
+      0,
+      reason: 'clear shows at once',
+    );
     tiles.dispose();
   });
 
@@ -199,8 +216,15 @@ void main() {
       await tiles.idle;
     }
     // Each image drawn on top keeps the one under it alive, so the chain must be cut.
-    expect(tiles.rebuilds - before, greaterThanOrEqualTo(100 ~/ (maxOnTop + 1)));
-    expect(alphaAt(await render(tiles), 0.55, 1.05), greaterThan(0), reason: 'lines on top show');
+    expect(
+      tiles.rebuilds - before,
+      greaterThanOrEqualTo(100 ~/ (maxOnTop + 1)),
+    );
+    expect(
+      alphaAt(await render(tiles), 0.55, 1.05),
+      greaterThan(0),
+      reason: 'lines on top show',
+    );
     tiles.dispose();
   });
 
