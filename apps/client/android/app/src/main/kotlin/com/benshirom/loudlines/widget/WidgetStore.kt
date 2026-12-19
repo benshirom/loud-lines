@@ -89,6 +89,7 @@ object WidgetStore {
     /** The server's address (from the app), for the push URL check. */
     fun server(context: Context): String? = prefs(context).getString(KEY_SERVER, null)
 
+    /** Remembers our server address; pushed image URLs must point there. */
     fun setServer(context: Context, url: String) {
         prefs(context).edit().putString(KEY_SERVER, url).apply()
     }

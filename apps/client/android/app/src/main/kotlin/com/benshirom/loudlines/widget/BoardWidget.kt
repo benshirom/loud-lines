@@ -47,6 +47,7 @@ object BoardWidget {
         return ids.size
     }
 
+    /** Builds one widget's views: chooser, not a member, hidden, waiting, or the board image. */
     private fun buildViews(context: Context, widgetId: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.board_widget)
         val board = WidgetStore.boardOf(context, widgetId)
@@ -79,6 +80,7 @@ object BoardWidget {
         return views
     }
 
+    /** Shows a short text on paper instead of an image. */
     private fun showMessage(views: RemoteViews, name: String?, message: String) {
         views.setViewVisibility(R.id.board_image, View.GONE)
         views.setViewVisibility(R.id.board_message, View.VISIBLE)
@@ -86,6 +88,7 @@ object BoardWidget {
         setName(views, name)
     }
 
+    /** Shows the board name under the picture, or hides the name line. */
     private fun setName(views: RemoteViews, name: String?) {
         views.setViewVisibility(R.id.board_name, if (name.isNullOrEmpty()) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.board_name, name ?: "")

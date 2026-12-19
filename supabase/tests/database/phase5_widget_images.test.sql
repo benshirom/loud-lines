@@ -212,5 +212,11 @@ select is((public.set_board_image(pg_temp.id('board'),
   (select path from public.board_images where board_id = pg_temp.id('board'))))->'push', 'true'::jsonb,
   'the same image reported again is pushed again');
 
+-- Review Minor 1: sign-out removes only my own device.
+select pg_temp.act_as('00000000-0000-0000-0000-0000000001a5');
+select ok(not public.unregister_device(pg_temp.id('bo_phone')), 'nobody removes another person''s device');
+select ok(public.unregister_device(pg_temp.id('ada_phone')), 'I remove my own device on sign-out');
+select is((select count(*)::int from public.devices where id = pg_temp.id('ada_phone')), 0, 'and it is gone');
+
 select * from finish();
 rollback;

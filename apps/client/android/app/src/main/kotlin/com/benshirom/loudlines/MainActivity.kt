@@ -51,9 +51,11 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    /** The board a widget tap asked to open, if the intent carries a valid one. */
     private fun boardFrom(intent: Intent?): String? =
         intent?.getStringExtra(BoardWidget.EXTRA_BOARD)?.takeIf { WidgetStore.isBoardId(it) }
 
+    /** Answers one "loudlines/widget" call from Dart. */
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pushToken" -> pushToken(result)

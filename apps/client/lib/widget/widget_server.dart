@@ -42,6 +42,9 @@ abstract class WidgetServer {
   /// Makes or takes over this device's row for [token]; returns its id.
   Future<String> registerDevice(String token, String platform);
 
+  /// Removes this device from my account (sign-out): no more widget pushes to it.
+  Future<void> unregisterDevice(String deviceId);
+
   /// Replaces the boards this device shows in widgets.
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds);
 
@@ -114,6 +117,7 @@ class SupabaseWidgetServer implements WidgetServer {
     );
   }
 
+  /// Registers this phone's push token for my account and returns the device row id.
   @override
   Future<String> registerDevice(String token, String platform) async =>
       await client.rpc(
@@ -142,6 +146,13 @@ class SupabaseWidgetServer implements WidgetServer {
     );
   }
 
+  /// Deletes my own device row (its widget boards go with it).
+  @override
+  Future<void> unregisterDevice(String deviceId) async {
+    await client.rpc('unregister_device', params: {'p_device_id': deviceId});
+  }
+
+  /// Sends the boards this device shows in widgets (the server keeps member boards only).
   @override
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds) async {
     await client.rpc(

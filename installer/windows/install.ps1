@@ -26,8 +26,12 @@ $staging = "$target.new"
 if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
 Expand-Archive -Path (Join-Path $Source 'app.zip') -DestinationPath $staging
 Copy-Item (Join-Path $Source 'uninstall.ps1') $staging
-if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+# Rename the old version first: if a file is still locked this fails before anything is deleted.
+$old = "$target.old"
+if (Test-Path $old) { Remove-Item -Recurse -Force $old }
+if (Test-Path $target) { Move-Item $target $old }
 Move-Item $staging $target
+if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction SilentlyContinue }
 
 $shell = New-Object -ComObject WScript.Shell
 $link = $shell.CreateShortcut($shortcut)

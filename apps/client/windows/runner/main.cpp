@@ -22,7 +22,12 @@ bool HandOverToRunningInstance() {
   // A named mutex per signed-in Windows user ("Local\"): two people on one PC each get their own app.
   CreateMutexW(nullptr, FALSE, L"Local\\LoudLines.SingleInstance");
   if (GetLastError() != ERROR_ALREADY_EXISTS) return false;
-  HWND running = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", kTitle);
+  // The first copy may still be starting: give its window a few seconds to appear (an invite link must not be lost).
+  HWND running = nullptr;
+  for (int i = 0; i < 50 && running == nullptr; ++i) {
+    running = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", kTitle);
+    if (running == nullptr) Sleep(100);
+  }
   if (running != nullptr) {
     std::wstring command_line = GetCommandLineW();
     COPYDATASTRUCT data{};

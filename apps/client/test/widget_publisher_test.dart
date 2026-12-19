@@ -24,6 +24,9 @@ class FakeWidgetServer implements WidgetServer {
   final List<ImageAnswer> answers = <ImageAnswer>[];
   Map<String, int> numbers = <String, int>{};
   bool offline = false;
+
+  /// When set, every report is refused with this server error (for example board_view_only).
+  String? refuse;
   String? lastDevice;
   List<String>? widgetBoards;
   final Map<String, ({int number, int seq, Uint8List png})> stored =
@@ -50,6 +53,7 @@ class FakeWidgetServer implements WidgetServer {
     if (offline) throw const OfflineException();
     lastDevice = deviceId;
     reports.add(path);
+    if (refuse != null) throw Exception(refuse);
     return answers.isEmpty
         ? const ImageAnswer(status: 'kept', pushed: true)
         : answers.removeAt(0);
@@ -63,6 +67,12 @@ class FakeWidgetServer implements WidgetServer {
   Future<({int number, int seq, Uint8List png})?> newestImage(
     String boardId,
   ) async => stored[boardId];
+
+  final List<String> unregistered = <String>[];
+
+  @override
+  Future<void> unregisterDevice(String deviceId) async =>
+      unregistered.add(deviceId);
 
   @override
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds) async =>
@@ -381,6 +391,53 @@ void main() {
       });
     },
   );
+
+  testWidgets('a refusal that never changes is not retried', (tester) async {
+    await tester.runAsync(() async {
+      final p = WidgetPublisher(
+        engine: engine,
+        server: server..refuse = 'board_view_only',
+        host: host,
+        pause: const Duration(hours: 1),
+        paintDelay: const Duration(milliseconds: 20),
+        errorWait: const Duration(milliseconds: 50),
+      )..start();
+      await engine.add(_line(engine));
+      expect(await p.publishNow(), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(
+        server.reports.length,
+        1,
+        reason: 'no retry every minute for a board that will not take images',
+      );
+      server.refuse = null;
+      server.offline = true;
+      await engine.add(_line(engine));
+      await p.publishNow();
+      server.offline = false;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(
+        server.reports.length,
+        greaterThan(1),
+        reason: 'an offline error is still retried',
+      );
+      p.dispose();
+    });
+  });
+
+  test('sign-out removes this device on the server once', () async {
+    final registration = DeviceRegistration(
+      server: server,
+      host: host,
+      platform: 'android',
+    );
+    await registration.unregister();
+    expect(server.unregistered, isEmpty, reason: 'nothing registered yet');
+    registration.deviceId = 'device-1';
+    await registration.unregister();
+    await registration.unregister();
+    expect(server.unregistered, <String>['device-1']);
+  });
 
   testWidgets('an empty page paints only paper', (tester) async {
     await tester.runAsync(() async {

@@ -27,8 +27,9 @@ sleep and wake, PC restart: "everything was fine" (Ben). Hand check, no measured
 Email codes: hosted auth now sends through Resend SMTP (codes@mail.atom-projects.com) with code-only templates (pushed
 2026-12-19 with Ben's OK; config diff clean). Real sign-in by email code: PASS (Ben, 2026-12-19 19:22: code from codes@mail.atom-projects.com, signed in). SETUP.md never reached the repo;
 docs/setup/email-resend.md replaces it.
-Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor. M1 and M2 fixed (ca80f69 and next); M3 = iOS CI and ACCESS-1
-for board images still open; Minor 2 fixed; Minors 1, 3-7 open. Migration 20261219120000 and the new board-image are on hosted (2026-12-19, Ben's OK; dry run listed only that
+Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor. M1 and M2 fixed (ca80f69 and next); M3 done (iOS CI pass, ACCESS-1 covers widget
+images); all 7 Minors fixed (Minor 1 = migration 20261219130000 unregister_device, NOT on hosted yet; Minor 6 = fcm.ts, not
+deployed yet). No reviewer re-check run (weekly usage). Migration 20261219120000 and the new board-image are on hosted (2026-12-19, Ben's OK; dry run listed only that
 migration; stranger probe: release_board_push 401, function 401).
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;

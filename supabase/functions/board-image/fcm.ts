@@ -36,7 +36,9 @@ export async function sendPush(
   if (response.ok) return "sent";
   const text = await response.text();
   // 404 UNREGISTERED: the app was removed or the token rotated. 400 with an invalid token: never valid.
-  if (response.status === 404 || (response.status === 400 && /registration token/i.test(text))) return "gone";
+  // 403 SENDER_ID_MISMATCH: the token belongs to another Firebase project, so it never works here.
+  if (response.status === 404 || (response.status === 400 && /registration token/i.test(text)) ||
+    (response.status === 403 && /SENDER_ID_MISMATCH/.test(text))) return "gone";
   console.error(`fcm send failed: ${response.status} ${text.slice(0, 200)}`);
   return "failed";
 }

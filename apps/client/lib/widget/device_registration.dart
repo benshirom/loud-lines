@@ -44,6 +44,18 @@ class DeviceRegistration {
     }
   }
 
+  /// Sign-out: removes this device on the server while my session still works. Never throws.
+  Future<void> unregister() async {
+    final id = deviceId;
+    if (id == null) return;
+    try {
+      await server.unregisterDevice(id);
+      deviceId = null;
+    } on Object catch (e) {
+      debugPrint('device unregister failed: $e');
+    }
+  }
+
   /// Gives each widget board its newest stored image (a new widget, or pushes missed while asleep).
   /// The native side keeps it only if it is newer than what it shows (widget rule 2).
   Future<void> _refreshImages(List<String> boards) async {

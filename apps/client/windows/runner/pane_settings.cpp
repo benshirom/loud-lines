@@ -1,4 +1,5 @@
-// Pane settings file. See pane_settings.h.
+// Reads and writes the pane settings file (%LOCALAPPDATA%\LoudLines\pane.txt): mode, place and size.
+// Owns the file format and safe saving (temp file, then replace). Used by DesktopPane (desktop_pane.cpp).
 
 #include "pane_settings.h"
 

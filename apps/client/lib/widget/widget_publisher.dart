@@ -195,12 +195,22 @@ class WidgetPublisher {
       return current;
     } on Object catch (e) {
       debugPrint('widget image failed: $e');
-      _scheduleSend(errorWait);
+      // The server says this board will never take my image (left, view only, page closed): stop trying
+      // until my next change (review Minor 3). Anything else (offline, server error) is tried again.
+      if (!_neverAccepted('$e')) _scheduleSend(errorWait);
       return false;
     } finally {
       _busy = false;
     }
   }
+
+  /// True for server answers that do not change by trying again.
+  static bool _neverAccepted(String error) => const <String>[
+    'not_member',
+    'board_view_only',
+    'page_closed',
+    'bad_path',
+  ].any(error.contains);
 
   /// Uploads and reports one painted image. True when the server pushed it or had a newer one.
   Future<bool> _send(_Painted image) async {

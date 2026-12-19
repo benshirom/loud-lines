@@ -37,6 +37,7 @@ class WidgetConfigActivity : Activity() {
         setContentView(buildScreen())
     }
 
+    /** Builds the chooser: a button per board and the "hide" box, or a message with an open-app button. */
     private fun buildScreen(): ScrollView {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,8 +82,10 @@ class WidgetConfigActivity : Activity() {
         finish()
     }
 
+    /** The answer the home screen expects, naming this widget. */
     private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
+    /** A line of ink text in the app style. */
     private fun text(value: String, sizeSp: Float, bold: Boolean = false) = TextView(this).apply {
         text = value
         setTextColor(getColor(R.color.ink))
@@ -91,6 +94,7 @@ class WidgetConfigActivity : Activity() {
         setPadding(0, dp(8), 0, dp(8))
     }
 
+    /** A full-width button in the app style. */
     private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
@@ -100,5 +104,6 @@ class WidgetConfigActivity : Activity() {
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
     }
 
+    /** Density pixels to screen pixels. */
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

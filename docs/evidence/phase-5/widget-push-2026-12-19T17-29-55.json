@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "a stranger is refused (403 not_member)": true,
+    "no push after a refusal": true,
+    "first": {
+      "push": true,
+      "status": "kept",
+      "retry_after": null,
+      "sent": 1,
+      "gone": 1,
+      "failed": 0
+    },
+    "first image: kept and pushed": true,
+    "push went to Bo's two devices, not to Ada's own phone": true,
+    "OAuth JWT signed with the service account key": true,
+    "push is data-only, normal priority, with board, number and seq": true,
+    "the pushed URL downloads the image without a session": true,
+    "FCM gone token: device deleted": true,
+    "second": {
+      "push": false,
+      "status": "kept",
+      "retry_after": 15,
+      "sent": 0,
+      "gone": 0,
+      "failed": 0
+    },
+    "newer image inside 15 s: kept, no push, retry_after given": true,
+    "the replaced file is removed": true,
+    "a push that fails is answered 502 push_failed": true,
+    "retry": {
+      "push": true,
+      "status": "same",
+      "retry_after": null,
+      "sent": 1,
+      "gone": 0,
+      "failed": 0
+    },
+    "retry after the window: pushed, seq 1, only to Bo's live device": true,
+    "a malformed report is refused (400)": true,
+    "app_tail": [
+      "00:00 +0: loading C:/dev/loud-lines/apps/client/test_stack_widget/widget_stack_test.dart",
+      "00:00 +0: a line drawn in the app reaches the friend's widget device as a push",
+      "Shell: WIDGETBOARD f52c6ad4-2a1f-4a5d-947e-767d66fa258c",
+      "00:01 +1: All tests passed!"
+    ],
+    "app test passed (publisher, upload, report through the app code)": true,
+    "the app image reached the friend widget device (board, page 1, seq 1)": true
+  },
+  "failed": []
+}

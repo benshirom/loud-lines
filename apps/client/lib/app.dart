@@ -247,6 +247,8 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       host: _widgetHost,
     );
     _devices = devices;
+    // Review Minor 1: the server forgets this phone before the session ends.
+    accounts.beforeSignOut = devices.unregister;
     unawaited(
       _widgetHost.setServer(Uri.parse(accounts.client.rest.url).origin),
     );
