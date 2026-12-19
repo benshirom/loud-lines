@@ -117,6 +117,13 @@ class TileLayer extends ChangeNotifier {
   final Map<InkStroke, Rect> _bounds = Map<InkStroke, Rect>.identity();
   List<_PhotoKey> _photos = const <_PhotoKey>[];
 
+  /// Tiles queued for a redraw by any layer since the app started. The board benchmark reads it
+  /// to check that an undo or erase really reached the tiles (review m4).
+  static int queuedEver = 0;
+
+  /// Set by a line change that kept no line; [sync] then draws every queued tile at once.
+  bool _drawAllNow = false;
+
   /// How many tile images were made; for tests and PERF-3.
   int builds = 0;
 
@@ -156,6 +163,12 @@ class TileLayer extends ChangeNotifier {
     changed = _syncLines(lines) || changed;
     changed = _syncPhotos(extras, photoImages) || changed;
     if (!changed) return;
+    if (_drawAllNow) {
+      _drawAllNow = false;
+      while (_queue.isNotEmpty) {
+        _rebuild(_queue.first);
+      }
+    }
     _buildMissing();
     _askPump();
     notifyListeners();
@@ -206,10 +219,19 @@ class TileLayer extends ChangeNotifier {
     }
     final oldSet = Set<InkStroke>.identity()..addAll(old);
     final newSet = Set<InkStroke>.identity()..addAll(lines);
-    // Lines that stayed but swapped order would change what is on top: rebuild everything.
+    // Lines that stayed but swapped order change what is on top where they cross. Two lines
+    // whose order swapped cannot both keep their place among the kept lines, so the tiles
+    // under every kept line that changed place cover every such crossing (review m2).
     final keptOld = old.where(newSet.contains).toList();
     final keptNew = lines.where(oldSet.contains).toList();
-    if (!_sameList(keptOld, keptNew)) _tiles.forEach(_queueTile);
+    for (var i = 0; i < keptNew.length; i++) {
+      if (!identical(keptOld[i], keptNew[i])) {
+        _tilesTouching(_boundsOf(keptNew[i])).forEach(_queueTile);
+      }
+    }
+    // Nothing kept (a clear, or another board): draw everything now, so old and new tiles
+    // never show mixed together (review m3).
+    if (keptNew.isEmpty) _drawAllNow = true;
     for (final line in old) {
       if (newSet.contains(line)) continue;
       final box = _bounds.remove(line);
@@ -248,6 +270,7 @@ class TileLayer extends ChangeNotifier {
     if (tile.dirty) return;
     tile.dirty = true;
     _queue.add(tile);
+    queuedEver++;
   }
 
   /// A line's painted area in logical pixels, kept until the line goes away.

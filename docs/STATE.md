@@ -21,9 +21,10 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   access1-public-hosted-2026-12-19T02-06-40.json). Phone PERF after the fixes (perf-board-android-20261219-041006):
   PERF-1 100% within 16.7 ms, PERF-3 0 dropped for 10 undos and 10 erases with frames in every window. The RSS
   memory check cannot see the C1 chain on the phone (mutation run also flat), so C1 on the phone is not verified
-  beyond the unit test. Open Minors m2 (any reorder rebuilds all tiles), m3
-  (clear/board switch shows old tiles up to ~0.9 s), m4 (PERF-3 does not check the change shows), m9 (EVAL_REPORT
-  Phase 4 section). Google: works only for Ben until the consent screen is published and a release SHA-1 is added.
+  beyond the unit test. Minors m2, m3, m4, m9 fixed too (2026-12-19): order swaps redraw only moved lines, a clear or
+  board switch draws at once, PERF-3 checks every action reached the tiles, EVAL_REPORT has a Phase 4 section.
+  Last phone run perf-board-android-20261219-042149: PERF-1/2/3 pass. Google works only for Ben until the consent
+  screen is published and a release SHA-1 is added (before Gate C).
 - Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,
   joined by invite code; evals/windows_hosted.ps1). Ben: "works well". A hand check, not a measured SYNC-1 run.
 - Was next: Google sign-in on Ben's phone against the hosted project (`evals/phone_hosted.ps1`, from the terminal
@@ -106,7 +107,7 @@ Next 3 steps:
 1. Google sign-in on the phone (hosted build, evals/phone_hosted.ps1), then step 13 close review, then merge PR #16.
 
 Ben's open items, added to this session on 2026-12-19 (his list items 1, 3, 4, 6):
-1. Google sign-in. 2026-12-19, done with Ben in Chrome: consent screen (External, Testing, Ben as test user), web client (redirect to the hosted callback) and Android client (debug key SHA-1 F0:1F...D8:CE); Ben set the Supabase Google provider (Client IDs: web, then Android). Migration 20261219100000 turns the flag on (local, pgTAP 162). The web client secret showed up once in a page read by Claude: Ben should add a new secret in Google, put it in Supabase and disable the old one. Was: Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
+1. Google sign-in. 2026-12-19, done with Ben in Chrome: consent screen (External, Testing, Ben as test user), web client (redirect to the hosted callback) and Android client (debug key SHA-1 F0:1F...D8:CE); Ben set the Supabase Google provider (Client IDs: web, then Android). Migration 20261219100000 turns the flag on (local, pgTAP 162). The web client secret showed up once in a page read by Claude (never written or sent anywhere); Ben decided on 2026-12-19 not to rotate it, so it is off the open list. Was: Ben: steps 1-3 of docs/setup/google-sign-in.md (Google Cloud OAuth consent screen, Web and
    Android client IDs, Supabase Google provider). Claude after "the Google clients exist": feature flag migration,
    build with the web client id, GUEST-1 for Google on Ben's phone.
 2. Real shared drawing with a second device or person.

@@ -151,6 +151,42 @@ void main() {
     },
   );
 
+  test('two lines that swap order redraw only the tiles under them', () async {
+    final tiles = layer();
+    final red = line(0.51, 1.06, 0.62, 1.06, color: const Color(0xFFFF0000));
+    final blue = line(0.56, 1.01, 0.56, 1.12, color: const Color(0xFF0000FF));
+    final far = line(0.1, 0.1, 0.9, 0.1);
+    sync(tiles, [far, red, blue]);
+    await tiles.idle;
+    // Blue is on top where they cross.
+    final (before, width) = await render(tiles);
+    final cross = ((1.06 * unit).round() * width + (0.56 * unit).round()) * 4;
+    expect(before.getUint8(cross + 2), greaterThan(before.getUint8(cross)));
+    sync(tiles, [far, blue, red]);
+    expect(tiles.queued, inInclusiveRange(1, 8), reason: 'not the whole board of 104 (review m2)');
+    await tiles.idle;
+    final (after, _) = await render(tiles);
+    expect(after.getUint8(cross), greaterThan(after.getUint8(cross + 2)), reason: 'red on top now');
+    tiles.dispose();
+  });
+
+  test('a clear or another board shows the new lines at once, with no old tiles left', () async {
+    final tiles = layer();
+    sync(tiles, [
+      for (var i = 0; i < 30; i++) line(0.05, 0.05 + i * 0.05, 0.95, 0.05 + i * 0.05),
+    ]);
+    await tiles.idle;
+    sync(tiles, [line(0.5, 0.3, 0.6, 0.3)]);
+    expect(tiles.queued, 0, reason: 'nothing waits (review m3)');
+    final shot = await render(tiles);
+    expect(alphaAt(shot, 0.2, 0.05), 0, reason: 'old board gone at once');
+    expect(alphaAt(shot, 0.55, 0.3), greaterThan(0), reason: 'new board shown at once');
+    sync(tiles, const <InkStroke>[]);
+    expect(tiles.queued, 0);
+    expect(alphaAt(await render(tiles), 0.55, 0.3), 0, reason: 'clear shows at once');
+    tiles.dispose();
+  });
+
   test('lines piled on one tile are drawn on top, and the tile is redrawn now and then', () async {
     final tiles = layer();
     final lines = <InkStroke>[line(0.1, 0.1, 0.9, 0.1)];

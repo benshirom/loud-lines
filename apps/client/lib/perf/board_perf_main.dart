@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 
 import '../board/board_model.dart';
 import '../board/board_view.dart';
+import '../board/tile_layer.dart';
 import '../line/ink_stroke.dart';
 import '../line/line_style.dart';
 import 'auto_drawer.dart';
@@ -138,7 +139,7 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
       erase['maxDroppedPerAction'] as int,
     );
     _emit(
-      'PERFRESULT ${jsonEncode(<String, Object>{'platform': Platform.operatingSystem, 'strokes': seedCount, 'logicalSize': '${area.width.round()}x${area.height.round()}', 'pixelRatio': view.devicePixelRatio, 'refreshRate': refresh, 'perf1': perf1, 'perf3Undo': undo, 'perf3Erase': erase, 'memory': memory, 'passesPerf1': perf1['passesPerf1']!, 'passesPerf3': worst <= 2 && undo['windowsHaveFrames'] == true && erase['windowsHaveFrames'] == true})}',
+      'PERFRESULT ${jsonEncode(<String, Object>{'platform': Platform.operatingSystem, 'strokes': seedCount, 'logicalSize': '${area.width.round()}x${area.height.round()}', 'pixelRatio': view.devicePixelRatio, 'refreshRate': refresh, 'perf1': perf1, 'perf3Undo': undo, 'perf3Erase': erase, 'memory': memory, 'passesPerf1': perf1['passesPerf1']!, 'passesPerf3': worst <= 2 && undo['windowsHaveFrames'] == true && erase['windowsHaveFrames'] == true && undo['everyActionReachedTiles'] == true && erase['everyActionReachedTiles'] == true})}',
     );
   }
 
@@ -166,12 +167,15 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
     ).run(Duration(milliseconds: 500 * (actions + 2)));
     final times = <int>[];
     final uiMs = <double>[];
+    final tilesPerAction = <int>[];
     for (var i = 0; i < actions; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       times.add(Timeline.now);
       final watch = Stopwatch()..start();
-      action();
+      final queuedBefore = TileLayer.queuedEver;
+      action(); // the board model notifies at once, and BoardView queues the touched tiles
       uiMs.add(watch.elapsedMicroseconds / 1000);
+      tilesPerAction.add(TileLayer.queuedEver - queuedBefore);
     }
     await drawing;
     final stats = await recorder.stop();
@@ -185,6 +189,8 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
       'actions': times.length,
       'framesPerAction': framesPerAction,
       'windowsHaveFrames': framesPerAction.every((n) => n > 0),
+      'tilesPerAction': tilesPerAction,
+      'everyActionReachedTiles': tilesPerAction.every((n) => n > 0),
       'droppedPerAction': perAction,
       'maxDroppedPerAction': perAction.reduce(max),
       'maxActionUiMs': (uiMs.reduce(max) * 100).roundToDouble() / 100,

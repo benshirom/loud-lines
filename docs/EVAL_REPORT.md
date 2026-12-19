@@ -67,3 +67,28 @@ All on the local Supabase stack (fresh `supabase db reset`), and the same evals 
 | RTL-1 / A11Y-1 (new screens) | **partial**: welcome and account screens in Hebrew and English at 412x915, 320x640, 1280x800 and text scale 2.0 with no overflow; every control at least 48x48; email and code fields left to right in Hebrew. The screen-reader guideline checks of `rtl1_a11y1_test.dart` were not run on these two screens | every screen | `test/account_screens_test.dart` (32 tests) | Minor: add the two screens to the RTL-1/A11Y-1 suite in Phase 4 |
 
 Hosted project (lryqzlblhmaixhgjjmyd): anonymous sign-ins on, manual linking on, codes 6 digits / 10 minutes, app redirect URL; read back with `supabase config diff` (no declared differences). Code-only templates refused (free plan without own SMTP). Migrations not pushed yet (after the merge of PR #13).
+
+## Phase 4 (live board), 2026-12-19
+
+Local stack for the sync evals (same evals in the CI job "database tests"); Ben's phone (Galaxy S25 Ultra, 120 Hz)
+for PERF; the hosted project for GUEST-1 Google, the public-channel probe and a hand check of shared drawing.
+
+| ID | Result | Threshold | Evidence | Notes |
+|---|---|---|---|---|
+| SYNC-1 | **pass on the local stack**: two app engines in two processes, every point arrived, p95 about 190 ms | live points arrive, p95 within the plan's limit | `evals/sync1.mjs`, `sync1-2026-12-18T19-33-28.json` | Not measured on hosted or between real devices. Ben's hand check on hosted (phone + Windows, invite code): "works well" |
+| SYNC-2 | **pass**: 100 runs x 100 actions x 10 clients reach the same board | all clients equal | `test/sync2_test.dart` | Mutations in ATTEMPTS fail it |
+| SYNC-3 | **pass (engine, local)**: real process kill in 4 cases, nothing lost or doubled | no lost or doubled operation | `evals/sync3.mjs`, `sync3-2026-12-18T19-45-43.json`; MUTATION file fails | Kill during the outbox write not tested; not on the phone |
+| UNDO-1 | **pass**: undo only my own last operations, across devices | as plan | pgTAP `phase4_live_board`, page_state tests | Tests are the evidence |
+| CLEAR-1 | **pass (local)**: clear keeps history, friends see it | as plan | pgTAP CLEAR-1, `board-screen-2026-12-19T00-22-11.json` | Text and photo after a clear not tested |
+| COST-1 | **pass (local)**: alone, 0 batches and 0 hints | 0 when alone | sync1 JSON | |
+| COST-2 | **pass (local)**: 283 batches per minute | at most 300 | sync1 JSON | Thin margin; not measured on hosted |
+| PERF-1 | **pass on the phone**: 100% of frames within 16.7 ms, 0 dropped, 2000 lines | 95% within 16.7 ms | `perf-board-android-20261219-042149.json` | Benchmark build (demo model). Windows not measured |
+| PERF-2 | **pass (demo build)**: cold start 373 / 405 / 383 ms | the plan's limit | `perf2-android-20261219-042149.json` | A signed-in start on hosted is not measured |
+| PERF-3 | **pass on the phone**: 0 dropped refreshes for 10 undos and 10 erases while drawing; every window has frames; every action queued tiles | at most 2 dropped per action | same file; first design failed (ATTEMPTS) | Demo path, single-line actions. The RSS memory check cannot see the tile image chain on the phone (MUTATION file); the chain is bounded by `maxOnTop` and tested in `test/tile_layer_test.dart` |
+| PLAN-2 | **pass (server and UI)**: view-only past the plan, boards from a GUEST-2 move included | as plan | pgTAP PLAN-2, widget tests | |
+| GUEST-1 (Google) | **pass on Ben's phone, hosted**: guest drew, then "Continue with Google"; same user, not anonymous, Google identity, board kept | as Phase 3 | read-only hosted check (STATE) | Works only for Ben until the consent screen is published and a release SHA-1 is added |
+| ACCESS-1 (hosted public channels) | **pass** after Ben switched off Realtime public access: "This project only allows private channels" | stranger cannot join a public board channel | `evals/access1_public_hosted.mjs`, `access1-public-hosted-2026-12-19T02-06-40.json` (before: `...02-02-10-FAIL.json`) | Closes the Phase 3 Minor |
+| WIN-1 (sleep) | **pass** on Ben's PC: sleep and wake logged, pane visible after Win+D, Ben drew on it | pane survives | `evals/win1_s4_sleep.ps1`, `docs/evidence/phase-1/s4-win1-sleep-20261219-035621.json` | Spike S4 pane; second screen and restart in Phase 5 |
+
+Close review (reviewer, 2026-12-19): 1 Critical (tile image chain), 2 Major (texts not repainted; hosted public
+channels), 9 Minor. All fixed with tests and mutation checks, except where noted above as not measured.
