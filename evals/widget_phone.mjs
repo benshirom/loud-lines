@@ -10,14 +10,16 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
-import { call, expect, rpc, signInAsGuest, sleep, writeEvidence } from './lib/local_stack.mjs';
+import { execFileSync as run } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { REPO, call, expect, signInAsGuest, sleep, writeEvidence } from './lib/local_stack.mjs';
 
 const ADB = 'C:\\dev\\android-sdk\\platform-tools\\adb.exe';
 const PACKAGE = 'com.benshirom.loudlines';
 const LIMIT_MS = 60_000;
 const RUNS = Number(process.argv[process.argv.indexOf('--runs') + 1]) || 20;
 const SERIAL = execFileSync(ADB, ['devices'], { encoding: 'utf8' })
-  .split('\n').map((l) => l.match(/^(\S+)\s+device$/)?.[1]).find((s) => s && !s.startsWith('emulator-'));
+  .split(/\r?\n/).map((l) => l.trim().match(/^(\S+)\s+device$/)?.[1]).find((s) => s && !s.startsWith('emulator-'));
 expect(!!SERIAL, 'no phone connected');
 
 /** Runs adb on the phone and returns its output. */
@@ -152,9 +154,27 @@ const COLORS = [[230, 59, 46], [31, 79, 216]]; // red for board A, blue for boar
 
 const { device, boards } = await findPhone();
 console.log(`phone device ${device.id.slice(0, 8)}…, boards A=${boards[0].slice(0, 8)}… (red) B=${boards[1].slice(0, 8)}… (blue)`);
-const guest = await signInAsGuest('Widget friend');
-const friend = { id: guest.user.id, token: guest.access_token };
-for (const b of boards) await addFriend(friend.id, b);
+/** A user token signed with the LOCAL stack's demo JWT secret (never for the hosted project). */
+function localToken(userId) {
+  const status = JSON.parse(run('C:\\dev\\tools\\supabase\\supabase.exe', ['status', '-o', 'json', '--workdir', REPO], { encoding: 'utf8' }));
+  expect(/^http:\/\/127\.0\.0\.1:/.test(status.API_URL), 'local stack only');
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 3600 })}`;
+  return `${body}.${createHmac('sha256', status.JWT_SECRET).update(body).digest('base64url')}`;
+}
+
+/** The friend who draws on [board]: a member already there besides the phone user, else a new guest who joins. */
+async function friendFor(board) {
+  const members = await call('GET', `/rest/v1/board_members?board_id=eq.${board}&select=user_id`, { asServer: true });
+  const other = members.body.map((m) => m.user_id).find((u) => u !== device.user_id);
+  if (other) return { id: other, token: localToken(other) };
+  const guest = await signInAsGuest('Widget friend');
+  await addFriend(guest.user.id, board);
+  return { id: guest.user.id, token: guest.access_token };
+}
+
+const friends = [await friendFor(boards[0]), await friendFor(boards[1])];
 
 const results = [];
 for (let run = 1; run <= RUNS; run++) {
@@ -164,7 +184,7 @@ for (let run = 1; run <= RUNS; run++) {
   const closed = await closeApp();
   const offset = clockOffsetMs();
   adb('logcat', '-c');
-  const sent = await drawAndSend(friend, board, COLORS[which], run);
+  const sent = await drawAndSend(friends[which], board, COLORS[which], run);
   const shown = sent.answer.push ? await waitShown(board, sent.seq, LIMIT_MS + 15_000) : null;
   const latencyMs = shown ? Math.round(shown.shownAt - offset - sent.sentAt) : null;
   // WIDGET-2: in this run nothing was shown for the other board.

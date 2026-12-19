@@ -12,7 +12,11 @@ was connected. evals/widget1_s3.mjs is the old spike format and no longer matche
 Step 7 built: Windows pane frameless, saved place, own size on scale change, single instance; evals/win_pane_check.ps1
 PASS 9/9. Phone checks run on the LOCAL stack (evals/phone_local.ps1: debug build, adb reverse 54321; debug-only
 cleartext to 127.0.0.1) with real FCM (evals/serve_functions_fcm.ps1 reads C:\dev\secrets\firebase-admin.json).
-Next: step 6 needs Ben's phone on USB (two widgets on two boards, WIDGET-1 full chain, Samsung sleeping apps, battery);
+Step 6 (2026-12-19, Ben's phone, local stack, real FCM): WIDGET-1 PASS 20/20 (p50 543 ms push to shown, app closed)
+and WIDGET-2 PASS (evals/widget_phone.mjs). Found by Ben first: Android does not finish painting the widget image in
+the background (fixed: paint while in front, send later). Guests have 1 board (plan rule): the test's second board is
+owned by a script friend. Open: Samsung sleeping apps, sleeping phone on battery, Ben's look at both widgets.
+Was: Next: step 6 needs Ben's phone on USB (two widgets on two boards, WIDGET-1 full chain, Samsung sleeping apps, battery);
 step 7 (Windows pane) can go on without Ben.
 Draft PR #17.
 Note: evals/widget_push.mjs stops the stack's edge runtime; `supabase start --workdir .` brings it back.
