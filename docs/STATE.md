@@ -24,6 +24,12 @@ Samsung sleeping apps (Ben, 2026-12-19, hosted): Loud Lines added to "sleeping a
 updated. PASS. Ben took it out of the list afterwards.
 WIN-1 by hand (Ben, 2026-12-19, installed setup, frameless pane): start with Windows, scale change 125% and back,
 sleep and wake, PC restart: "everything was fine" (Ben). Hand check, no measured log.
+Email codes: hosted auth now sends through Resend SMTP (codes@mail.atom-projects.com) with code-only templates (pushed
+2026-12-19 with Ben's OK; config diff clean). Real sign-in by email code: pending Ben. SETUP.md never reached the repo;
+docs/setup/email-resend.md replaces it.
+Review (reviewer, 2026-12-19): 0 Critical, 3 Major, 7 Minor. M1 and M2 fixed (ca80f69 and next); M3 = iOS CI and ACCESS-1
+for board images still open; Minor 2 fixed; Minors 1, 3-7 open. Migration 20261219120000 and the new board-image are NOT
+on hosted yet (need Ben's OK).
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
 then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is

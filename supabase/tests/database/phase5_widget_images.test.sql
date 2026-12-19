@@ -195,7 +195,7 @@ select throws_ok($$ select public.set_board_image(gen_random_uuid(), gen_random_
 
 -- Review M1: a failed push is released, so the retry of the same image pushes again.
 select pg_temp.act_as('00000000-0000-0000-0000-0000000001a5');
-select throws_ok($ select public.release_board_push(pg_temp.id('board'), 1, 0) $, '42501', null,
+select throws_ok($$ select public.release_board_push(pg_temp.id('board'), 1, 0) $$, '42501', null,
   'members cannot release a push');
 select pg_temp.act_as_owner();
 set local role service_role;
