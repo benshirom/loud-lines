@@ -1,3 +1,30 @@
+# STATE (read this first)
+
+## Now: Phase 5 done, next is Phase 6 (admin site, docs/PLAN.md section "Phase 6: admin site")
+- Phase 5 (widget and Windows pane) exit met 2026-12-19. PR #17 (phase-5/widget-pane) merged to main when CI was green
+  (squash, auto-merge set with Ben's OK). Plan and results: docs/plans/phase-5.md. Evals: docs/EVAL_REPORT.md "Phase 5".
+- Next session: read this file, docs/ATTEMPTS.md, Phase 6 in docs/PLAN.md; branch phase-6/... from main; write
+  docs/plans/phase-6.md and show it to Ben in Hebrew before building. Open question from PLAN: where to host the admin
+  site (Ben already uses Netlify).
+
+## Hosted project (lryqzlblhmaixhgjjmyd) as of 2026-12-19
+- Migrations up to 20261219130000 (widget_images, release_board_push, unregister_device). Function board-image deployed.
+- Secret FCM_SERVICE_ACCOUNT: plain compact JSON (a quoted string broke it once, see ATTEMPTS).
+- Auth email: Resend SMTP, sender codes@mail.atom-projects.com, code-only templates (supabase/hosted/supabase/config.jsonc,
+  `evals/email_smtp.ps1` diff / -Push; key in C:\dev\secrets\resend-smtp-key.txt). Real sign-in by code works.
+
+## Open items carried to later phases
+- Gate B (money): code-signing certificate for the Windows setup (SmartScreen warning today); Apple account for a real
+  iPhone widget and iOS push. Gate C (other people) not passed: no one but Ben uses the hosted project.
+- Not re-run after the last review fixes (Loud Lines was running on Ben's PC): evals/win_pane_check.ps1,
+  win_tray_check.ps1, win_installer_check.ps1. Run them with Loud Lines closed (installer check from the terminal panel).
+- No reviewer re-check after the Phase 5 review fixes (weekly usage limit until 2026-12-24 14:00).
+- WIN-2 weakness: a frameless window is never hidden by Win+D, so the check cannot catch a lost desktop attachment.
+- Explorer restart not repeated on the frameless pane. SETUP.md from the cloud email session never reached the repo
+  (docs/setup/email-resend.md replaces it).
+- Docker Desktop must be started by Ben from the Start menu (started from the agent it crashes on AppData access).
+
+----- Phase 5 working log below -----
 PHASE 5 EXIT MET 2026-12-19 (WIDGET-1, WIDGET-2, WIN-1, WIN-2, Ben's phone and PC). Left: PR #17 ready + merge with Ben's OK.
 Phase: 5 (widget and Windows pane), started 2026-12-19 on branch phase-5/widget-pane (from main 75c4633).
 Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 (widget update path).
