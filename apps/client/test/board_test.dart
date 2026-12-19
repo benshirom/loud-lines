@@ -256,7 +256,11 @@ void main() {
     expect(mouseLine.points.every((p) => p.pressure == mousePressure), isTrue);
     await tester.dragFrom(center + const Offset(0, 80), const Offset(100, 0));
     await tester.pump();
-    expect(model.finished.last.hasPressure, isFalse, reason: 'finger: width from speed');
+    expect(
+      model.finished.last.hasPressure,
+      isFalse,
+      reason: 'finger: width from speed',
+    );
   });
 
   testWidgets('undo icon points backwards in Hebrew only', (tester) async {
