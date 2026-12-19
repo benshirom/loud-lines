@@ -20,6 +20,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		CD4EF20060493BBCD9499599 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 31F2A6AB601D8D2127DD3A0A /* Foundation.framework */; };
+		A15B0F0E5D11A0C000000002 /* BoardWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15B0F0E5D11A0C000000001 /* BoardWidgetView.swift */; };
+		A15B0F0E5D11A0C000000003 /* BoardWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15B0F0E5D11A0C000000001 /* BoardWidgetView.swift */; };
 		E2AA295DF2A18FF89D2F47EF /* BoardWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77A57FB2BC7D40B68A3E8C4 /* BoardWidget.swift */; };
 /* End PBXBuildFile section */
 
@@ -87,6 +89,7 @@
 		B0E53FBFD38D4335BF7251B2 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		C32590EA7F43D49000F042DC /* BoardWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BoardWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C49F15841BC4D88D9AA2DB88 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A15B0F0E5D11A0C000000001 /* BoardWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardWidgetView.swift; sourceTree = "<group>"; };
 		C77A57FB2BC7D40B68A3E8C4 /* BoardWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -132,6 +135,7 @@
 			isa = PBXGroup;
 			children = (
 				C77A57FB2BC7D40B68A3E8C4 /* BoardWidget.swift */,
+				A15B0F0E5D11A0C000000001 /* BoardWidgetView.swift */,
 				C49F15841BC4D88D9AA2DB88 /* Info.plist */,
 			);
 			name = BoardWidget;
@@ -371,6 +375,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E2AA295DF2A18FF89D2F47EF /* BoardWidget.swift in Sources */,
+				A15B0F0E5D11A0C000000002 /* BoardWidgetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -389,6 +394,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				A15B0F0E5D11A0C000000003 /* BoardWidgetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -435,6 +441,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BoardWidget/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = BoardWidget/BoardWidget.entitlements;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -514,6 +521,7 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -533,6 +541,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.benshirom.loudlines.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -550,6 +559,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.benshirom.loudlines.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -565,6 +575,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.benshirom.loudlines.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -580,6 +591,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BoardWidget/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = BoardWidget/BoardWidget.entitlements;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -604,6 +616,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BoardWidget/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = BoardWidget/BoardWidget.entitlements;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -742,6 +755,7 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -764,6 +778,7 @@
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
