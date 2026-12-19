@@ -128,26 +128,21 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
     });
 
     final perf1 = drawStats.$1.toJson();
-    final worst = max(undo['maxDroppedPerAction'] as int,
-        erase['maxDroppedPerAction'] as int);
+    final worst = max(
+      undo['maxDroppedPerAction'] as int,
+      erase['maxDroppedPerAction'] as int,
+    );
     _emit(
-      'PERFRESULT ${jsonEncode(<String, Object>{
-        'platform': Platform.operatingSystem,
-        'strokes': seedCount,
-        'logicalSize': '${area.width.round()}x${area.height.round()}',
-        'pixelRatio': view.devicePixelRatio,
-        'refreshRate': refresh,
-        'perf1': perf1,
-        'perf3Undo': undo,
-        'perf3Erase': erase,
-        'passesPerf1': perf1['passesPerf1']!,
-        'passesPerf3': worst <= 2,
-      })}',
+      'PERFRESULT ${jsonEncode(<String, Object>{'platform': Platform.operatingSystem, 'strokes': seedCount, 'logicalSize': '${area.width.round()}x${area.height.round()}', 'pixelRatio': view.devicePixelRatio, 'refreshRate': refresh, 'perf1': perf1, 'perf3Undo': undo, 'perf3Erase': erase, 'passesPerf1': perf1['passesPerf1']!, 'passesPerf3': worst <= 2})}',
     );
   }
 
   /// Draws with the fake finger for [time] and returns the frame summary and lines sent.
-  Future<(FrameStats, int)> _draw(Rect area, double refresh, Duration time) async {
+  Future<(FrameStats, int)> _draw(
+    Rect area,
+    double refresh,
+    Duration time,
+  ) async {
     final recorder = FrameRecorder(refreshRate: refresh)..start();
     final sent = await AutoDrawer(vsync: this, area: area).run(time);
     return (await recorder.stop(), sent);

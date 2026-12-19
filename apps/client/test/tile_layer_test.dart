@@ -70,19 +70,22 @@ TileLayer layer() => TileLayer(nextFrame: (callback) => Timer.run(callback));
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every tile gets an image, then nothing is rebuilt without a change', () async {
-    final tiles = layer();
-    final lines = [line(0.1, 0.1, 0.9, 0.1), line(0.1, 1.4, 0.2, 1.5)];
-    sync(tiles, lines);
-    await tiles.idle;
-    expect(tiles.tileCount, 8 * 13);
-    expect(tiles.queued, 0);
-    final before = tiles.builds;
-    sync(tiles, List.of(lines));
-    await tiles.idle;
-    expect(tiles.builds, before, reason: 'same lines, same tiles');
-    tiles.dispose();
-  });
+  test(
+    'every tile gets an image, then nothing is rebuilt without a change',
+    () async {
+      final tiles = layer();
+      final lines = [line(0.1, 0.1, 0.9, 0.1), line(0.1, 1.4, 0.2, 1.5)];
+      sync(tiles, lines);
+      await tiles.idle;
+      expect(tiles.tileCount, 8 * 13);
+      expect(tiles.queued, 0);
+      final before = tiles.builds;
+      sync(tiles, List.of(lines));
+      await tiles.idle;
+      expect(tiles.builds, before, reason: 'same lines, same tiles');
+      tiles.dispose();
+    },
+  );
 
   test('a new line rebuilds only the tiles it crosses', () async {
     final tiles = layer();
@@ -104,7 +107,8 @@ void main() {
     final keep = line(0.6, 1.3, 0.9, 1.3);
     final lines = <InkStroke>[
       old,
-      for (var i = 0; i < 50; i++) line(0.3, 0.3 + i * 0.01, 0.9, 0.3 + i * 0.01),
+      for (var i = 0; i < 50; i++)
+        line(0.3, 0.3 + i * 0.01, 0.9, 0.3 + i * 0.01),
       keep,
     ];
     sync(tiles, lines);
@@ -119,26 +123,33 @@ void main() {
     expect(tiles.builds - before, 1, reason: 'one tile, not the whole board');
     final shot = await render(tiles);
     expect(alphaAt(shot, 0.06, 0.06), 0);
-    expect(alphaAt(shot, 0.75, 1.3), greaterThan(0), reason: 'other lines stay');
+    expect(
+      alphaAt(shot, 0.75, 1.3),
+      greaterThan(0),
+      reason: 'other lines stay',
+    );
     tiles.dispose();
   });
 
-  test('an erase that splits a line in the middle of the list repaints in order', () async {
-    final tiles = layer();
-    final under = line(0.1, 0.5, 0.9, 0.5);
-    final over = line(0.5, 0.4, 0.5, 0.6, color: const Color(0xFF0000FF));
-    sync(tiles, [under, over]);
-    await tiles.idle;
-    final left = line(0.1, 0.5, 0.3, 0.5);
-    final right = line(0.7, 0.5, 0.9, 0.5);
-    sync(tiles, [left, right, over]);
-    await tiles.idle;
-    final shot = await render(tiles);
-    expect(alphaAt(shot, 0.2, 0.5), greaterThan(0));
-    expect(alphaAt(shot, 0.4, 0.5), 0, reason: 'the erased middle is gone');
-    expect(alphaAt(shot, 0.5, 0.45), greaterThan(0));
-    tiles.dispose();
-  });
+  test(
+    'an erase that splits a line in the middle of the list repaints in order',
+    () async {
+      final tiles = layer();
+      final under = line(0.1, 0.5, 0.9, 0.5);
+      final over = line(0.5, 0.4, 0.5, 0.6, color: const Color(0xFF0000FF));
+      sync(tiles, [under, over]);
+      await tiles.idle;
+      final left = line(0.1, 0.5, 0.3, 0.5);
+      final right = line(0.7, 0.5, 0.9, 0.5);
+      sync(tiles, [left, right, over]);
+      await tiles.idle;
+      final shot = await render(tiles);
+      expect(alphaAt(shot, 0.2, 0.5), greaterThan(0));
+      expect(alphaAt(shot, 0.4, 0.5), 0, reason: 'the erased middle is gone');
+      expect(alphaAt(shot, 0.5, 0.45), greaterThan(0));
+      tiles.dispose();
+    },
+  );
 
   test('a new size throws the old tiles away and builds all again', () async {
     final tiles = layer();
@@ -171,7 +182,12 @@ void main() {
     Canvas(recorder).drawColor(const Color(0xFF00FF00), BlendMode.src);
     final picture = recorder.endRecording();
     final image = await picture.toImage(10, 10);
-    sync(tiles, const <InkStroke>[], extras: [photo], photos: {'b/p1.png': image});
+    sync(
+      tiles,
+      const <InkStroke>[],
+      extras: [photo],
+      photos: {'b/p1.png': image},
+    );
     await tiles.idle;
     expect(tiles.builds - before, 1);
     tiles.dispose();
