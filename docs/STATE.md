@@ -16,9 +16,12 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
   sign-in step (commit 594c7b4). Ben: Google sign-in was fast, but picking the Google account "was not
   comfortable" (to ask what exactly before Gate C).
 - Phase 4 close review (reviewer, 2026-12-19): 1 Critical, 2 Major, 9 Minor. Fixed: C1 tile image chain (maxOnTop),
-  M1 texts not repainted, m1, m5, m6, m7, m8. Open: M2 hosted Realtime "allow public access" still on (Ben must
-  switch it off in the dashboard: Realtime > Settings; then node evals/access1_public_hosted.mjs must pass); PERF
-  run with the memory check on the phone (phone was unplugged); Minors m2 (any reorder rebuilds all tiles), m3
+  M1 texts not repainted, m1, m5, m6, m7, m8. M2: Ben switched off hosted Realtime "allow public access";
+  evals/access1_public_hosted.mjs now PASSES ("This project only allows private channels",
+  access1-public-hosted-2026-12-19T02-06-40.json). Phone PERF after the fixes (perf-board-android-20261219-041006):
+  PERF-1 100% within 16.7 ms, PERF-3 0 dropped for 10 undos and 10 erases with frames in every window. The RSS
+  memory check cannot see the C1 chain on the phone (mutation run also flat), so C1 on the phone is not verified
+  beyond the unit test. Open Minors m2 (any reorder rebuilds all tiles), m3
   (clear/board switch shows old tiles up to ~0.9 s), m4 (PERF-3 does not check the change shows), m9 (EVAL_REPORT
   Phase 4 section). Google: works only for Ben until the consent screen is published and a release SHA-1 is added.
 - Shared drawing on real devices, hosted project (2026-12-19): Ben's phone (Google user) and Windows app (guest,

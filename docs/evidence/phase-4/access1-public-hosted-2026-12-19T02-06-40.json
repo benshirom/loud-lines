@@ -1,0 +1,7 @@
+{
+  "target": "hosted",
+  "checks": {
+    "a stranger cannot join a public board-named channel": true
+  },
+  "joinReason": "PrivateOnly: This project only allows private channels"
+}

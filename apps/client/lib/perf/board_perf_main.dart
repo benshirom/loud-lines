@@ -25,7 +25,7 @@ const int actions = 10;
 
 /// Lines added one by one for the memory check, and the most the app may grow meanwhile, in MB.
 const int memoryLines = 400;
-const double memoryLimitMb = 80;
+const double memoryLimitMb = 20;
 
 /// How long after an undo or erase its stutter is counted, in microseconds.
 const int actionWindowMicros = 400000;
@@ -193,8 +193,10 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
   }
 
   /// Adds [memoryLines] lines one by one (one per frame) in the same small area, as a long drawing
-  /// session does, and returns how much the app's memory grew. Tile images drawn on top of each
-  /// other keep each other alive, so this catches an unbounded chain (review C1).
+  /// session does, and returns how much the app's process memory (RSS) grew. Note: on Ben's
+  /// phone this did NOT see the tile image chain of review C1 (with the chain cut removed it
+  /// grew -0.5 MB), probably because tile images live in GPU memory, which RSS does not count.
+  /// The chain is bounded and tested in test/tile_layer_test.dart instead.
   Future<Map<String, Object>> _memoryAfterManyLines(BoardModel model) async {
     await Future<void>.delayed(const Duration(seconds: 2));
     final before = ProcessInfo.currentRss;
@@ -231,11 +233,19 @@ class _PerfScreenState extends State<PerfScreen> with TickerProviderStateMixin {
     return null;
   }
 
-  /// Prints the result line for the eval script.
+  /// Prints the result for the eval script. Android cuts a log line at about 1000 characters,
+  /// so a long result goes out as numbered PERFPART lines first, then the PERFRESULT line.
   void _emit(String line) {
-    // The eval script reads this line from the device log.
+    const partSize = 700;
+    final parts = (line.length / partSize).ceil();
+    for (var i = 0; i < parts; i++) {
+      final end = min(line.length, (i + 1) * partSize);
+      // The eval script reads these lines from the device log.
+      // ignore: avoid_print
+      print('PERFPART $i/$parts ${line.substring(i * partSize, end)}');
+    }
     // ignore: avoid_print
-    print(line);
+    print(line.startsWith('PERFRESULT') ? 'PERFRESULT parts=$parts' : line);
   }
 
   @override

@@ -55,7 +55,12 @@ if (-not $SkipBench) {
   }
   if (-not $line) { throw 'No PERFRESULT within 150 s.' }
   if ($line.ToString() -match 'PERFFAIL') { throw "Benchmark failed: $line" }
-  $json = ($line.ToString() -split 'PERFRESULT ', 2)[1]
+  # The app prints the result in numbered PERFPART lines (Android cuts long log lines).
+  $parts = & $adb -s $Serial logcat -d -s flutter | Select-String 'PERFPART (\d+)/(\d+) (.*)$' |
+    ForEach-Object { $_.Matches[0] } | Sort-Object { [int]$_.Groups[1].Value }
+  $whole = -join ($parts | ForEach-Object { $_.Groups[3].Value })
+  $json = ($whole -split 'PERFRESULT ', 2)[1]
+  $null = $json | ConvertFrom-Json   # stops here if the parts did not join into valid JSON
   $json | Out-File -Encoding utf8 (Join-Path $out "perf-board-android-$stamp.json")
   & $adb -s $Serial shell screencap -p /sdcard/perf.png
   & $adb -s $Serial pull /sdcard/perf.png (Join-Path $out "perf-board-android-$stamp.png") | Out-Null
