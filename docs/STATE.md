@@ -5,7 +5,7 @@ Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, inv
 - Read this file, docs/ATTEMPTS.md (Phase 4 rows at the end), docs/plans/phase-4.md, decisions 0011, 0012, 0013,
   and 0003 (tiles), 0004 (live transport), 0009 (line style).
 - Talk to Ben in plain, easy Hebrew from the first note, also mid-session and in task-list steps (he asked four times).
-- Ben checked on his phone by hand on 2026-12-19 (S Pen width, new screens): "looks great". Phone only: the Windows app was not checked by hand. Ben saw that the home widget does not show the board: expected, the installed widget is the S3 spike and the app does not feed it yet (Phase 5). He expects edge cases
+- Ben checked on his phone by hand on 2026-12-19 (S Pen width, new screens): "looks great". Phone only: the Windows app was not checked by hand. Ben saw that the home widget does not show the board: expected, the installed widget is the S3 spike and the app does not feed it yet (Phase 5). Windows hand check (2026-12-19): works; Ben finds the line a bit thick there (mouse; width from speed, full base width). He expects edge cases
   to cover later; the known ones are listed under "Step 8 edge cases" below.
 - Next: step 12 (hosted migrations) after the merge and step 13 (close review, which also reviews steps 8 and 11).
 - Done step 8 (2026-12-19, decision 0014): BoardView paints finished lines and photos from a tiled baked layer
