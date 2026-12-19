@@ -23,11 +23,17 @@ import 'screens/join_screen.dart';
 import 'screens/line_lab_screen.dart';
 import 'screens/members_screen.dart';
 import 'screens/page_view_screen.dart';
+import 'screens/pane_bar.dart';
 import 'screens/welcome_screen.dart';
 import 'sync/board_directory.dart';
 import 'sync/board_opener.dart';
 import 'sync/demo_board_directory.dart';
 import 'sync/photo_store.dart';
+import 'platform/desktop_pane.dart';
+import 'widget/device_registration.dart';
+import 'widget/widget_host.dart';
+import 'widget/widget_publisher.dart';
+import 'widget/widget_server.dart';
 
 /// Which demo state the app opens in. Screenshots and tests pick one;
 /// a normal start uses [boardWithFriend].
@@ -54,6 +60,7 @@ class LoudLinesApp extends StatefulWidget {
     this.language,
     this.accounts,
     this.demoDirectory,
+    this.windowsPane = false,
   });
 
   final DemoStart start;
@@ -63,6 +70,9 @@ class LoudLinesApp extends StatefulWidget {
 
   /// The pretend boards of the demo; tests may pass their own. Ignored with [accounts].
   final DemoBoardDirectory? demoDirectory;
+
+  /// True in the Windows app: the pane bar (move, keep on top, close) sits on top (decision 0006).
+  final bool windowsPane;
 
   /// Null means: follow the phone or PC language (Hebrew if it is Hebrew, else English).
   final AppLanguage? language;
@@ -87,6 +97,18 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// The server side of the board screens: Supabase when signed in, pretend boards in the demo.
   BoardDirectory? _directory;
   PhotoStore? _photos;
+
+  /// Sends the open board's widget image after a drawing pause (decision 0015); null in the demo.
+  WidgetPublisher? _publisher;
+
+  /// This phone's push registration for widgets, after sign-in (does nothing without a push token).
+  DeviceRegistration? _devices;
+
+  /// The native widget side (nothing on Windows or in tests).
+  final WidgetHost _widgetHost = const ChannelWidgetHost();
+
+  /// A board a widget tap asked to open before anyone was signed in.
+  String? _widgetBoardAsked;
 
   /// The open board, or null while the board list is the home page.
   String? _boardId;
@@ -115,6 +137,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       unawaited(_followSignIn());
     });
     WidgetsBinding.instance.addObserver(this);
+    _widgetHost.onOpenBoard = (board) => unawaited(_openFromWidget(board));
+    if (widget.windowsPane) {
+      // A second start of the app (for example from an invite link) lands here (single instance).
+      const DesktopPaneControl().onArgs = _openLink;
+    }
     unawaited(_followSignIn());
     final opener = switch (widget.start) {
       DemoStart.invite => _openInvite,
@@ -138,6 +165,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _openRetry?.cancel();
     _authChanges?.cancel();
     _checkTimer?.cancel();
+    _publisher?.dispose();
     unawaited(_board.detach());
     _board.dispose();
     super.dispose();
@@ -146,10 +174,34 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// Back in front: send what waits and catch up.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // Widget rule 1: going to the background sends the waiting widget image now. It was painted while
+      // in front: Android does not finish painting in the background.
+      _publisher?.setInFront(false);
+      unawaited(_publisher?.flush());
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(_board.resume());
+      _publisher?.setInFront(true);
+      // New widgets or a new push token since last time; images missed while asleep.
+      unawaited(_devices?.sync());
       if (_boardId case final board?) unawaited(_checkBoard(board));
     }
+  }
+
+  /// Closes the synced board. A waiting widget image is sent first, while the session still works.
+  Future<void> _detachBoard() async {
+    final publisher = _publisher;
+    _publisher = null;
+    if (publisher != null) {
+      await publisher.flush().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {},
+      );
+      publisher.dispose();
+    }
+    await _board.detach();
   }
 
   /// The folder for each user's outbox and remembered board.
@@ -169,12 +221,15 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final hadBoard = _boardUser != null;
     _boardUser =
         user; // set before any wait, so a second auth event does not open twice
-    if (hadBoard) await _board.detach();
+    if (hadBoard) await _detachBoard();
     if (_boardUser != user) return;
     if (user == null) {
       _checkTimer?.cancel();
       // Screens of the person who signed out (list, people, history) must not stay open.
       _navigator.currentState?.popUntil((route) => route.isFirst);
+      _devices = null;
+      // A signed-out phone must not keep showing the boards (widgets forget everything).
+      unawaited(_widgetHost.clearAll());
       setState(() {
         _directory = null;
         _photos = null;
@@ -187,6 +242,15 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final directory = SupabaseBoardDirectory(accounts.client);
     _directory = directory;
     _photos = SupabasePhotoStore(accounts.client);
+    final devices = DeviceRegistration(
+      server: SupabaseWidgetServer(accounts.client),
+      host: _widgetHost,
+    );
+    _devices = devices;
+    unawaited(
+      _widgetHost.setServer(Uri.parse(accounts.client.rest.url).origin),
+    );
+    unawaited(devices.sync());
     _board.onTrouble = () {
       if (_boardId case final board?) unawaited(_checkBoard(board));
     };
@@ -199,6 +263,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _board.onStyleChanged = (key) =>
         unawaited(directory.saveLineStyle(key).catchError((Object _) {}));
     unawaited(_loadStyle(directory, user));
+    // A widget tap that started the app opens that board (widget rule 5).
+    final asked = _widgetBoardAsked ?? await _widgetHost.takeOpenRequest();
+    _widgetBoardAsked = null;
+    if (asked != null && _boardUser == user && await _openFromWidget(asked)) {
+      return;
+    }
     final remembered = await rememberedBoard(await _root(), user);
     if (_boardUser != user || !mounted) return;
     if (remembered == null) {
@@ -254,10 +324,18 @@ class _LoudLinesAppState extends State<LoudLinesApp>
         photos: _photos,
         viewOnly: writable == false,
       );
+      _publisher?.dispose();
+      _publisher = WidgetPublisher(
+        engine: opened.session.engine,
+        server: SupabaseWidgetServer(accounts.client),
+        host: _widgetHost,
+        photos: () => _board.photoImages,
+        deviceId: () => _devices?.deviceId,
+      )..start();
     } on Object {
       // Not opened. A board I was removed from, or one that was deleted, fails here every time:
       // the check closes it and shows the list (reviewer M1). Otherwise try again soon.
-      await _board.detach();
+      await _detachBoard();
       if (_boardUser != user || _boardId != boardId) return;
       if (await _checkBoard(boardId) == _BoardCheck.gone) return;
       if (_boardUser == user && _boardId == boardId) {
@@ -282,6 +360,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final List<BoardSummary> boards;
     try {
       boards = await directory.myBoards();
+      unawaited(
+        _widgetHost.setBoards(<(String, String)>[
+          for (final b in boards) (b.id, b.name),
+        ]),
+      );
     } on Object {
       return _BoardCheck.unknown; // offline: the next trigger checks again
     } finally {
@@ -319,7 +402,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   Future<void> _closeBoard() async {
     final user = _boardUser;
     _openRetry?.cancel();
-    await _board.detach();
+    await _detachBoard();
     if (user != null) await forgetBoard(await _root(), user);
     if (!mounted) return;
     _navigator.currentState?.popUntil((route) => route.isFirst);
@@ -371,6 +454,28 @@ class _LoudLinesAppState extends State<LoudLinesApp>
 
   /// Opens the board list over the board. Back from it, the open board is checked again: the
   /// owner may have picked another board to stay editable there (reviewer M2).
+  /// Opens the board a widget was tapped for, if it is still mine. Returns true when it opens.
+  Future<bool> _openFromWidget(String boardId) async {
+    final directory = _directory;
+    if (widget.accounts == null) return false;
+    if (directory == null || _boardUser == null) {
+      _widgetBoardAsked = boardId; // opened after sign-in
+      return false;
+    }
+    if (_boardId == boardId) return true;
+    try {
+      final mine = (await directory.myBoards())
+          .where((b) => b.id == boardId)
+          .firstOrNull;
+      if (mine == null || !mounted) return false;
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+      await _openBoard(mine.id, mine.name, writable: mine.writable);
+      return true;
+    } on Object {
+      return false; // offline: the app opens as usual
+    }
+  }
+
   Future<void> _openBoardList() async {
     final directory = _directory;
     if (directory == null) return;
@@ -400,12 +505,24 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   }
 
   /// Opens the join page; a successful join opens that board.
-  void _openJoin() {
+  /// Opens the join page for the first invite code in a second start's command line.
+  void _openLink(String commandLine) {
+    for (final word in commandLine.split(RegExp(r'\s+'))) {
+      final code = parseInviteCode(word.replaceAll('"', ''));
+      if (code != null) {
+        _openJoin(code: code);
+        return;
+      }
+    }
+  }
+
+  void _openJoin({String? code}) {
     final directory = _directory;
     if (directory == null) return;
     _push(
       (close) => JoinScreen(
         directory: directory,
+        initialCode: code,
         onClose: close,
         onJoined: (boardId) => unawaited(_onJoined(directory, boardId)),
       ),
@@ -554,7 +671,14 @@ class _LoudLinesAppState extends State<LoudLinesApp>
           textDirection: _language.direction,
           child: DefaultTextStyle(
             style: const TextStyle(color: Ink.black),
-            child: child!,
+            child: widget.windowsPane
+                ? Column(
+                    children: <Widget>[
+                      const PaneBar(),
+                      Expanded(child: child!),
+                    ],
+                  )
+                : child!,
           ),
         ),
       ),

@@ -1,4 +1,47 @@
-Phase: 4 (live board), in progress on branch phase-4/live-board, draft PR #16. Plan: docs/plans/phase-4.md.
+Phase: 5 (widget and Windows pane), started 2026-12-19 on branch phase-5/widget-pane (from main 75c4633).
+Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 (widget update path).
+Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_boards, board_images; pgTAP 198),
+step 3 (Edge Function supabase/functions/board-image; evals/widget_push.mjs with a fake FCM, 12/12; added to CI).
+Mutation runs for steps 2 and 3 each fail their checks.
+Step 8 built 2026-12-19: tray icon and menu, start with Windows (opt-in), close hides to the tray; evals/win_tray_check.ps1
+PASS 13/13 with a mutation run. Not verified by hand: menu by right click, real start at sign-in, Explorer restart.
+Step 9: WIN-2 PASS on the real pane (evals/win2_pane.ps1), with a new control window; WIN-1 (restart, sleep, scale, Explorer)
+still needs Ben at the PC. Note: never ship a build made with LL_TEST_HOOKS (win2_pane builds Profile with it).
+Step 10 built: Windows setup (installer/windows/build_installer.ps1 -> installer/windows/out/LoudLinesSetup.exe, per user,
+no admin); evals/win_installer_check.ps1 PASS 15/15, run from the terminal panel (outside the app sandbox), leaves it
+uninstalled. SmartScreen not checked (unsigned; certificate is Gate B).
+Step 11 pushed (5876802): iOS widget reads the last image from the App Group folder (BoardWidgetView.swift shared with the
+app; AppDelegate saves on the widget channel, clears on sign-out); RunnerTests snapshot pixel checks in s5-ios-widget.
+Result of that CI run: see docs/plans/phase-5.md row 11. Real iPhone needs the Apple account (Gate B).
+NEXT (Ben): WIDGET on hosted with a hosted phone build by cable (evals/phone_hosted.ps1), then battery/sleep and Samsung
+sleeping apps; WIN-1 by hand (PC restart, sleep, scale, Explorer restart); try installer\windows\out\LoudLinesSetup.exe.
+Then step 13 (reviewer, EVAL_REPORT, PR).
+Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
+secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
+then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is
+now frozen: any change needs a new migration.
+Step 4 done in Dart (lib/widget, wired in app.dart; app tests 551; WIDGET-PUSH now also runs the app code end to end).
+Step 5 built (2026-12-19): Android widget per board (WidgetStore, BoardWidget, native WidgetConfigActivity with
+"hide on home screen", BoardMessagingService with host check, MainActivity channel); Dart sends the board list,
+server address, clears widgets on sign-out, opens the board a widget was tapped for, refreshes widget images on start
+and resume. Debug APK builds (C:\dev\tools\build-android.ps1, exit 0); app tests 551. NOT run on a phone: no device
+was connected. evals/widget1_s3.mjs is the old spike format and no longer matches the service (new WIDGET-1 eval: step 6).
+Step 7 built: Windows pane frameless, saved place, own size on scale change, single instance; evals/win_pane_check.ps1
+PASS 9/9. Phone checks run on the LOCAL stack (evals/phone_local.ps1: debug build, adb reverse 54321; debug-only
+cleartext to 127.0.0.1) with real FCM (evals/serve_functions_fcm.ps1 reads C:\dev\secrets\firebase-admin.json).
+Step 6 (2026-12-19, Ben's phone, local stack, real FCM): WIDGET-1 PASS 20/20 (p50 543 ms push to shown, app closed)
+and WIDGET-2 PASS (evals/widget_phone.mjs). Found by Ben first: Android does not finish painting the widget image in
+the background (fixed: paint while in front, send later). Guests have 1 board (plan rule): the test's second board is
+owned by a script friend. Open: Samsung sleeping apps, sleeping phone on battery, Ben's look at both widgets.
+Was: Next: step 6 needs Ben's phone on USB (two widgets on two boards, WIDGET-1 full chain, Samsung sleeping apps, battery);
+step 7 (Windows pane) can go on without Ben.
+Draft PR #17.
+Note: evals/widget_push.mjs stops the stack's edge runtime; `supabase start --workdir .` brings it back.
+Phase 4 is merged (PR #16). The iOS simulator check passed on attempt 3 (run 50480837229, docs/ATTEMPTS.md).
+Python is not installed on this PC (only the Store shortcut): use node or PowerShell for scripts (Ben: may install).
+
+----- Phase 4 record below -----
+Phase: 4 (live board), done and merged (PR #16). Plan: docs/plans/phase-4.md.
 Design: decision 0011 (operations, undo, clear, snapshots, view-only boards, invites, page_seq); 0013 (screens).
 
 ## Start here (next session)

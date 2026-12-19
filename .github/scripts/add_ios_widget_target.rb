@@ -1,5 +1,6 @@
-# Adds the BoardWidget extension target to the iOS Runner project, once.
-# Owns only the project change; the widget code is in apps/client/ios/BoardWidget/.
+# Adds the BoardWidget extension target to the iOS Runner project, once (Phase 1 spike S5, Phase 5 step 11).
+# Owns only the project change: the widget target, the view file shared with the app (for saving and for the
+# RunnerTests snapshot checks), the App Group entitlements of both targets. Widget code: apps/client/ios/BoardWidget/.
 # Used by .github/workflows/s5-ios-widget.yml on macOS (the xcodeproj gem ships with CocoaPods).
 # Usage: ruby add_ios_widget_target.rb apps/client/ios
 
@@ -20,8 +21,12 @@ widget = project.new_target(:app_extension, 'BoardWidget', :ios, '17.0', nil, :s
 # Files of the extension, in their own group.
 group = project.main_group.new_group('BoardWidget', 'BoardWidget')
 swift_file = group.new_reference('BoardWidget.swift')
+view_file = group.new_reference('BoardWidgetView.swift')
 group.new_reference('Info.plist')
-widget.add_file_references([swift_file])
+group.new_reference('BoardWidget.entitlements')
+widget.add_file_references([swift_file, view_file])
+# The app saves images with the same store, and RunnerTests renders the same view.
+app.add_file_references([view_file])
 widget.add_system_frameworks(%w[WidgetKit SwiftUI])
 
 widget.build_configurations.each do |config|
@@ -37,6 +42,17 @@ widget.build_configurations.each do |config|
   settings['CURRENT_PROJECT_VERSION'] = '1'
   settings['SKIP_INSTALL'] = 'YES'
   settings['LD_RUNPATH_SEARCH_PATHS'] = '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'
+  settings['CODE_SIGN_ENTITLEMENTS'] = 'BoardWidget/BoardWidget.entitlements'
+end
+
+# The App Group both share (BoardImageStore.appGroup).
+app.build_configurations.each do |config|
+  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'Runner/Runner.entitlements'
+end
+# The snapshot checks use ImageRenderer (iOS 16 and later).
+tests = project.targets.find { |target| target.name == 'RunnerTests' }
+tests&.build_configurations&.each do |config|
+  config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
 end
 
 # The app carries the extension in its PlugIns folder.

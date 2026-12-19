@@ -116,6 +116,10 @@ jobs:
       - name: Get app packages
         working-directory: apps/client
         run: flutter pub get
+      - name: WIDGET-PUSH (board-image Edge Function with a fake FCM, and the app code end to end)
+        env:
+          FLUTTER_EXE: flutter
+        run: node evals/widget_push.mjs
       - name: SYNC-3 (draw offline, kill, reopen)
         env:
           DART_EXE: dart

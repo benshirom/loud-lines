@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spike S3 widget settings. No periodic updates: it changes only when a push arrives. -->
+<!-- Board widget settings (decision 0015). No periodic updates: it changes only when a push or the app
+     brings a newer image. The board chooser opens when it is added, and again from "reconfigure" (Android 12+). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/board_widget"
-    android:minWidth="180dp"
-    android:minHeight="180dp"
+    android:configure="com.benshirom.loudlines.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
+    android:description="@string/widget_description"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
     android:targetCellWidth="2"
-    android:targetCellHeight="2"
+    android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

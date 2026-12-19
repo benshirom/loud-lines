@@ -1,0 +1,23 @@
+﻿{
+    "setupMB":  11.9,
+    "checks":  {
+                   "setup finishes (exit 0)":  true,
+                   "app files in the user folder":  true,
+                   "Start menu shortcut to the app":  true,
+                   "listed in Installed apps":  true,
+                   "app starts after install":  true,
+                   "update over the running app finishes":  true,
+                   "app runs again after the update":  true,
+                   "one app after the update":  true,
+                   "uninstall finishes":  true,
+                   "app stopped":  true,
+                   "app folder removed":  true,
+                   "shortcut removed":  true,
+                   "Installed apps entry removed":  false,
+                   "start with Windows off":  true,
+                   "saved place kept":  true
+               },
+    "failed":  [
+                   "Installed apps entry removed"
+               ]
+}

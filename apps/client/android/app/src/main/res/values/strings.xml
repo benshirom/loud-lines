@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the native widget and its board chooser (English). Hebrew in values-iw/strings.xml. -->
+<resources>
+    <string name="widget_label">Loud Lines board</string>
+    <string name="widget_description">Shows one board on your home screen</string>
+    <string name="widget_image_label">The board\'s newest drawing</string>
+    <string name="widget_choose_board">Tap to choose a board</string>
+    <string name="widget_waiting">Waiting for the first drawing</string>
+    <string name="widget_hidden">Hidden on the home screen</string>
+    <string name="widget_not_member">You are not on this board anymore</string>
+    <string name="config_title">Which board should this widget show?</string>
+    <string name="config_hide">Hide the drawing on the home screen</string>
+    <string name="config_hide_note">Others who see your phone will see only the board name.</string>
+    <string name="config_no_boards">Open Loud Lines and sign in first. Then add the widget again.</string>
+    <string name="config_open_app">Open Loud Lines</string>
+</resources>

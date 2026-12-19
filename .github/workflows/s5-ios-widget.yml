@@ -1,5 +1,6 @@
-# Spike S5: builds the iOS app with its widget extension, runs it in the simulator,
-# and keeps screenshots and the widget registration as evidence (docs/PLAN.md section 10).
+# Spike S5, then Phase 5 step 11: builds the iOS app with its widget extension, runs it in the simulator,
+# runs the widget picture snapshot checks (RunnerTests), and keeps screenshots and the widget registration as
+# evidence (docs/PLAN.md section 10).
 # Security: pull_request (never pull_request_target) and no secrets. Actions are pinned by SHA.
 
 name: s5-ios-widget
@@ -69,6 +70,13 @@ jobs:
           grep -q "com.benshirom.loudlines.BoardWidget" evidence/widget-registration.txt
           xcrun simctl list devices | grep "$device" | tee evidence/device.txt
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
+      - name: Widget picture snapshot checks (RunnerTests, decision 0008 design A)
+        run: |
+          cd apps/client/ios
+          set -o pipefail
+          xcodebuild test -workspace Runner.xcworkspace -scheme Runner -only-testing:RunnerTests \
+            -destination "id=$SIM_DEVICE" CODE_SIGNING_ALLOWED=NO \
+            | tail -80 | tee "$GITHUB_WORKSPACE/evidence/snapshot-tests-log.txt"
       - name: Add the widget to the home screen (UI test) and take a screenshot
         run: |
           ruby .github/scripts/add_ios_widget_uitest.rb apps/client/ios

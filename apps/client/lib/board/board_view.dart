@@ -255,6 +255,38 @@ class _BoardViewState extends State<BoardView>
   }
 }
 
+/// Paints a board text from its top-left corner at [unit] pixels per board width, wrapped at the
+/// board's right edge. Hebrew text runs right to left inside its box. Also used for the widget image.
+void paintBoardText(Canvas canvas, BoardExtra text, double unit) {
+  final words = text.text!;
+  final painter = TextPainter(
+    text: TextSpan(
+      text: words,
+      style: TextStyle(
+        fontFamily: 'Rubik',
+        fontWeight: FontWeight.w500,
+        fontSize: text.size! * unit,
+        height: 1.2,
+        color: Color(text.color!),
+      ),
+    ),
+    textDirection: _directionOf(words),
+  )..layout(maxWidth: math.max(1.0, (1 - text.x) * unit));
+  painter.paint(canvas, Offset(text.x * unit, text.y * unit));
+  painter.dispose();
+}
+
+/// Right to left when the first letter with a direction is Hebrew or Arabic.
+TextDirection _directionOf(String text) {
+  for (final rune in text.runes) {
+    if (rune >= 0x0590 && rune <= 0x08FF) return TextDirection.rtl;
+    final isLatin =
+        (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
+    if (isLatin) return TextDirection.ltr;
+  }
+  return TextDirection.ltr;
+}
+
 /// Paints the baked layer (photos and finished lines, from the tiles), the texts over them,
 /// and the board edge. Repaints when the tiles change, the texts change or the board moves.
 class _BasePainter extends CustomPainter {
@@ -284,45 +316,12 @@ class _BasePainter extends CustomPainter {
     // A board too small for tiles (see _syncTiles) would show old tiles of another size.
     if (frame.unit >= minTileBoardWidth) tiles.paint(canvas);
     for (final text in texts) {
-      _paintText(canvas, text);
+      paintBoardText(canvas, text, frame.unit);
     }
     canvas.restore();
     // Only paint the edge where there is room around the board, so a phone
     // board that fills the width shows its edge only above and below.
     _paintEdge(canvas, board, widgetSize);
-  }
-
-  /// Paints a text from its top-left corner, wrapped at the board's right edge. Hebrew text runs
-  /// right to left inside its box.
-  void _paintText(Canvas canvas, BoardExtra text) {
-    final unit = frame.unit;
-    final words = text.text!;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: words,
-        style: TextStyle(
-          fontFamily: 'Rubik',
-          fontWeight: FontWeight.w500,
-          fontSize: text.size! * unit,
-          height: 1.2,
-          color: Color(text.color!),
-        ),
-      ),
-      textDirection: _directionOf(words),
-    )..layout(maxWidth: math.max(1.0, (1 - text.x) * unit));
-    painter.paint(canvas, Offset(text.x * unit, text.y * unit));
-    painter.dispose();
-  }
-
-  /// Right to left when the first letter with a direction is Hebrew or Arabic.
-  static TextDirection _directionOf(String text) {
-    for (final rune in text.runes) {
-      if (rune >= 0x0590 && rune <= 0x08FF) return TextDirection.rtl;
-      final isLatin =
-          (rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A);
-      if (isLatin) return TextDirection.ltr;
-    }
-    return TextDirection.ltr;
   }
 
   /// Draws the painted black edge on the sides of the board that have space.
