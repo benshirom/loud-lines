@@ -304,9 +304,25 @@ select results_eq($$ select action from public.admin_audit_log where id > (selec
   'exactly one audit row per successful action, in order');
 
 -- System page numbers (step 9).
+-- Bo was deleted above, so his line has no author and is not counted. Cy draws a fresh line; the estimate is
+-- compared with the count before it, so old local data does not change the result (CI has none).
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
+create temp table stats_before on commit drop as
+  select (public.admin_system_stats() -> 'realtime' ->> 'messages_30d_upper')::numeric as upper;
+grant select on stats_before to authenticated;
+select pg_temp.act_as_owner();
+create temp table board_size on commit drop as
+  select count(*) as members from public.board_members where board_id = pg_temp.id('board');
+grant select on board_size to authenticated;
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007c1');
+insert into public.operations (id, board_id, page_id, author_id, kind, payload)
+values (gen_random_uuid(), pg_temp.id('board'), pg_temp.id('page'), '00000000-0000-0000-0000-0000000007c1', 'stroke', '{"points":[3,4]}');
+select pg_temp.act_as_owner();
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
 select is((select jsonb_array_length(public.admin_system_stats() -> 'drawing_by_day')), 14, 'stats: 14 days of drawing');
-select ok((select (public.admin_system_stats() -> 'realtime' ->> 'messages_30d_upper')::numeric >= 300), 'stats: the realtime estimate counts the test line (300 batches x members)');
+select is((select (public.admin_system_stats() -> 'realtime' ->> 'messages_30d_upper')::numeric - upper from stats_before),
+  (select 300::numeric * members from board_size),
+  'stats: one new drawing minute adds 300 batches x members to the realtime estimate');
 select lives_ok($$ select public.admin_set_setting('realtime_quota_month', 5000000, 'moved to Pro') $$, 'set a setting');
 select throws_ok($$ select public.admin_set_setting('no_such', 1, 'x') $$, 'P0002', 'unknown_setting', 'unknown setting');
 select throws_ok($$ select public.admin_set_setting('realtime_quota_month', -1, 'x') $$, '23514', null, 'a negative value is refused');
