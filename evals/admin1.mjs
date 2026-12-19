@@ -64,6 +64,8 @@ const ARGS = {
   admin_close_ticket: { p_ticket_id: NOBODY, p_note: 'admin1' },
   admin_set_min_version: { p_platform: 'linux', p_version: '1.0.0', p_reason: 'admin1' },
   admin_delete_user: { p_user_id: NOBODY, p_confirm_email: 'nobody@example.test', p_reason: 'admin1' },
+  admin_system_stats: {},
+  admin_set_setting: { p_key: 'no_such_setting', p_value: 1, p_reason: 'admin1' },
 };
 
 /** Calls a database function with the server key. */

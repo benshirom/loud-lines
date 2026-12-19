@@ -75,7 +75,9 @@ insert into admin_calls values
   ('set_min_version',  $$ select public.admin_set_min_version('android', '1.2.3', 'r') $$),
   ('set_feature_flag', $$ select public.admin_set_feature_flag('apple_sign_in', true, 'r') $$),
   ('list_audit',       $$ select * from public.admin_list_audit() $$),
-  ('delete_user',      $$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007d1', 'act-di@example.test', 'r') $$);
+  ('delete_user',      $$ select public.admin_delete_user('00000000-0000-0000-0000-0000000007d1', 'act-di@example.test', 'r') $$),
+  ('system_stats',     $$ select public.admin_system_stats() $$),
+  ('set_setting',      $$ select public.admin_set_setting('realtime_quota_month', 5000000, 'r') $$);
 
 -- Every admin function is refused for anon (no right to call), a normal user and a one-step admin.
 select pg_temp.act_as_anon();
@@ -167,6 +169,7 @@ select pg_temp.act_as_owner();
 create temp table counts (name text primary key, n bigint) on commit drop;
 grant all on counts to authenticated;
 insert into counts select 'before', pg_temp.audit_count();
+insert into counts select 'plan3', count(*) from public.plan_assignments where plan_id = 3 and (ends_at is null or ends_at > now());
 select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
 
 select lives_ok($$ select public.admin_set_plan('00000000-0000-0000-0000-0000000007b1', 3::smallint, 'gift', now() + interval '30 days', 'friend') $$,
@@ -179,7 +182,7 @@ select throws_ok($$ select public.admin_set_plan('00000000-0000-0000-0000-000000
   'P0001', 'bad_end_date', 'an end date in the past is refused');
 select throws_ok($$ select public.admin_set_plan('00000000-0000-0000-0000-0000000007b1', 9::smallint, 'set', null, 'x') $$,
   'P0002', 'unknown_plan', 'an unknown plan is refused');
-select is((select public.admin_list_plans() -> 2 ->> 'users'), '1', 'plan 3 has one user');
+select is((select (public.admin_list_plans() -> 2 ->> 'users')::bigint), (select n + 1 from counts where name = 'plan3'), 'plan 3 has one more user');
 
 select pg_temp.act_as_owner();
 select is((select private.plan_of('00000000-0000-0000-0000-0000000007b1')), 3::smallint, 'the gift is in force');
@@ -294,6 +297,18 @@ select results_eq($$ select action from public.admin_audit_log where id > (selec
             ('unblock_board'), ('open_board'), ('list_tickets'), ('list_tickets'), ('close_ticket'), ('set_min_version'),
             ('delete_user'), ('delete_user') $$,
   'exactly one audit row per successful action, in order');
+
+-- System page numbers (step 9).
+select pg_temp.act_as('00000000-0000-0000-0000-0000000007a1', 'aal2');
+select is((select jsonb_array_length(public.admin_system_stats() -> 'drawing_by_day')), 14, 'stats: 14 days of drawing');
+select ok((select (public.admin_system_stats() -> 'realtime' ->> 'messages_30d_upper')::numeric >= 300), 'stats: the realtime estimate counts the test line (300 batches x members)');
+select lives_ok($$ select public.admin_set_setting('realtime_quota_month', 5000000, 'moved to Pro') $$, 'set a setting');
+select throws_ok($$ select public.admin_set_setting('no_such', 1, 'x') $$, 'P0002', 'unknown_setting', 'unknown setting');
+select throws_ok($$ select public.admin_set_setting('realtime_quota_month', -1, 'x') $$, '23514', null, 'a negative value is refused');
+select is((select public.admin_system_stats() -> 'realtime' ->> 'quota_month'), '5000000', 'stats use the new quota');
+select pg_temp.act_as_owner();
+select is((select count(*) from public.admin_audit_log where id > (select id from audit_start) and action = 'set_setting'), 1::bigint,
+  'one audit row for the setting; stats reads are not logged');
 
 select * from finish();
 rollback;
