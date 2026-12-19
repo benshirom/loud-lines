@@ -10,6 +10,12 @@ still needs Ben at the PC. Note: never ship a build made with LL_TEST_HOOKS (win
 Step 10 built: Windows setup (installer/windows/build_installer.ps1 -> installer/windows/out/LoudLinesSetup.exe, per user,
 no admin); evals/win_installer_check.ps1 PASS 15/15, run from the terminal panel (outside the app sandbox), leaves it
 uninstalled. SmartScreen not checked (unsigned; certificate is Gate B).
+Step 11 pushed (5876802): iOS widget reads the last image from the App Group folder (BoardWidgetView.swift shared with the
+app; AppDelegate saves on the widget channel, clears on sign-out); RunnerTests snapshot pixel checks in s5-ios-widget.
+Result of that CI run: see docs/plans/phase-5.md row 11. Real iPhone needs the Apple account (Gate B).
+NEXT (Ben): WIDGET on hosted with a hosted phone build by cable (evals/phone_hosted.ps1), then battery/sleep and Samsung
+sleeping apps; WIN-1 by hand (PC restart, sleep, scale, Explorer restart); try installer\windows\out\LoudLinesSetup.exe.
+Then step 13 (reviewer, EVAL_REPORT, PR).
 Step 12 done 2026-12-19 with Ben's OK: hosted has migration 20261219110000, board-image function and the FCM_SERVICE_ACCOUNT
 secret (stranger probe: all refused). A real hosted push to a phone is not verified yet (needs a hosted build by cable;
 then battery/sleep and Samsung sleeping-apps checks with Ben). Note: pushed before the PR merge, so this migration is
