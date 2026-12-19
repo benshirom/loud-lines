@@ -36,6 +36,10 @@ jobs:
           persist-credentials: false
       - name: Install Flutter
         run: .github/scripts/install-flutter.sh
+      # Plugins as CocoaPods, not Swift packages: the UI test step runs xcodebuild directly, and there a
+      # Swift-package plugin (url_launcher_ios, since Phase 4 step 10) cannot find the Flutter module.
+      - name: Plugins through CocoaPods
+        run: flutter config --no-enable-swift-package-manager
       - name: Add the widget target (once; keeps the result as an artifact)
         run: |
           gem install xcodeproj -v 1.28.1 --user-install --no-document
