@@ -233,8 +233,18 @@ class AccountService {
         nonce: token.rawNonce,
       );
 
+  /// Runs right before sign-out while the session still works (app.dart: forget this phone's widgets on the server).
+  Future<void> Function()? beforeSignOut;
+
   /// Signs out on this device. A guest who signs out cannot come back, so the UI warns first.
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call().timeout(const Duration(seconds: 5));
+    } on Object {
+      // Best effort: sign-out must work even offline.
+    }
+    await _auth.signOut();
+  }
 
   /// Deletes the account on the server (boards go to the longest-standing member), then signs out here.
   Future<void> deleteAccount() async {

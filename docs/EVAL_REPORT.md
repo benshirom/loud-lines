@@ -94,3 +94,22 @@ Close review (reviewer, 2026-12-19): 1 Critical (tile image chain), 2 Major (tex
 channels), 9 Minor. C1, M1, m2, m3 and the re-check Minors 1-2 (board opening with many lines; same line twice) are
 fixed with tests that a mutation run showed failing without the fix. m1, m6, m7 and the tiny-board paint guard are
 code fixes without tests; m4 and m5 are checked only by the phone run. Re-check (reviewer): Phase 4 can close.
+
+## Phase 5: widget and Windows pane (2026-12-19)
+
+| ID | Result | Threshold | Evidence | Change since previous phase |
+|---|---|---|---|---|
+| WIDGET-1 (push to widget, app closed) | pass, 20 of 20, p50 543 ms, max 1123 ms (push to shown) | 19 of 20 within 60 s | `evals/widget_phone.mjs`, docs/evidence/phase-5/widget-phone-2026-12-19T13-09-43.json (Ben's S25 Ultra, local stack, real FCM) | new; spike S3 was 1 widget |
+| WIDGET-2 (one board per widget) | pass, 0 mixes in 20 runs on 2 widgets | 0 mixes | same run | new |
+| WIDGET-1 on hosted, hand checks | pass: app closed; 10 min asleep on battery; Samsung "sleeping apps" | widget updates | Ben, 2026-12-19, Windows app draws, phone widget updates | new |
+| WIDGET-PUSH (function + fake FCM + app code) | pass, incl. a cut FCM send that is pushed on the retry | all checks | `evals/widget_push.mjs`, widget-push-2026-12-19T17-29-55.json; mutations no-release, no-own-device-skip, no-gone-delete fail | new, in CI |
+| ACCESS-1 (now with widget images) | pass, 0 failed | strangers read and write nothing | `evals/access1.mjs`, docs/evidence/phase-3/access1-2026-12-19T17-24-03.json | + widget image file, board_images, devices, widget_boards |
+| pgTAP | pass, 205 | all | `supabase test db` | +43 widget checks |
+| WIN-1 | pass by hand: start with Windows, scale 125% and back, sleep, PC restart | pane comes back where it was | Ben, 2026-12-19, installed setup | frameless pane (Phase 1 had a title bar) |
+| WIN-2 (Win+D) | pass: desktop and pinned 5/5 visible, 5/5 clicks; control window hidden 20 times | as spike S4 | `evals/win2_pane.ps1`, win2-20261219-153301.json | weakness: frameless window is never hidden by Win+D, so a no-Progman mutation is not caught (ATTEMPTS) |
+| WIN-PANE / WIN-TRAY / WIN-SETUP | pass 9/9, 13/13, 15/15, each with a mutation that fails | all | `evals/win_pane_check.ps1`, `win_tray_check.ps1`, `win_installer_check.ps1` | new |
+| iOS widget snapshot | pass, 4 of 4 (image fills, paper when empty, newer only, clear) | all | CI s5-ios-widget run 50513415291 | design A of decision 0008 |
+| Email codes (Resend) | pass: a real code arrived from codes@mail.atom-projects.com and signed Ben in | code arrives and works | Ben, 2026-12-19 | new |
+| App tests | pass, 555 | all | `flutter test` | +29 |
+
+Not verified in Phase 5: SmartScreen on a downloaded setup (unsigned; certificate is Gate B); WIN-TRAY, WIN-PANE and WIN-SETUP were not run again after the last review fixes (Loud Lines was running on Ben's PC); a real iPhone (Apple account, Gate B).

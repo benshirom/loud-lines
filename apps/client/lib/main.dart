@@ -37,6 +37,8 @@ Future<void> _start(List<String> args) async {
         _ => null,
       },
       accounts: accounts,
+      // The pane bar only in the real Windows app, never in tests or the S4 spike entry.
+      windowsPane: defaultTargetPlatform == TargetPlatform.windows && !kIsWeb,
     ),
   );
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the native widget and its board chooser (Hebrew). English in values/strings.xml. -->
+<resources>
+    <string name="widget_label">לוח של Loud Lines</string>
+    <string name="widget_description">מציג לוח אחד במסך הבית</string>
+    <string name="widget_image_label">הציור האחרון בלוח</string>
+    <string name="widget_choose_board">הקשה לבחירת לוח</string>
+    <string name="widget_waiting">מחכה לציור הראשון</string>
+    <string name="widget_hidden">מוסתר במסך הבית</string>
+    <string name="widget_not_member">אין לך יותר גישה ללוח הזה</string>
+    <string name="config_title">איזה לוח הווידג\'ט יציג?</string>
+    <string name="config_hide">להסתיר את הציור במסך הבית</string>
+    <string name="config_hide_note">מי שרואה את הטלפון שלך יראה רק את שם הלוח.</string>
+    <string name="config_no_boards">צריך קודם לפתוח את Loud Lines ולהתחבר. אחר כך להוסיף את הווידג\'ט שוב.</string>
+    <string name="config_open_app">לפתוח את Loud Lines</string>
+</resources>

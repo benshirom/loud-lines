@@ -1,0 +1,40 @@
+﻿{
+    "rounds":  5,
+    "checks":  {
+                   "desktop: visible after Win+D every round":  true,
+                   "desktop: click works every round":  true,
+                   "pinned: visible after Win+D every round":  true,
+                   "pinned: click works every round":  true,
+                   "normal (control): hidden by Win+D":  false
+               },
+    "failed":  [
+                   "normal (control): hidden by Win+D"
+               ],
+    "s4":  {
+               "results":  {
+                               "normal":  {
+                                              "rounds":  5,
+                                              "visibleAfterShowDesktop":  5,
+                                              "clickWorked":  5
+                                          },
+                               "desktop":  {
+                                               "rounds":  5,
+                                               "visibleAfterShowDesktop":  5,
+                                               "clickWorked":  5
+                                           },
+                               "pinned":  {
+                                              "rounds":  5,
+                                              "visibleAfterShowDesktop":  5,
+                                              "clickWorked":  5
+                                          }
+                           },
+               "events":  [
+                              "9614000 mode normal",
+                              "9614156 placed where it was",
+                              "9614156 start, saved mode normal",
+                              "9638875 mode desktop",
+                              "9663578 mode pinned"
+                          ],
+               "dpi":  96
+           }
+}

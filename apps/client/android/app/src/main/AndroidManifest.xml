@@ -27,11 +27,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Spike S3: home screen widget that shows the board. -->
+        <!-- Home screen widget: one board per widget (decision 0015). -->
         <receiver
             android:name=".widget.BoardWidgetProvider"
             android:exported="false"
-            android:label="Loud Lines">
+            android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -39,7 +39,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/board_widget_info" />
         </receiver>
-        <!-- Spike S3: silent push "new board image", works with the app closed. -->
+        <!-- The board chooser Android opens when a widget is added or reconfigured. -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- Silent push "new board image" (decision 0015), works with the app closed. -->
         <service
             android:name=".widget.BoardMessagingService"
             android:exported="false">

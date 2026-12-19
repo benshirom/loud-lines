@@ -15,10 +15,25 @@
       "enable_confirmations": true,
       // 6 digits (the app's code field) that work for 10 minutes.
       "otp_length": 6,
-      "otp_expiry": 600
-      // Code-only email templates cannot be set yet: a free project with the built-in email
-      // sender refuses template changes (entitlement_required, 2026-12-18). They are set together
-      // with a real SMTP provider, which is needed before Gate C anyway (decision 0010).
+      "otp_expiry": 600,
+      // Real sender (decision 0010): Resend on the verified domain mail.atom-projects.com.
+      // The key comes from the RESEND_SMTP_KEY variable (C:\dev\secrets\resend-smtp-key.txt), never written here.
+      "smtp": {
+        "enabled": true,
+        "host": "smtp.resend.com",
+        "port": 465,
+        "user": "resend",
+        "pass": "env(RESEND_SMTP_KEY)",
+        "admin_email": "codes@mail.atom-projects.com",
+        "sender_name": "Loud Lines"
+      },
+      // Every email carries only the 6-digit code, never a link (decision 0007). Copy of supabase/templates/code.html.
+      "template": {
+        "confirmation": { "subject": "Your Loud Lines code", "content_path": "./supabase/templates/code.html" },
+        "magic_link": { "subject": "Your Loud Lines code", "content_path": "./supabase/templates/code.html" },
+        "email_change": { "subject": "Your Loud Lines code", "content_path": "./supabase/templates/code.html" },
+        "reauthentication": { "subject": "Your Loud Lines code", "content_path": "./supabase/templates/code.html" }
+      }
     }
   }
 }

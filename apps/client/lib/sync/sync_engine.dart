@@ -160,6 +160,10 @@ class SyncEngine {
   /// Called when the server refused one of my operations for good (for example a view-only board).
   void Function(BoardOp op)? onRefused;
 
+  /// Called when I change the board on this device (a new operation, an undo or a clear), before it is
+  /// sent. The widget publisher waits for a pause after this (decision 0015).
+  void Function()? onLocalChange;
+
   /// Called after one of my operations was stored with [seq], so others can be told (live channel).
   void Function(String pageId, int seq)? onStored;
 
@@ -240,6 +244,7 @@ class SyncEngine {
       if (_history.length > undoDepth) _history.removeAt(0);
     }
     onChange?.call();
+    onLocalChange?.call();
     final saved = _save();
     return _serial(() async {
       await saved;
@@ -348,6 +353,7 @@ class SyncEngine {
     await _sendAll();
     final next = await server.clearPage(boardId, _requirePage());
     await _switchPage(next);
+    onLocalChange?.call();
     await _sendAll();
   });
 

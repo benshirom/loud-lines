@@ -55,7 +55,7 @@ async function run() {
   checks['no sign-in reads nothing'] = anonRead.status >= 400 || anonRead.body.length === 0;
 
   // Files: photos and snapshots live under "<board id>/" in the private bucket.
-  for (const [label, path] of [['photo', `${board}/photos/a.png`], ['snapshot', `${board}/snapshots/1.png`]]) {
+  for (const [label, path] of [['photo', `${board}/photos/a.png`], ['snapshot', `${board}/snapshots/1.png`], ['widget image', `${board}/widget/1-1.png`]]) {
     const up = await call('POST', `/storage/v1/object/board-files/${path}`, { token: owner.token, raw: PNG, contentType: 'image/png' });
     checks[`member uploads a ${label}`] = up.status === 200;
     const strangerUp = await call('POST', `/storage/v1/object/board-files/${board}/${label}-stranger.png`, {
@@ -72,6 +72,22 @@ async function run() {
     const stillThere = await call('GET', `/storage/v1/object/authenticated/board-files/${path}`, { token: friend.token });
     checks[`stranger cannot delete the ${label}`] = strangerDelete.status >= 400 || stillThere.status === 200;
   }
+
+  // Widget images (Phase 5): only members see a board's image row; strangers cannot set one or see devices.
+  const set = await rpc('set_board_image', owner.token, { p_board_id: board, p_page_id: page, p_page_seq: 1, p_path: `${board}/widget/1-1.png` });
+  checks['member sets the widget image'] = set.status === 200;
+  const imgStranger = await call('GET', `/rest/v1/board_images?board_id=eq.${board}`, { token: stranger.token });
+  const imgFriend = await call('GET', `/rest/v1/board_images?board_id=eq.${board}`, { token: friend.token });
+  checks['stranger reads no board_images'] = imgStranger.status === 200 && imgStranger.body.length === 0;
+  checks['friend reads board_images'] = imgFriend.status === 200 && imgFriend.body.length === 1;
+  const strangerSet = await rpc('set_board_image', stranger.token, { p_board_id: board, p_page_id: page, p_page_seq: 1, p_path: `${board}/widget/1-1.png` });
+  checks['stranger cannot set the widget image'] = strangerSet.status >= 400;
+  const device = await rpc('register_device', owner.token, { p_token: `access-${crypto.randomUUID()}`, p_platform: 'android' });
+  checks['member registers a device'] = device.status === 200;
+  const devStranger = await call('GET', '/rest/v1/devices?select=id', { token: stranger.token });
+  const wbStranger = await call('GET', '/rest/v1/widget_boards?select=board_id', { token: stranger.token });
+  checks['stranger sees no devices or widget boards'] = devStranger.status === 200 && devStranger.body.length === 0 &&
+    wbStranger.status === 200 && wbStranger.body.length === 0;
 
   // Live channel.
   const topic = `board:${board}`;

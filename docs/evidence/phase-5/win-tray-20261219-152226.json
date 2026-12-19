@@ -1,0 +1,20 @@
+﻿{
+    "checks":  {
+                   "tray icon present":  true,
+                   "Windows lists the tray icon (NotifyIconSettings)":  true,
+                   "close hides the pane":  true,
+                   "close keeps the app running (tray)":  true,
+                   "menu Show brings it back":  true,
+                   "second start exits":  true,
+                   "second start shows the hidden pane":  true,
+                   "menu On top sets topmost":  true,
+                   "menu Desktop clears topmost":  true,
+                   "start with Windows off by default":  true,
+                   "menu turns start with Windows on":  true,
+                   "menu turns start with Windows off":  true,
+                   "menu Quit ends the app":  true
+               },
+    "failed":  [
+
+               ]
+}

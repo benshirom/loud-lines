@@ -8,6 +8,9 @@ project(runner LANGUAGES CXX)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
   "desktop_pane.cpp"
+  "pane_settings.cpp"
+  "start_with_windows.cpp"
+  "tray_icon.cpp"
   "flutter_window.cpp"
   "main.cpp"
   "utils.cpp"
@@ -35,6 +38,12 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+
+# Test-only window calls (Win+D, a real click) exist only when LL_TEST_HOOKS is set while building
+# (evals/win2_s4.ps1 sets it). Release builds for people never have them (decision 0006).
+if(DEFINED ENV{LL_TEST_HOOKS})
+  target_compile_definitions(${BINARY_NAME} PRIVATE "LL_TEST_HOOKS")
+endif()
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
