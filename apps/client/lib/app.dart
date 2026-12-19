@@ -28,6 +28,10 @@ import 'sync/board_directory.dart';
 import 'sync/board_opener.dart';
 import 'sync/demo_board_directory.dart';
 import 'sync/photo_store.dart';
+import 'widget/device_registration.dart';
+import 'widget/widget_host.dart';
+import 'widget/widget_publisher.dart';
+import 'widget/widget_server.dart';
 
 /// Which demo state the app opens in. Screenshots and tests pick one;
 /// a normal start uses [boardWithFriend].
@@ -88,6 +92,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   BoardDirectory? _directory;
   PhotoStore? _photos;
 
+  /// Sends the open board's widget image after a drawing pause (decision 0015); null in the demo.
+  WidgetPublisher? _publisher;
+
+  /// This phone's push registration for widgets, after sign-in (does nothing without a push token).
+  DeviceRegistration? _devices;
+
   /// The open board, or null while the board list is the home page.
   String? _boardId;
   String? _boardName;
@@ -138,6 +148,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _openRetry?.cancel();
     _authChanges?.cancel();
     _checkTimer?.cancel();
+    _publisher?.dispose();
     unawaited(_board.detach());
     _board.dispose();
     super.dispose();
@@ -146,10 +157,29 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// Back in front: send what waits and catch up.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // Widget rule 1: going to the background publishes a waiting widget image now.
+      unawaited(_publisher?.flush());
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(_board.resume());
       if (_boardId case final board?) unawaited(_checkBoard(board));
     }
+  }
+
+  /// Closes the synced board. A waiting widget image is sent first, while the session still works.
+  Future<void> _detachBoard() async {
+    final publisher = _publisher;
+    _publisher = null;
+    if (publisher != null) {
+      await publisher.flush().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {},
+      );
+      publisher.dispose();
+    }
+    await _board.detach();
   }
 
   /// The folder for each user's outbox and remembered board.
@@ -169,12 +199,13 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final hadBoard = _boardUser != null;
     _boardUser =
         user; // set before any wait, so a second auth event does not open twice
-    if (hadBoard) await _board.detach();
+    if (hadBoard) await _detachBoard();
     if (_boardUser != user) return;
     if (user == null) {
       _checkTimer?.cancel();
       // Screens of the person who signed out (list, people, history) must not stay open.
       _navigator.currentState?.popUntil((route) => route.isFirst);
+      _devices = null;
       setState(() {
         _directory = null;
         _photos = null;
@@ -187,6 +218,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final directory = SupabaseBoardDirectory(accounts.client);
     _directory = directory;
     _photos = SupabasePhotoStore(accounts.client);
+    final devices = DeviceRegistration(
+      server: SupabaseWidgetServer(accounts.client),
+      host: const ChannelWidgetHost(),
+    );
+    _devices = devices;
+    unawaited(devices.sync());
     _board.onTrouble = () {
       if (_boardId case final board?) unawaited(_checkBoard(board));
     };
@@ -254,10 +291,18 @@ class _LoudLinesAppState extends State<LoudLinesApp>
         photos: _photos,
         viewOnly: writable == false,
       );
+      _publisher?.dispose();
+      _publisher = WidgetPublisher(
+        engine: opened.session.engine,
+        server: SupabaseWidgetServer(accounts.client),
+        host: const ChannelWidgetHost(),
+        photos: () => _board.photoImages,
+        deviceId: () => _devices?.deviceId,
+      )..start();
     } on Object {
       // Not opened. A board I was removed from, or one that was deleted, fails here every time:
       // the check closes it and shows the list (reviewer M1). Otherwise try again soon.
-      await _board.detach();
+      await _detachBoard();
       if (_boardUser != user || _boardId != boardId) return;
       if (await _checkBoard(boardId) == _BoardCheck.gone) return;
       if (_boardUser == user && _boardId == boardId) {
@@ -319,7 +364,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   Future<void> _closeBoard() async {
     final user = _boardUser;
     _openRetry?.cancel();
-    await _board.detach();
+    await _detachBoard();
     if (user != null) await forgetBoard(await _root(), user);
     if (!mounted) return;
     _navigator.currentState?.popUntil((route) => route.isFirst);

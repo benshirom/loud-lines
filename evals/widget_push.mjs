@@ -1,6 +1,7 @@
 // Eval WIDGET-PUSH (Phase 5 step 3, decision 0015): the board-image Edge Function on the local stack with a fake FCM.
 // Checks: caller check, signed OAuth to "Google", push only to other members' widget devices, a working image URL,
-// gone tokens deleted, the 15 s throttle with retry, replaced files removed. Backs WIDGET-1 and WIDGET-2 (server half).
+// gone tokens deleted, the 15 s throttle with retry, replaced files removed, and the app code end to end
+// (apps/client/test_stack_widget). Backs WIDGET-1 and WIDGET-2 (server half).
 // Usage: node evals/widget_push.mjs   (needs: supabase start --workdir .; it runs `supabase functions serve` itself)
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -9,9 +10,12 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { API, REPO, call, expect, makeAccount, rpc, signInAsGuest, sleep, writeEvidence } from './lib/local_stack.mjs';
+import {
+  API, PUBLISHABLE_KEY, REPO, call, expect, makeAccount, rpc, signInAsGuest, sleep, writeEvidence,
+} from './lib/local_stack.mjs';
 
 const SUPABASE = process.env.SUPABASE_CLI ?? 'C:\\dev\\tools\\supabase\\supabase.exe';
+const FLUTTER = process.env.FLUTTER_EXE ?? 'C:\\dev\\flutter\\bin\\flutter.bat';
 const FAKE_PORT = 54399;
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -92,6 +96,21 @@ async function serveFunctions(privateKey) {
   }
   child.kill();
   throw new Error(`functions serve did not start:\n${log.slice(-2000)}`);
+}
+
+/** Runs a shell command without blocking this process; resolves with its exit status and output. */
+function runAsync(command, { cwd, env }) {
+  return new Promise((resolve) => {
+    const child = spawn(command, { cwd, env, shell: true });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    const timer = setTimeout(() => child.kill(), 300000);
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      resolve({ status, out });
+    });
+  });
 }
 
 /** Uploads a PNG to the board's widget folder as the user. */
@@ -189,6 +208,23 @@ async function run(fake) {
   // A bad report never reaches the database.
   const bad = await report(ada.token, { board_id: 'x', page_id: page, page_seq: 0, path: 'y' });
   checks['a malformed report is refused (400)'] = bad.status === 400;
+
+  // The app's own code: WidgetPublisher and SupabaseWidgetServer (apps/client/test_stack_widget).
+  const appToken = `bo-app-${randomUUID()}`;
+  // Not spawnSync: the fake FCM lives in this process and must keep answering while the app test runs.
+  const app = await runAsync(`"${FLUTTER}" test test_stack_widget --reporter expanded`, {
+    cwd: join(REPO, 'apps', 'client'),
+    env: { ...process.env, LL_SUPABASE_URL: API, LL_SUPABASE_KEY: PUBLISHABLE_KEY, LL_BO_TOKEN: appToken },
+  });
+  const appOut = app.out;
+  if (app.status !== 0) console.error(appOut.slice(-5000));
+  const appBoard = appOut.match(/WIDGETBOARD ([0-9a-f-]{36})/)?.[1];
+  checks.app_tail = appOut.split('\n').filter((l) => l.trim()).slice(-4);
+  checks['app test passed (publisher, upload, report through the app code)'] =
+    app.status === 0 && /All tests passed/.test(appOut) && !/Skip:/.test(appOut);
+  const appPush = fake.state.pushes.find((m) => m.token === appToken);
+  checks['the app image reached the friend widget device (board, page 1, seq 1)'] =
+    !!appPush && appPush.data.board === appBoard && appPush.data.number === '1' && appPush.data.seq === '1';
   return checks;
 }
 

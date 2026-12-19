@@ -3,7 +3,10 @@ Plan: docs/plans/phase-5.md (Ben approved it 2026-12-19). Design: decision 0015 
 Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_boards, board_images; pgTAP 198),
 step 3 (Edge Function supabase/functions/board-image; evals/widget_push.mjs with a fake FCM, 12/12; added to CI).
 Mutation runs for steps 2 and 3 each fail their checks. Nothing on the hosted project yet (step 12, needs Ben's OK).
-Next: step 4 (app: pause detection, page to PNG, upload, call board-image, FCM token, own widget), then step 5.
+Step 4 done in Dart (lib/widget, wired in app.dart; app tests 551; WIDGET-PUSH now also runs the app code end to end).
+Next: step 5, the Android side of the "loudlines/widget" channel (pushToken, showImage, widgetBoards), widgets per
+board with a setup screen, tap to open, hide option; on sign-out the phone must clear its widget boards (not built yet).
+Draft PR #17.
 Note: evals/widget_push.mjs stops the stack's edge runtime; `supabase start --workdir .` brings it back.
 Phase 4 is merged (PR #16). The iOS simulator check passed on attempt 3 (run 50480837229, docs/ATTEMPTS.md).
 Python is not installed on this PC (only the Store shortcut): use node or PowerShell for scripts (Ben: may install).

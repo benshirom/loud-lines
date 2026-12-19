@@ -66,6 +66,21 @@ class _Action {
   }
 }
 
+/// The line of a stroke item, in its own style and color. Also used for the widget image.
+InkStroke strokeFromItem(PageItem item) {
+  final color = item.color;
+  final style = LineStyles.fromKey(item.style);
+  final line = InkStroke(
+    id: item.id,
+    style: color == null ? style : style.withColor(Color(color)),
+    author: item.authorId ?? '',
+  );
+  for (final p in item.points) {
+    line.add(InkPoint(p.x, p.y, p.ms, p.pressure));
+  }
+  return line;
+}
+
 /// Board state: finished lines, the line under my finger, and the friend's arriving line.
 class BoardModel extends ChangeNotifier {
   /// A board; with [withFakeFriend] the friend's demo lines wait to play in. With [waitForBoard]
@@ -870,21 +885,7 @@ class BoardModel extends ChangeNotifier {
       }
       if (item.points.isEmpty) continue;
       seen.add(item.id);
-      next.add(
-        _itemCache.putIfAbsent(item.id, () {
-          final color = item.color;
-          final style = LineStyles.fromKey(item.style);
-          final line = InkStroke(
-            id: item.id,
-            style: color == null ? style : style.withColor(Color(color)),
-            author: item.authorId ?? '',
-          );
-          for (final p in item.points) {
-            line.add(InkPoint(p.x, p.y, p.ms, p.pressure));
-          }
-          return line;
-        }),
-      );
+      next.add(_itemCache.putIfAbsent(item.id, () => strokeFromItem(item)));
     }
     _itemCache.removeWhere((id, _) => !seen.contains(id));
     _finished
