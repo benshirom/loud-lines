@@ -74,6 +74,32 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: flutter test
 
+  admin-site:
+    name: admin site build and test
+    # apps/admin (Phase 6, decision 0016): type check, build and unit tests. Uses the runner's own Node.
+    # Placeholder public values only; the real ones are set on Netlify.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_KEY: ci-placeholder-public-key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install packages (lock file only)
+        working-directory: apps/admin
+        run: node --version && npm ci --ignore-scripts
+      - name: Audit (production packages)
+        working-directory: apps/admin
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build
+        working-directory: apps/admin
+        run: npm run build
+      - name: Test
+        working-directory: apps/admin
+        run: npm test
+
   database:
     name: database tests
     # Local Supabase stack in Docker: migrations, pgTAP tests, then the Phase 3 evals.

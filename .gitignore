@@ -52,3 +52,7 @@ Thumbs.db
 
 # Windows setup build output (installer/windows/build_installer.ps1)
 installer/windows/out/
+
+# Admin site
+apps/admin/node_modules/
+apps/admin/dist/
