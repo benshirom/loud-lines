@@ -44,6 +44,9 @@ abstract class WidgetServer {
 
   /// Replaces the boards this device shows in widgets.
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds);
+
+  /// The newest stored widget image of a board, or null when there is none yet.
+  Future<({int number, int seq, Uint8List png})?> newestImage(String boardId);
 }
 
 /// The real server.
@@ -117,6 +120,27 @@ class SupabaseWidgetServer implements WidgetServer {
         'register_device',
         params: {'p_token': token, 'p_platform': platform},
       ) as String;
+
+  /// Reads the image row (members only, by RLS) and downloads the file with my session.
+  @override
+  Future<({int number, int seq, Uint8List png})?> newestImage(
+    String boardId,
+  ) async {
+    final row = await client
+        .from('board_images')
+        .select('page_number, page_seq, path')
+        .eq('board_id', boardId)
+        .maybeSingle();
+    if (row == null) return null;
+    final png = await client.storage
+        .from('board-files')
+        .download(row['path'] as String);
+    return (
+      number: (row['page_number'] as num).toInt(),
+      seq: (row['page_seq'] as num).toInt(),
+      png: png,
+    );
+  }
 
   @override
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds) async {

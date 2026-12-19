@@ -25,6 +25,8 @@ class FakeWidgetServer implements WidgetServer {
   bool offline = false;
   String? lastDevice;
   List<String>? widgetBoards;
+  final Map<String, ({int number, int seq, Uint8List png})> stored =
+      <String, ({int number, int seq, Uint8List png})>{};
 
   @override
   Future<int> pageNumber(String pageId) async =>
@@ -57,6 +59,11 @@ class FakeWidgetServer implements WidgetServer {
       'device-$token';
 
   @override
+  Future<({int number, int seq, Uint8List png})?> newestImage(
+    String boardId,
+  ) async => stored[boardId];
+
+  @override
   Future<void> setWidgetBoards(String deviceId, List<String> boardIds) async =>
       widgetBoards = boardIds;
 }
@@ -79,6 +86,21 @@ class FakeWidgetHost implements WidgetHost {
 
   @override
   Future<List<String>> widgetBoards() async => <String>['board'];
+
+  @override
+  Future<void> setBoards(List<(String, String)> boards) async {}
+
+  @override
+  Future<void> setServer(String url) async {}
+
+  @override
+  Future<void> clearAll() async {}
+
+  @override
+  Future<String?> takeOpenRequest() async => null;
+
+  @override
+  set onOpenBoard(void Function(String boardId)? handler) {}
 }
 
 final List<OpPoint> _points = <OpPoint>[
@@ -285,6 +307,16 @@ void main() {
     );
     expect(await reg.sync(), 'device-tok');
     expect(server.widgetBoards, <String>['board']);
+    expect(host.shown, isEmpty, reason: 'no stored image yet');
+    server.stored['board'] = (
+      number: 2,
+      seq: 7,
+      png: Uint8List.fromList(<int>[1]),
+    );
+    await reg.sync();
+    expect(host.shown, <String>[
+      'board/2-7',
+    ], reason: 'a widget board gets its newest stored image');
     host.token = null;
     server.widgetBoards = null;
     final none = DeviceRegistration(

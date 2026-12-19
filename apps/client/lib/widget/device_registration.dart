@@ -34,11 +34,28 @@ class DeviceRegistration {
       if (token == null || token.isEmpty) return null;
       final id = await server.registerDevice(token, platform);
       deviceId = id;
-      await server.setWidgetBoards(id, await host.widgetBoards());
+      final boards = await host.widgetBoards();
+      await server.setWidgetBoards(id, boards);
+      await _refreshImages(boards);
       return id;
     } on Object catch (e) {
       debugPrint('device registration failed: $e');
       return null;
+    }
+  }
+
+  /// Gives each widget board its newest stored image (a new widget, or pushes missed while asleep).
+  /// The native side keeps it only if it is newer than what it shows (widget rule 2).
+  Future<void> _refreshImages(List<String> boards) async {
+    for (final board in boards) {
+      try {
+        final image = await server.newestImage(board);
+        if (image != null) {
+          await host.showImage(board, image.number, image.seq, image.png);
+        }
+      } on Object catch (e) {
+        debugPrint('widget image refresh failed for $board: $e');
+      }
     }
   }
 }

@@ -42,6 +42,21 @@ class _Host implements WidgetHost {
 
   @override
   Future<List<String>> widgetBoards() async => boards;
+
+  @override
+  Future<void> setBoards(List<(String, String)> boards) async {}
+
+  @override
+  Future<void> setServer(String url) async {}
+
+  @override
+  Future<void> clearAll() async {}
+
+  @override
+  Future<String?> takeOpenRequest() async => null;
+
+  @override
+  set onOpenBoard(void Function(String boardId)? handler) {}
 }
 
 /// A fresh guest, like a new install.

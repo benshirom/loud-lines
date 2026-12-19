@@ -1,25 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spike S3 widget: the board image with a small status line (order number and time). -->
+<!-- Board widget (decision 0015): the board image on paper, the board name on top, or one message
+     (choose a board, waiting, hidden, not on this board anymore). Same paper and ink as lib/design/tokens.dart. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/board_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFFFF">
+    android:background="@drawable/widget_frame"
+    android:padding="6dp">
 
     <ImageView
         android:id="@+id/board_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Board"
-        android:scaleType="fitCenter" />
+        android:contentDescription="@string/widget_image_label"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
 
     <TextView
-        android:id="@+id/board_status"
+        android:id="@+id/board_message"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@color/ink"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/board_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:background="#CC111111"
-        android:padding="4dp"
-        android:textColor="#FFFFFFFF"
-        android:textSize="11sp" />
+        android:layout_gravity="top|start"
+        android:background="@color/paper"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="@color/ink"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>

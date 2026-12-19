@@ -4,8 +4,13 @@ Done: step 1 (decision 0015), step 2 (migration 20261219110000: devices, widget_
 step 3 (Edge Function supabase/functions/board-image; evals/widget_push.mjs with a fake FCM, 12/12; added to CI).
 Mutation runs for steps 2 and 3 each fail their checks. Nothing on the hosted project yet (step 12, needs Ben's OK).
 Step 4 done in Dart (lib/widget, wired in app.dart; app tests 551; WIDGET-PUSH now also runs the app code end to end).
-Next: step 5, the Android side of the "loudlines/widget" channel (pushToken, showImage, widgetBoards), widgets per
-board with a setup screen, tap to open, hide option; on sign-out the phone must clear its widget boards (not built yet).
+Step 5 built (2026-12-19): Android widget per board (WidgetStore, BoardWidget, native WidgetConfigActivity with
+"hide on home screen", BoardMessagingService with host check, MainActivity channel); Dart sends the board list,
+server address, clears widgets on sign-out, opens the board a widget was tapped for, refreshes widget images on start
+and resume. Debug APK builds (C:\dev\tools\build-android.ps1, exit 0); app tests 551. NOT run on a phone: no device
+was connected. evals/widget1_s3.mjs is the old spike format and no longer matches the service (new WIDGET-1 eval: step 6).
+Next: step 6 needs Ben's phone on USB (two widgets on two boards, WIDGET-1 full chain, Samsung sleeping apps, battery);
+step 7 (Windows pane) can go on without Ben.
 Draft PR #17.
 Note: evals/widget_push.mjs stops the stack's edge runtime; `supabase start --workdir .` brings it back.
 Phase 4 is merged (PR #16). The iOS simulator check passed on attempt 3 (run 50480837229, docs/ATTEMPTS.md).

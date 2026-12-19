@@ -20,6 +20,21 @@ abstract class WidgetHost {
 
   /// The boards the widgets on this device are set to.
   Future<List<String>> widgetBoards();
+
+  /// Tells the widgets my boards (id and name); a widget of a board not in the list shows "no access".
+  Future<void> setBoards(List<(String, String)> boards);
+
+  /// The server address, so the push service accepts image URLs only from it.
+  Future<void> setServer(String url);
+
+  /// Sign-out: the widgets forget boards, names and images.
+  Future<void> clearAll();
+
+  /// The board a widget tap asked to open when the app started from it, once; then null.
+  Future<String?> takeOpenRequest();
+
+  /// Called when a widget is tapped while the app is open.
+  set onOpenBoard(void Function(String boardId)? handler);
 }
 
 /// The real channel. Every call is a no-op where the platform has no widget (MissingPluginException).
@@ -55,6 +70,38 @@ class ChannelWidgetHost implements WidgetHost {
           ?.whereType<String>()
           .toList() ??
       <String>[];
+
+  @override
+  Future<void> setBoards(List<(String, String)> boards) async {
+    await _call<void>('setBoards', <String, Object>{
+      'boards': <Map<String, String>>[
+        for (final (id, name) in boards)
+          <String, String>{'id': id, 'name': name},
+      ],
+    });
+  }
+
+  @override
+  Future<void> setServer(String url) async =>
+      _call<void>('setServer', <String, Object>{'url': url});
+
+  @override
+  Future<void> clearAll() async => _call<void>('clearAll');
+
+  @override
+  Future<String?> takeOpenRequest() => _call<String>('takeOpenRequest');
+
+  @override
+  set onOpenBoard(void Function(String boardId)? handler) {
+    _channel.setMethodCallHandler(
+      handler == null
+          ? null
+          : (call) async {
+              final board = call.arguments;
+              if (call.method == 'openBoard' && board is String) handler(board);
+            },
+    );
+  }
 
   /// Calls [method]; returns null where the channel does not exist or fails.
   Future<T?> _call<T>(String method, [Object? arguments]) async {

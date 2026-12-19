@@ -98,6 +98,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
   /// This phone's push registration for widgets, after sign-in (does nothing without a push token).
   DeviceRegistration? _devices;
 
+  /// The native widget side (nothing on Windows or in tests).
+  final WidgetHost _widgetHost = const ChannelWidgetHost();
+
+  /// A board a widget tap asked to open before anyone was signed in.
+  String? _widgetBoardAsked;
+
   /// The open board, or null while the board list is the home page.
   String? _boardId;
   String? _boardName;
@@ -125,6 +131,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       unawaited(_followSignIn());
     });
     WidgetsBinding.instance.addObserver(this);
+    _widgetHost.onOpenBoard = (board) => unawaited(_openFromWidget(board));
     unawaited(_followSignIn());
     final opener = switch (widget.start) {
       DemoStart.invite => _openInvite,
@@ -164,6 +171,8 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     }
     if (state == AppLifecycleState.resumed) {
       unawaited(_board.resume());
+      // New widgets or a new push token since last time; images missed while asleep.
+      unawaited(_devices?.sync());
       if (_boardId case final board?) unawaited(_checkBoard(board));
     }
   }
@@ -206,6 +215,8 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       // Screens of the person who signed out (list, people, history) must not stay open.
       _navigator.currentState?.popUntil((route) => route.isFirst);
       _devices = null;
+      // A signed-out phone must not keep showing the boards (widgets forget everything).
+      unawaited(_widgetHost.clearAll());
       setState(() {
         _directory = null;
         _photos = null;
@@ -220,9 +231,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _photos = SupabasePhotoStore(accounts.client);
     final devices = DeviceRegistration(
       server: SupabaseWidgetServer(accounts.client),
-      host: const ChannelWidgetHost(),
+      host: _widgetHost,
     );
     _devices = devices;
+    unawaited(
+      _widgetHost.setServer(Uri.parse(accounts.client.rest.url).origin),
+    );
     unawaited(devices.sync());
     _board.onTrouble = () {
       if (_boardId case final board?) unawaited(_checkBoard(board));
@@ -236,6 +250,12 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     _board.onStyleChanged = (key) =>
         unawaited(directory.saveLineStyle(key).catchError((Object _) {}));
     unawaited(_loadStyle(directory, user));
+    // A widget tap that started the app opens that board (widget rule 5).
+    final asked = _widgetBoardAsked ?? await _widgetHost.takeOpenRequest();
+    _widgetBoardAsked = null;
+    if (asked != null && _boardUser == user && await _openFromWidget(asked)) {
+      return;
+    }
     final remembered = await rememberedBoard(await _root(), user);
     if (_boardUser != user || !mounted) return;
     if (remembered == null) {
@@ -295,7 +315,7 @@ class _LoudLinesAppState extends State<LoudLinesApp>
       _publisher = WidgetPublisher(
         engine: opened.session.engine,
         server: SupabaseWidgetServer(accounts.client),
-        host: const ChannelWidgetHost(),
+        host: _widgetHost,
         photos: () => _board.photoImages,
         deviceId: () => _devices?.deviceId,
       )..start();
@@ -327,6 +347,11 @@ class _LoudLinesAppState extends State<LoudLinesApp>
     final List<BoardSummary> boards;
     try {
       boards = await directory.myBoards();
+      unawaited(
+        _widgetHost.setBoards(<(String, String)>[
+          for (final b in boards) (b.id, b.name),
+        ]),
+      );
     } on Object {
       return _BoardCheck.unknown; // offline: the next trigger checks again
     } finally {
@@ -416,6 +441,28 @@ class _LoudLinesAppState extends State<LoudLinesApp>
 
   /// Opens the board list over the board. Back from it, the open board is checked again: the
   /// owner may have picked another board to stay editable there (reviewer M2).
+  /// Opens the board a widget was tapped for, if it is still mine. Returns true when it opens.
+  Future<bool> _openFromWidget(String boardId) async {
+    final directory = _directory;
+    if (widget.accounts == null) return false;
+    if (directory == null || _boardUser == null) {
+      _widgetBoardAsked = boardId; // opened after sign-in
+      return false;
+    }
+    if (_boardId == boardId) return true;
+    try {
+      final mine = (await directory.myBoards())
+          .where((b) => b.id == boardId)
+          .firstOrNull;
+      if (mine == null || !mounted) return false;
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+      await _openBoard(mine.id, mine.name, writable: mine.writable);
+      return true;
+    } on Object {
+      return false; // offline: the app opens as usual
+    }
+  }
+
   Future<void> _openBoardList() async {
     final directory = _directory;
     if (directory == null) return;
